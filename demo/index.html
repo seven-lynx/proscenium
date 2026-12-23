@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Proscenium demo bench</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --stage-ink: #0B1020;
+      --stage-wall: #141B33;
+      --velvet-curtain: #B23A48;
+      --brass-arch: #E0B45C;
+      --spotlight-ivory: #FFF4D6;
+      --webgl-cyan: #4CC9F0;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--stage-ink); color: var(--spotlight-ivory); }
+    body {
+      font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      padding: 20px 24px 32px;
+    }
+    main { margin: 0 auto; max-width: 1316px; }
+    .bench-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .eyebrow { margin: 0 0 4px; color: var(--webgl-cyan); font: 600 11px/1.3 "IBM Plex Mono", Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(22px, 3vw, 34px); font-weight: 600; letter-spacing: -0.02em; }
+    .lede { margin: 8px 0 0; max-width: 70ch; color: rgba(255, 244, 214, .72); font-size: 14px; line-height: 1.5; }
+    code { font-family: "IBM Plex Mono", Consolas, monospace; color: var(--webgl-cyan); }
+    .status { margin: 0; color: var(--brass-arch); font: 500 11px/1.4 "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0 14px; }
+    .controls span { color: rgba(255, 244, 214, .55); font: 500 11px/1.4 "IBM Plex Mono", Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    button {
+      border: 1px solid rgba(224, 180, 92, .55);
+      border-radius: 3px;
+      background: var(--stage-wall);
+      color: var(--spotlight-ivory);
+      font: 500 12px/1.4 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--webgl-cyan); }
+    button:focus-visible { outline: 2px solid var(--webgl-cyan); outline-offset: 2px; }
+    button[aria-pressed="true"] { background: var(--velvet-curtain); border-color: var(--velvet-curtain); }
+    .stage {
+      width: min(calc(100vw - 48px), 1316px);
+      aspect-ratio: 1316 / 740;
+      overflow: hidden;
+      border: 1px solid rgba(76, 201, 240, .35);
+      background: #07090b;
+    }
+    .stage canvas { display: block; width: 100%; height: 100%; }
+    .bench-foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 12px; color: rgba(255, 244, 214, .6); font-size: 12px; }
+    .bench-foot a { color: var(--webgl-cyan); }
+  </style>
+</head>
+<body>
+  <main class="bench">
+    <header class="bench-head">
+      <div>
+        <p class="eyebrow">Proscenium demo bench</p>
+        <h1>One DOM, two arms</h1>
+        <p class="lede">
+          A procedural point field in three full-screen <code>RawShaderMaterial</code> passes and a
+          2D canvas control arm share this DOM and one <code>mountStage</code> lifecycle.
+        </p>
+      </div>
+      <p class="status" id="bench-status" data-bench-status>WebGL2 demo bench</p>
+    </header>
+
+    <div class="controls" role="group" aria-label="Bench controls">
+      <button type="button" data-stage-pause aria-pressed="false">Freeze stage</button>
+      <span>Select</span>
+      <button type="button" data-select="vermilion" data-accent="vermilion">Vermilion</button>
+      <button type="button" data-select="teal" data-accent="teal">Teal</button>
+      <button type="button" data-select="cobalt" data-accent="cobalt">Cobalt</button>
+      <button type="button" data-select="ochre" data-accent="ochre">Ochre</button>
+    </div>
+
+    <div class="stage" id="stage" data-stage-root aria-label="Procedural point field"></div>
+
+    <footer class="bench-foot">
+      <span>Reduced motion paints one poster frame; selection paints one more.</span>
+      <span><a href="?arm=webgl">WebGL2 arm</a> · <a href="?arm=2d">2D canvas arm</a></span>
+    </footer>
+  </main>
+  <script type="module">
+    const arm = new URLSearchParams(location.search).get('arm') === '2d' ? './dist/bench-2d.js' : './dist/bench.js';
+    import(arm).catch((error) => {
+      const status = document.querySelector('[data-bench-status]');
+      if (status) status.textContent = `Demo failed to load: ${error.message}`;
+      throw error;
+    });
+  </script>
+</body>
+</html>

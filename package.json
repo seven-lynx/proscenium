@@ -6,13 +6,22 @@
   "type": "module",
   "sideEffects": false,
   "license": "MIT",
+  "exports": {
+    ".": "./src/index.js",
+    "./noise": "./src/noise.js"
+  },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build:demo": "node tools/build-demo.mjs"
   },
   "peerDependencies": {
     "three": "0.188.0"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
   }
 }

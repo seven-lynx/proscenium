@@ -1,11 +1,20 @@
 // Proscenium stage glue: one canvas, one renderer, WebGL2 only, lifecycle rules.
 // Never wraps THREE.Scene, Mesh or Material.
+import { clampDelta } from './director.js';
+
 const RANK = { low: 0, medium: 1, high: 2 };
 const HYSTERESIS = 30, FRAME_MEDIUM_MS = 12, FRAME_LOW_MS = 22, PIXEL_BUDGET = 4_000_000;
 const MAX_TEXTURE_SIZE = 0x0d33, MAX_TEXTURE_UNITS = 0x8872, MAX_COMBINED_TEXTURE_UNITS = 0x8b4d;
 const lower = (a, b) => (RANK[a] <= RANK[b] ? a : b);
 const num = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 const pos = (v, fallback) => (num(v, 0) > 0 ? num(v, 0) : fallback);
+
+function summarize(samples) {
+  if (samples.length === 0) return { p50: 0, p95: 0 };
+  const sorted = samples.slice().sort((a, b) => a - b);
+  const at = (ratio) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * ratio))];
+  return { p50: at(0.5), p95: at(0.95) };
+}
 
 /** Read context limits; a missing context yields conservative defaults. */
 export function contextLimits(gl) {
@@ -52,7 +61,10 @@ function unavailable(reason) {
   const state = { tier: 'unavailable', quality: 'low', dpr: 1, reason };
   return {
     canvas: null, renderer: null, gl: null, scene: null, camera: null,
-    stats: () => ({ ...state, frames: 0, contextLost: true, destroyed: true, unavailable: true }),
+    stats: () => ({
+      ...state, frames: 0, framesRendered: 0, frameMsP50: 0, frameMsP95: 0, drawCalls: 0,
+      lastDelta: 0, contextLost: true, destroyed: true, unavailable: true,
+    }),
     render: () => {}, destroy: () => {},
   };
 }
@@ -68,7 +80,13 @@ export function mountStage(root, options = {}) {
   const state = {
     destroyed: false, contextLost: false, paused: false, hidden: !!doc?.hidden, offscreen: false,
     reducedMotion: false, frames: 0, tier: 'high', quality: 'high', dpr: 1,
-    lastFrameMs: 0, frameSamples: 0, avgFrameMs: 0, reason: '',
+    lastFrameMs: 0, lastDelta: 0, frameSamples: 0, avgFrameMs: 0, drawCalls: 0, reason: '',
+  };
+  const workSamples = [];
+  const recordWork = (ms) => {
+    if (!Number.isFinite(ms) || ms < 0) return;
+    workSamples.push(ms);
+    if (workSamples.length > 600) workSamples.shift();
   };
   let rafId = null, instance = null, renderer = null, gl = null, geometry = null;
   let canvas = null, lastTime = 0;
@@ -134,36 +152,54 @@ export function mountStage(root, options = {}) {
     const scene = built?.scene ?? built ?? null;
     const camera = built?.camera ?? options.camera ?? scene?.userData?.camera ?? null;
     instance = options.setup?.({ scene, tier: state.tier, initialParams, renderer, gl }) ?? {};
+    // A setup may own a multi-pass draw (its `render`); otherwise the stage draws once.
+    const draw = () => {
+      if (typeof instance?.render === 'function') instance.render({ renderer, scene, camera });
+      else renderer.render(scene, camera);
+    };
+    const readDrawCalls = () => {
+      const calls = Number(renderer.info?.render?.calls);
+      if (Number.isFinite(calls)) state.drawCalls = calls;
+    };
     const active = () => !state.destroyed && !state.contextLost && !state.hidden
       && !state.offscreen && !state.paused && !state.reducedMotion;
     const paint = () => {
       if (state.destroyed || state.contextLost) return;
-      try { instance.update?.(0); renderer.render(scene, camera); state.frames += 1; }
-      catch (error) { state.reason = error?.message ?? String(error); }
+      const started = now();
+      try {
+        instance.update?.(0); draw(); state.frames += 1; readDrawCalls();
+      } catch (error) { state.reason = error?.message ?? String(error); }
+      recordWork(now() - started);
     };
     const tick = (time) => {
       rafId = null;
       if (!active()) return;
       const at = Number.isFinite(time) ? time : now();
-      const delta = lastTime === 0 ? 0 : Math.max(0, at - lastTime);
+      const rawDelta = lastTime === 0 ? 0 : Math.max(0, at - lastTime);
       lastTime = at;
-      if (delta > 0) {
-        state.lastFrameMs = delta;
+      if (rawDelta > 0) {
+        state.lastFrameMs = rawDelta;
         state.frameSamples += 1;
-        state.avgFrameMs += (delta - state.avgFrameMs) / Math.min(state.frameSamples, HYSTERESIS);
+        state.avgFrameMs += (rawDelta - state.avgFrameMs) / Math.min(state.frameSamples, HYSTERESIS);
         if (state.frameSamples >= HYSTERESIS && state.frameSamples % HYSTERESIS === 0) applyTier();
       }
-      try { instance.update?.(delta); renderer.render(scene, camera); state.frames += 1; }
-      catch (error) { state.reason = error?.message ?? String(error); }
+      const delta = clampDelta(rawDelta / 1000);
+      state.lastDelta = delta;
+      const started = now();
+      try {
+        instance.update?.(delta); draw(); state.frames += 1; readDrawCalls();
+      } catch (error) { state.reason = error?.message ?? String(error); }
+      recordWork(now() - started);
       if (active()) { rafId = requestFrame(tick); if (rafId == null) state.reason = 'no-raf'; }
     };
     const schedule = () => {
       if (state.destroyed || state.contextLost) return;
       if (state.reducedMotion) {
+        lastTime = 0;
         if (!state.paused && !state.hidden && !state.offscreen) paint();
         return;
       }
-      if (!active()) { cancelFrame(); return; }
+      if (!active()) { lastTime = 0; cancelFrame(); return; }
       if (rafId == null) rafId = requestFrame(tick);
     };
     const teardown = ({ destroyContext = false } = {}) => {
@@ -186,7 +222,11 @@ export function mountStage(root, options = {}) {
     };
     on(canvas, 'webglcontextlost', (event) => loseContext('context-lost', event));
     on(canvas, 'webglcontextcreationerror', (event) => loseContext('context-unavailable', event));
-    on(doc, 'visibilitychange', () => { state.hidden = !!doc.hidden; applyTier(); schedule(); });
+    on(doc, 'visibilitychange', () => {
+      const nextHidden = !!doc.hidden;
+      if (nextHidden === state.hidden) return;
+      state.hidden = nextHidden; applyTier(); schedule();
+    });
     on(win, 'pageshow', (event) => {
       if (!event?.persisted) return;
       geometry.limits = contextLimits(gl); applyTier(); schedule();
@@ -211,7 +251,9 @@ export function mountStage(root, options = {}) {
         intersection = new IO((entries) => {
           const entry = entries?.[entries.length - 1];
           if (!entry) return;
-          state.offscreen = entry.isIntersecting === false;
+          const nextOffscreen = entry.isIntersecting === false;
+          if (nextOffscreen === state.offscreen) return;
+          state.offscreen = nextOffscreen;
           applyTier(); schedule();
         }, { threshold: 0 });
         observers.push(intersection);
@@ -228,12 +270,18 @@ export function mountStage(root, options = {}) {
     schedule();
     return {
       canvas, renderer, gl, scene, camera,
-      stats: () => ({
-        tier: state.tier, quality: state.quality, dpr: state.dpr, paused: state.paused,
-        hidden: state.hidden, offscreen: state.offscreen, reducedMotion: state.reducedMotion,
-        frames: state.frames, lastFrameMs: state.lastFrameMs, avgFrameMs: state.avgFrameMs,
-        contextLost: state.contextLost, destroyed: state.destroyed, reason: state.reason,
-      }),
+      stats: () => {
+        const work = summarize(workSamples);
+        return {
+          tier: state.tier, quality: state.quality, dpr: state.dpr, paused: state.paused,
+          hidden: state.hidden, offscreen: state.offscreen, reducedMotion: state.reducedMotion,
+          frames: state.frames, framesRendered: state.frames,
+          frameMsP50: work.p50, frameMsP95: work.p95, drawCalls: state.drawCalls,
+          lastFrameMs: state.lastFrameMs, lastDelta: state.lastDelta,
+          avgFrameMs: state.avgFrameMs, contextLost: state.contextLost,
+          destroyed: state.destroyed, reason: state.reason,
+        };
+      },
       render: () => paint(),
       destroy: () => teardown({ destroyContext: true }),
     };

@@ -1,3 +1,4 @@
 /.rundown/
 node_modules/
 .openclaw/
+demo/dist/
