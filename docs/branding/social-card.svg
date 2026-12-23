@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Proscenium social preview">
+  <rect width="1200" height="630" fill="#0B1020"/>
+  <!-- Stage wall panel -->
+  <rect x="40" y="40" width="1120" height="550" rx="32" fill="#141B33"/>
+  <!-- Brass registration corner ticks -->
+  <path d="M 72 104 V 72 H 104 M 1096 72 H 1128 V 104 M 72 526 V 558 H 104 M 1096 558 H 1128 V 526" fill="none" stroke="#E0B45C" stroke-width="6" stroke-linecap="square"/>
+  <!-- Left mark, scaled to 360x360 -->
+  <g transform="translate(96, 135) scale(0.703125)">
+    <rect x="24" y="24" width="464" height="464" rx="104" fill="#0B1020" stroke="#7A2330" stroke-width="6"/>
+    <rect x="62" y="62" width="388" height="388" rx="72" fill="#141B33"/>
+    <polygon points="256,156 182,384 330,384" fill="#FFF4D6" opacity="0.10"/>
+    <path d="M 88 408 V 236 C 88 144 164 76 256 76 C 348 76 424 144 424 236 V 408 H 368 V 240 C 368 184 318 132 256 132 C 194 132 144 184 144 240 V 408 Z" fill="#E0B45C"/>
+    <path d="M 144 236 C 144 178 188 136 256 132 C 212 150 190 188 190 236 C 190 274 198 312 214 344 L 144 356 Z" fill="#B23A48"/>
+    <path d="M 368 236 C 368 178 324 136 256 132 C 300 150 322 188 322 236 C 322 274 314 312 298 344 L 368 356 Z" fill="#B23A48"/>
+    <path d="M 170 174 C 160 228 174 300 202 340" fill="none" stroke="#7A2330" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 342 174 C 352 228 338 300 310 340" fill="none" stroke="#7A2330" stroke-width="10" stroke-linecap="round"/>
+    <rect x="206" y="206" width="100" height="100" rx="14" fill="#0B1020" stroke="#4CC9F0" stroke-width="12"/>
+    <polygon points="256,232 280,256 256,280 232,256" fill="#FFF4D6"/>
+  </g>
+  <!-- Right typography -->
+  <text x="492" y="258" font-family="'IBM Plex Sans', 'Segoe UI', Inter, Arial, sans-serif" font-size="92" font-weight="700" letter-spacing="-2" fill="#FFF4D6">proscenium</text>
+  <rect x="496" y="288" width="120" height="6" rx="3" fill="#E0B45C"/>
+  <text x="496" y="352" font-family="'IBM Plex Sans', 'Segoe UI', Inter, Arial, sans-serif" font-size="32" font-weight="500" fill="#FFF4D6">Standalone WebGL2 lifecycle harness</text>
+  <text x="496" y="396" font-family="'IBM Plex Sans', 'Segoe UI', Inter, Arial, sans-serif" font-size="32" font-weight="500" fill="#FFF4D6">Tiers, pause, visibility, reduced motion.</text>
+  <text x="496" y="468" font-family="'Cascadia Mono', Consolas, monospace" font-size="18" font-weight="600" letter-spacing="1.0" fill="#4CC9F0">WEBGL2 ONLY / REDUCED-MOTION FIRST / 118,050 B BROTLI</text>
+</svg>

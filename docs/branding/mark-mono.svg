@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="proscenium-mark-mono-title proscenium-mark-mono-desc">
+  <title id="proscenium-mark-mono-title">Proscenium mono mark</title>
+  <desc id="proscenium-mark-mono-desc">Single-ink proscenium arch, drawn curtains and a diamond stage aperture using currentColor.</desc>
+  <g fill="currentColor">
+    <path d="M 88 408 V 236 C 88 144 164 76 256 76 C 348 76 424 144 424 236 V 408 H 368 V 240 C 368 184 318 132 256 132 C 194 132 144 184 144 240 V 408 Z"/>
+    <path d="M 144 236 C 144 178 188 136 256 132 C 212 150 190 188 190 236 C 190 274 198 312 214 344 L 144 356 Z"/>
+    <path d="M 368 236 C 368 178 324 136 256 132 C 300 150 322 188 322 236 C 322 274 314 312 298 344 L 368 356 Z"/>
+    <polygon points="256,232 280,256 256,280 232,256"/>
+  </g>
+  <rect x="206" y="206" width="100" height="100" rx="14" fill="none" stroke="currentColor" stroke-width="12"/>
+</svg>
