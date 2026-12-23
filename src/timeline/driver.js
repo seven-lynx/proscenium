@@ -8,6 +8,16 @@ const finite = (value, fallback) => {
   return Number.isFinite(number) ? number : fallback;
 };
 
+const clone = (value) => {
+  if (Array.isArray(value)) return value.map(clone);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [key, item] of Object.entries(value)) out[key] = clone(item);
+    return out;
+  }
+  return value;
+};
+
 function stageTier(stage) {
   if (!stage) return "high";
   const stats = typeof stage.stats === "function" ? stage.stats() : null;
@@ -55,10 +65,15 @@ export function createTimelineDriver(timeline, options = {}) {
     smoothing = 0.18,
   } = options;
   const duration = finite(timeline.duration, 1);
+  const keyTimes = typeof timeline.keyTimes === "function" ? timeline.keyTimes() : [];
+  const requestedSelect = options.selectEvent == null ? []
+    : Array.isArray(options.selectEvent) ? options.selectEvent : [options.selectEvent];
+  const selectTypes = requestedSelect.filter((type) => typeof type === "string" && type !== "");
   let speed = Math.max(0, finite(options.speed, 1));
   let loop = options.loop ?? timeline.loop ?? false;
   let playing = options.playing !== false;
   let destroyed = false;
+  let staticIndex = 0;
   let progress = 0;
   let targetProgress = 0;
   let onScroll = null;
@@ -79,9 +94,37 @@ export function createTimelineDriver(timeline, options = {}) {
     }
   }
 
-  function pose() {
-    return timeline.sample();
+  function poseAt(time) {
+    const previous = timeline.time;
+    timeline.seek(time);
+    const value = timeline.sample();
+    timeline.seek(previous);
+    return value;
   }
+
+  function staticPose() {
+    if (options.reducedMotionPose !== undefined) return clone(options.reducedMotionPose);
+    if (keyTimes.length === 0) return poseAt(0);
+    return poseAt(keyTimes[Math.min(staticIndex, keyTimes.length - 1)]);
+  }
+
+  function pose() {
+    return stageTier(stage) === "static" ? staticPose() : timeline.sample();
+  }
+
+  function select() {
+    if (stageTier(stage) !== "static") return pose();
+    if (keyTimes.length > 0) {
+      staticIndex = loop
+        ? (staticIndex + 1) % keyTimes.length
+        : Math.min(keyTimes.length - 1, staticIndex + 1);
+    }
+    return pose();
+  }
+
+  const onSelect = () => {
+    select();
+  };
 
   function deliver() {
     const target = pose();
@@ -144,6 +187,9 @@ export function createTimelineDriver(timeline, options = {}) {
       root.addEventListener("scroll", onScroll, { passive: true });
     }
   }
+  if (root && typeof root.addEventListener === "function") {
+    for (const type of selectTypes) root.addEventListener(type, onSelect);
+  }
 
   return {
     get mode() {
@@ -180,6 +226,7 @@ export function createTimelineDriver(timeline, options = {}) {
       playing = false;
       return this;
     },
+    select,
     target() {
       return pose();
     },
@@ -190,6 +237,9 @@ export function createTimelineDriver(timeline, options = {}) {
     destroy() {
       if (onScroll && root && typeof root.removeEventListener === "function") {
         root.removeEventListener("scroll", onScroll, { passive: true });
+      }
+      if (root && typeof root.removeEventListener === "function") {
+        for (const type of selectTypes) root.removeEventListener(type, onSelect);
       }
       onScroll = null;
       destroyed = true;

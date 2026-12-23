@@ -170,6 +170,11 @@ export function createTimeline({ tracks = [], duration = 1, loop = false } = {})
       for (const track of list) out[track.key] = valueAt(track, now);
       return out;
     },
+    keyTimes() {
+      const times = new Set();
+      for (const track of list) for (const key of track.keys) times.add(key.at);
+      return [...times].sort((left, right) => left - right);
+    },
     markers(...defs) {
       const items = defs.length === 1 && Array.isArray(defs[0]) ? defs[0] : defs;
       for (const def of items) {
