@@ -6,14 +6,12 @@ export { contextLimits, resolveTier };
 
 const num = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 const pos = (v, fallback) => (num(v, 0) > 0 ? num(v, 0) : fallback);
-
 function summarize(samples) {
   if (samples.length === 0) return { p50: 0, p95: 0 };
   const sorted = samples.slice().sort((a, b) => a - b);
   const at = (ratio) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * ratio))];
   return { p50: at(0.5), p95: at(0.95) };
 }
-
 function unavailable(reason) {
   const state = { tier: 'unavailable', quality: 'low', dpr: 1, reason };
   const stats = () => ({ ...state, frames: 0, framesRendered: 0, frameMsP50: 0, frameMsP95: 0,
@@ -21,7 +19,6 @@ function unavailable(reason) {
   return { canvas: null, renderer: null, gl: null, scene: null, camera: null,
     stats, render: () => {}, destroy: () => {} };
 }
-
 /** Mount the stage: sceneFor(tier, initialParams), setup(...) -> { update, dispose }. */
 export function mountStage(root, options = {}) {
   if (!root) throw new TypeError('mountStage(root, options): root is required');
@@ -30,12 +27,14 @@ export function mountStage(root, options = {}) {
   const doc = options.document ?? root.ownerDocument ?? globalThis.document;
   const win = options.window ?? doc?.defaultView ?? globalThis;
   const initialParams = options.initialParams ?? {};
+  const assets = options.assets ?? null;
   const listeners = [], observers = [];
   const state = {
     destroyed: false, contextLost: false, paused: false, hidden: !!doc?.hidden, offscreen: false,
     reducedMotion: false, frames: 0, tier: 'high', quality: 'high', dpr: 1,
     lastFrameMs: 0, lastDelta: 0, frameSamples: 0, avgFrameMs: 0, drawCalls: 0, reason: '',
   };
+  const syncAssets = () => { try { assets?.setTier?.(state.quality); assets?.reload?.(); } catch {} };
   const workSamples = [];
   const recordWork = (ms) => {
     if (!Number.isFinite(ms) || ms < 0) return;
@@ -104,7 +103,7 @@ export function mountStage(root, options = {}) {
       ? options.sceneFor(state.tier, initialParams) : options.scene;
     const scene = built?.scene ?? built ?? null;
     const camera = built?.camera ?? options.camera ?? scene?.userData?.camera ?? null;
-    instance = options.setup?.({ scene, tier: state.tier, initialParams, renderer, gl }) ?? {};
+    instance = options.setup?.({ scene, tier: state.tier, initialParams, renderer, gl, assets }) ?? {};
     // A setup may own a multi-pass draw (its `render`); otherwise the stage draws once.
     const draw = () => {
       if (typeof instance?.render === 'function') instance.render({ renderer, scene, camera });
@@ -160,6 +159,7 @@ export function mountStage(root, options = {}) {
       state.destroyed = true;
       cancelFrame();
       try { instance?.dispose?.(); } catch {}
+      try { assets?.dispose?.(); } catch {}
       try { renderer?.dispose?.(); } catch {}
       if (destroyContext) { try { renderer?.forceContextLoss?.(); } catch {} }
       try { canvas?.parentNode?.removeChild?.(canvas); } catch {}
@@ -171,10 +171,12 @@ export function mountStage(root, options = {}) {
       try { event?.preventDefault?.(); } catch {}
       if (state.contextLost || state.destroyed) return;
       state.contextLost = true; state.reason = reason; state.tier = 'unavailable';
+      if (assets) { cancelFrame(); try { assets.release?.(); } catch {} return; }
       teardown({ destroyContext: false });
     };
     on(canvas, 'webglcontextlost', (event) => loseContext('context-lost', event));
     on(canvas, 'webglcontextcreationerror', (event) => loseContext('context-unavailable', event));
+    if (assets) on(canvas, 'webglcontextrestored', () => { if (state.destroyed) return; state.contextLost = false; state.reason = ''; geometry.limits = contextLimits(gl); applyTier(); syncAssets(); schedule(); });
     on(doc, 'visibilitychange', () => {
       const nextHidden = !!doc.hidden;
       if (nextHidden === state.hidden) return;
@@ -182,7 +184,7 @@ export function mountStage(root, options = {}) {
     });
     on(win, 'pageshow', (event) => {
       if (!event?.persisted) return;
-      geometry.limits = contextLimits(gl); applyTier(); schedule();
+      geometry.limits = contextLimits(gl); applyTier(); syncAssets(); schedule();
     });
     if (typeof mql?.addEventListener === 'function') {
       on(mql, 'change', (event) => { state.reducedMotion = !!event?.matches; applyTier(); schedule(); });

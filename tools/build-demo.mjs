@@ -25,7 +25,7 @@ const shared = {
 await build({
   ...shared,
   absWorkingDir: ROOT,
-  entryPoints: ['demo/bench.js', 'demo/bench-2d.js'],
+  entryPoints: ['demo/bench.js', 'demo/bench-2d.js', 'demo/assets.js'],
   outbase: 'demo',
   outdir: 'demo/dist',
   platform: 'browser',
@@ -41,7 +41,7 @@ await build({
   treeShaking: true,
 });
 
-const rows = ['bench.js', 'bench-2d.js', 'proscenium.js'].map((name) => {
+const rows = ['bench.js', 'bench-2d.js', 'proscenium.js', 'assets.js'].map((name) => {
   const bytes = readFileSync(path.join(OUT, name));
   return {
     file: `demo/dist/${name}`,
