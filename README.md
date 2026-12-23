@@ -17,6 +17,47 @@ scene does not have to re-solve the browser lifecycle.
   target is <= 4.5 KB brotli.
 - Exact peer `three@0.188.0`, zero runtime dependencies, MIT.
 
+## Demo bench
+
+`demo/index.html` is one DOM with two arms: `demo/bench.js` is the WebGL2 arm (a procedural
+point field in three full-screen `RawShaderMaterial` passes, built with esbuild; tree-shaken
+`three` is bundled only into the demo) and `demo/bench-2d.js` is the 2D canvas control arm.
+Both mount on the same page and share the pause button, selection event and status line.
+`demo/bench-2d.js` is a comparison baseline, not a library path.
+
+From an empty checkout:
+
+```
+npm install
+npm run build:demo          # node tools/build-demo.mjs; writes demo/dist/*.js
+node tools/verify-demo.mjs --check --headless
+node tools/measure-demo.mjs --check
+```
+
+- `npm install` installs the exact peer `three@0.188.0` for the demo and `esbuild@0.28.2` as
+dev dependencies only; the runtime package still has zero dependencies. `esbuild` may print
+an install-script notice on npm 12; its platform binary is already installed.
+- `tools/build-demo.mjs` prints the built bytes: the demo arms are 120,211 B (WebGL) and
+  2,679 B (2D) brotli; the library glue (`demo/dist/proscenium.js`) is 3,396 B brotli.
+- `node tools/verify-demo.mjs --check --headless` is the CI correctness check: bundle bytes
+  (total <= 150 KB brotli, glue <= 4.5 KB brotli), reduced-motion frames (1 idle, 2 after
+  one select), pause, visibility, forced `WEBGL_lose_context` loss and no external or asset
+  requests. `--headless` uses SwiftShader for correctness only, never performance.
+- `node tools/measure-demo.mjs --check` runs on the local GPU only and is never a CI gate.
+  On the RTX 3060 Ti reference run at 1440x900 DPR 1.75 the work was p50 0.200 ms / p95
+  0.400 ms; at 390x844 DPR 1.25 it was p50 0.200 ms / p95 0.300 ms, with 3 draw calls per
+  frame. Low-end or integrated GPU frame cost is still unknown; SwiftShader is not a
+  performance measurement. The reference floor is the 118,050 B brotli caustic bench.
+- The scripts find Chrome/Chromium on the usual paths; set `CHROME_PATH` to point at another
+  binary.
+
+To view the bench by hand, serve the repository root with any static server and open
+`/demo/index.html` (the WebGL2 arm) or `/demo/index.html?arm=2d` (the 2D control arm).
+Vendored shader source is `src/noise.js`, ashima/webgl-noise at commit
+`6abed1e77ed1e18b181627c35f688eb30c9fe75e`, with its MIT header and pinned SHA-256
+`bf18982b8edd25218b5096cba6f7838a0508416be51acd1fd88d0ba8acb5169e` guarded by
+`test/vendor.test.js`.
+
 ## Plan and record
 
 The plan is `docs/plan.md`. The record is `node rundown.mjs brief`, and every verb reads
