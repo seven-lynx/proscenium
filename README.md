@@ -37,8 +37,8 @@ node tools/measure-demo.mjs --check
 - `npm install` installs the exact peer `three@0.188.0` for the demo and `esbuild@0.28.2` as
 dev dependencies only; the runtime package still has zero dependencies. `esbuild` may print
 an install-script notice on npm 12; its platform binary is already installed.
-- `tools/build-demo.mjs` prints the built bytes: the demo arms are 120,211 B (WebGL) and
-  2,679 B (2D) brotli; the library glue (`demo/dist/proscenium.js`) is 3,396 B brotli.
+- `tools/build-demo.mjs` prints the built bytes: the demo arms are 120,367 B (WebGL) and
+  2,679 B (2D) brotli; the library glue (`demo/dist/proscenium.js`) is 3,440 B brotli.
 - `node tools/verify-demo.mjs --check --headless` is the CI correctness check: bundle bytes
   (total <= 150 KB brotli, glue <= 4.5 KB brotli), reduced-motion frames (1 idle, 2 after
   one select), pause, visibility, forced `WEBGL_lose_context` loss and no external or asset
