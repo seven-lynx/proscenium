@@ -1,11 +1,9 @@
 // Proscenium stage glue: one canvas, one renderer, WebGL2 only, lifecycle rules.
 // Never wraps THREE.Scene, Mesh or Material.
 import { clampDelta } from './director.js';
+import { contextLimits, HYSTERESIS, resolveTier } from './tier.js';
+export { contextLimits, resolveTier };
 
-const RANK = { low: 0, medium: 1, high: 2 };
-const HYSTERESIS = 30, FRAME_MEDIUM_MS = 12, FRAME_LOW_MS = 22, PIXEL_BUDGET = 4_000_000;
-const MAX_TEXTURE_SIZE = 0x0d33, MAX_TEXTURE_UNITS = 0x8872, MAX_COMBINED_TEXTURE_UNITS = 0x8b4d;
-const lower = (a, b) => (RANK[a] <= RANK[b] ? a : b);
 const num = (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 const pos = (v, fallback) => (num(v, 0) > 0 ? num(v, 0) : fallback);
 
@@ -16,73 +14,23 @@ function summarize(samples) {
   return { p50: at(0.5), p95: at(0.95) };
 }
 
-/** Read context limits; a missing context yields conservative defaults. */
-export function contextLimits(gl) {
-  const read = (c) => { try { return pos(gl?.getParameter?.(c), 0); } catch { return 0; } };
-  return {
-    maxTextureSize: read(MAX_TEXTURE_SIZE) || 2048,
-    maxTextureUnits: read(MAX_TEXTURE_UNITS) || read(MAX_COMBINED_TEXTURE_UNITS) || 8,
-  };
-}
-
-/** Downgrade-only tier resolution with frame-cost hysteresis. */
-export function resolveTier(signals = {}) {
-  const previous = signals.previous ?? {};
-  const prevQuality = RANK[previous.quality] !== undefined ? previous.quality : 'high';
-  const requestedDpr = Math.max(1, num(signals.dpr, 1));
-  const prevDpr = Math.max(1, num(previous.dpr, requestedDpr));
-  const maxTextureSize = pos(signals.maxTextureSize, 8192);
-  const maxTextureUnits = pos(signals.maxTextureUnits, 16);
-  let cap = 'high';
-  if (maxTextureSize < 2048 || maxTextureUnits < 8) cap = 'low';
-  else if (maxTextureSize < 4096 || maxTextureUnits < 16) cap = 'medium';
-  const width = Math.max(1, num(signals.width, 1280));
-  const height = Math.max(1, num(signals.height, 720));
-  if (width < 480 || height < 320) cap = lower(cap, 'low');
-  else if (width <= 1024 || height <= 640) cap = lower(cap, 'medium');
-  const area = width * height;
-  let dprCap = requestedDpr;
-  if (area * requestedDpr * requestedDpr > PIXEL_BUDGET) {
-    dprCap = Math.max(1, Math.floor(Math.sqrt(PIXEL_BUDGET / area) * 10) / 10);
-  }
-  if (Math.max(0, num(signals.frameSamples, 0)) >= HYSTERESIS) {
-    const ms = num(signals.avgFrameMs, 0);
-    if (ms > FRAME_LOW_MS) cap = lower(cap, 'low');
-    else if (ms > FRAME_MEDIUM_MS) cap = lower(cap, 'medium');
-  }
-  const quality = lower(prevQuality, cap);
-  const dpr = Math.min(prevDpr, dprCap);
-  const tier = signals.reducedMotion ? 'static'
-    : signals.hidden || signals.offscreen || signals.paused ? 'paused' : quality;
-  return { tier, quality, dpr };
-}
-
 function unavailable(reason) {
   const state = { tier: 'unavailable', quality: 'low', dpr: 1, reason };
-  return {
-    canvas: null, renderer: null, gl: null, scene: null, camera: null,
-    stats: () => ({
-      ...state, frames: 0, framesRendered: 0, frameMsP50: 0, frameMsP95: 0, drawCalls: 0,
-      lastDelta: 0, contextLost: true, destroyed: true, unavailable: true,
-    }),
-    render: () => {}, destroy: () => {},
-  };
+  const stats = () => ({ ...state, frames: 0, framesRendered: 0, frameMsP50: 0, frameMsP95: 0,
+    drawCalls: 0, lastDelta: 0, contextLost: true, destroyed: true, unavailable: true });
+  return { canvas: null, renderer: null, gl: null, scene: null, camera: null,
+    stats, render: () => {}, destroy: () => {} };
 }
 
 /** Mount the stage: sceneFor(tier, initialParams), setup(...) -> { update, dispose }. */
 export function mountStage(root, options = {}) {
   if (!root) throw new TypeError('mountStage(root, options): root is required');
-  if (typeof options?.sceneFor !== 'function') {
-    throw new TypeError('mountStage(root, options): options.sceneFor must be a function');
-  }
-  if (typeof options?.setup !== 'function') {
-    throw new TypeError('mountStage(root, options): options.setup must be a function');
-  }
+  if (typeof options?.sceneFor !== 'function') throw new TypeError('mountStage(root, options): options.sceneFor must be a function');
+  if (typeof options?.setup !== 'function') throw new TypeError('mountStage(root, options): options.setup must be a function');
   const doc = options.document ?? root.ownerDocument ?? globalThis.document;
   const win = options.window ?? doc?.defaultView ?? globalThis;
   const initialParams = options.initialParams ?? {};
-  const listeners = [];
-  const observers = [];
+  const listeners = [], observers = [];
   const state = {
     destroyed: false, contextLost: false, paused: false, hidden: !!doc?.hidden, offscreen: false,
     reducedMotion: false, frames: 0, tier: 'high', quality: 'high', dpr: 1,
@@ -94,8 +42,7 @@ export function mountStage(root, options = {}) {
     workSamples.push(ms);
     if (workSamples.length > 600) workSamples.shift();
   };
-  let rafId = null, instance = null, renderer = null, gl = null, geometry = null;
-  let canvas = null, lastTime = 0;
+  let rafId = null, instance = null, renderer = null, gl = null, geometry = null, canvas = null, lastTime = 0;
   const on = (target, type, handler, opts) => {
     if (typeof target?.addEventListener !== 'function') return;
     target.addEventListener(type, handler, opts);
