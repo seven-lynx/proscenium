@@ -83,13 +83,14 @@
 
     <footer class="bench-foot">
       <span>Reduced motion paints one poster frame; selection paints one more.</span>
-      <span><a href="?arm=webgl">WebGL2 arm</a> · <a href="?arm=2d">2D canvas arm</a> · <a href="?arm=assets">Assets arm</a></span>
+      <span><a href="?arm=webgl">WebGL2 arm</a> · <a href="?arm=2d">2D canvas arm</a> · <a href="?arm=assets">Assets arm</a> / <a href="?arm=post">Post arm</a></span>
     </footer>
   </main>
   <script type="module">
     const requested = new URLSearchParams(location.search).get('arm');
     const arm = requested === '2d' ? './dist/bench-2d.js'
       : requested === 'assets' ? './dist/assets.js'
+      : requested === 'post' ? './dist/post.js'
       : './dist/bench.js';
     import(arm).catch((error) => {
       const status = document.querySelector('[data-bench-status]');

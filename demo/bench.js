@@ -280,7 +280,8 @@ function readItems(doc) {
 }
 
 const root = typeof document !== 'undefined' ? document.querySelector('[data-stage-root]') : null;
-if (root) boot(root);
+const requestedArm = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('arm') : null;
+if (root && requestedArm !== 'post') boot(root);
 
 export function boot(stageRoot) {
   const doc = stageRoot.ownerDocument ?? document;

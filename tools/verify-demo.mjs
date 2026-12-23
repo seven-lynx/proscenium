@@ -246,7 +246,7 @@ async function launchBrowser() {
 }
 
 function checkBytes() {
-  const names = ['bench.js', 'bench-2d.js', 'proscenium.js', 'assets.js'];
+  const names = ['bench.js', 'bench-2d.js', 'proscenium.js', 'assets.js', 'post.js'];
   const missing = names.filter((name) => !existsSync(path.join(ROOT, 'demo', 'dist', name)));
   if (missing.length > 0) {
     throw new Error(`missing demo/dist/${missing.join(', demo/dist/')}; run node tools/build-demo.mjs first`);
@@ -258,15 +258,19 @@ function checkBytes() {
   const bench = size('bench.js');
   const control = size('bench-2d.js');
   const glue = size('proscenium.js');
+  const post = size('post.js');
   const totalLimit = 150 * 1024;
   const glueLimit = 4.5 * 1024;
   const total = bench.brotli + control.brotli;
   assert.ok(total <= totalLimit, `total demo brotli ${total} > ${totalLimit}`);
   assert.ok(glue.brotli <= glueLimit, `glue brotli ${glue.brotli} > ${glueLimit}`);
+  assert.ok(post.brotli <= totalLimit, `post arm brotli ${post.brotli} > ${totalLimit}`);
   return {
     total: `bytes total ${total.toLocaleString('en-US')} B brotli <= ${totalLimit.toLocaleString('en-US')} (bench.js ${bench.brotli.toLocaleString('en-US')} + bench-2d.js ${control.brotli.toLocaleString('en-US')})`,
     glue: `bytes glue ${glue.brotli.toLocaleString('en-US')} B brotli <= ${glueLimit.toLocaleString('en-US')} (proscenium.js)`,
+    post: `bytes post ${post.brotli.toLocaleString('en-US')} B brotli <= ${totalLimit.toLocaleString('en-US')} (post.js)`,
     glueBytes: glue.brotli,
+    postBytes: post.brotli,
   };
 }
 
@@ -292,7 +296,10 @@ function checkShaderPath() {
   }
   const assetsDemo = readFileSync(path.join(ROOT, 'demo', 'assets.js'), 'utf8');
   assert.match(assetsDemo, /three\/addons\/loaders\/GLTFLoader\.js/, 'the assets demo keeps GLTFLoader app-side');
-  return 'shader path RawShaderMaterial only (3 full-screen passes), src has no three/addons; demo assets GLTFLoader app-side';
+  const postDemo = readFileSync(path.join(ROOT, 'demo', 'post.js'), 'utf8');
+  assert.match(postDemo, /passesFor\(/, 'the post demo arm selects passes through passesFor(tier)');
+  assert.ok(!/three\/addons/.test(postDemo), 'demo/post.js must not import three/addons');
+  return 'shader path RawShaderMaterial only (3 full-screen passes), src has no three/addons; demo assets GLTFLoader app-side; post demo uses passesFor';
 }
 
 async function main() {
@@ -300,6 +307,7 @@ async function main() {
   const bytes = checkBytes();
   results.push(bytes.total);
   results.push(bytes.glue);
+  results.push(bytes.post);
   results.push(checkShaderPath());
 
   const { server, port } = await startServer();
@@ -342,12 +350,12 @@ async function main() {
     }
     throw new Error(`timeout waiting for ${label}`);
   };
-  const load = async (arm, reduced) => {
+  const load = async (arm, reduced, extra = '') => {
     exceptions.length = 0;
     await cdp.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }],
     });
-    await cdp.send('Page.navigate', { url: `${base}/demo/index.html?arm=${arm}` });
+    await cdp.send('Page.navigate', { url: `${base}/demo/index.html?arm=${arm}${extra}` });
     await waitFor('document.readyState === "complete"', 10000, `${arm} document ready`);
     await waitFor('(() => { const s = window.__PROSCENIUM_STATS__; return !!(s && typeof s === "object"); })()', 10000, `${arm} stats ready`);
   };
@@ -526,6 +534,65 @@ async function main() {
     assert.equal(afterDestroy.loaded, 0, 'registry loaded cleared after destroy');
     assertNoExceptions('assets destroy');
     results.push(`assets destroy disposed ${afterDestroy.disposed} handle(s), registry keys empty`);
+
+    // Post arm: high tier runs bloom/grain/grade over the point field; low tier drops bloom;
+    // reduced-motion static paints exactly one post frame and stays idle.
+    requests.length = 0;
+    await load('post', false);
+    await waitFor('(() => { const s = window.__PROSCENIUM_STATS__; const p = window.__PROSCENIUM_POST__; return !!(p && s && s.framesRendered >= 1); })()', 20000, 'post high frame');
+    const postHigh = await evaluate(`(() => {
+      const p = window.__PROSCENIUM_POST__;
+      const s = window.__PROSCENIUM_STATS__;
+      return { tier: p.tier, passes: p.passes, passCount: p.passCount, postFrames: p.postFrames, drawCalls: p.drawCalls, statTier: s.tier, frames: s.framesRendered };
+    })()`, 'post high state');
+    assert.equal(postHigh.tier, 'high', 'post arm high tier');
+    assert.equal(postHigh.statTier, 'high', 'post arm stage tier on high');
+    assert.equal(postHigh.passCount, 3, 'post arm high tier pass count');
+    assert.deepEqual(postHigh.passes, ['bloom', 'grain', 'grade'], 'post arm high pass order');
+    assert.ok(postHigh.postFrames >= 1, 'post arm rendered a post frame');
+    assert.equal(postHigh.drawCalls, 4, 'post arm draws the scene plus three passes');
+    assertNoExceptions('post high');
+    results.push(`post high tier pass count ${postHigh.passCount} (${postHigh.passes.join(' -> ')}), drawCalls ${postHigh.drawCalls}`);
+
+    const postRequests = [...new Set(requests)];
+    const postAllowed = new Set([
+      `${base}/demo/index.html`,
+      `${base}/demo/dist/post.js`,
+    ]);
+    const unexpectedPost = postRequests.filter((url) => !postAllowed.has(url.split('?')[0]));
+    assert.deepEqual(unexpectedPost, [], 'post arm network request beyond the page and its bundle');
+    results.push(`post network ${postRequests.length} request(s): page and bundled post arm only`);
+
+    await load('post', false, '&tier=low');
+    await waitFor('(() => { const s = window.__PROSCENIUM_STATS__; const p = window.__PROSCENIUM_POST__; return !!(p && s && s.framesRendered >= 1); })()', 20000, 'post low frame');
+    const postLow = await evaluate(`(() => {
+      const p = window.__PROSCENIUM_POST__;
+      return { tier: p.tier, passes: p.passes, passCount: p.passCount, postFrames: p.postFrames };
+    })()`, 'post low state');
+    assert.equal(postLow.tier, 'low', 'post arm low tier');
+    assert.equal(postLow.passCount, 2, 'post arm low tier reduced pass count');
+    assert.deepEqual(postLow.passes, ['grain', 'grade'], 'post arm low tier drops bloom');
+    assertNoExceptions('post low');
+    results.push(`post low tier reduced pass count ${postLow.passCount} (${postLow.passes.join(' -> ')}), bloom dropped`);
+
+    await load('post', true);
+    await waitFor('(() => { const s = window.__PROSCENIUM_STATS__; const p = window.__PROSCENIUM_POST__; return !!(p && s && s.framesRendered >= 1); })()', 20000, 'post static frame');
+    await sleep(400);
+    const postStatic = await evaluate(`(() => {
+      const p = window.__PROSCENIUM_POST__;
+      const s = window.__PROSCENIUM_STATS__;
+      return { tier: p.tier, passes: p.passes, passCount: p.passCount, postFrames: p.postFrames, frames: s.framesRendered, reducedMotion: s.reducedMotion };
+    })()`, 'post static state');
+    assert.equal(postStatic.reducedMotion, true, 'post arm reduced motion');
+    assert.equal(postStatic.tier, 'static', 'post arm static tier');
+    assert.equal(postStatic.frames, 1, 'post arm reduced-motion idle frames');
+    assert.equal(postStatic.postFrames, 1, 'post arm reduced-motion renders one post frame');
+    assert.equal(postStatic.passCount, 2, 'post arm static drops bloom');
+    await sleep(350);
+    assert.equal(await evaluate('window.__PROSCENIUM_STATS__.framesRendered', 'post static frames'), 1);
+    assert.equal(await evaluate('window.__PROSCENIUM_POST__.postFrames', 'post static post frames'), 1);
+    assertNoExceptions('post static');
+    results.push(`post reduced-motion static 1 post frame, ${postStatic.passCount} passes (${postStatic.passes.join(' -> ')})`);
   } finally {
     await close();
     server.close();

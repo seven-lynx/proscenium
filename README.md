@@ -55,9 +55,17 @@ an install-script notice on npm 12; its platform binary is already installed.
   performance measurement. The reference floor is the 118,050 B brotli caustic bench.
 - The scripts find Chrome/Chromium on the usual paths; set `CHROME_PATH` to point at another
   binary.
+- The post arm (`?arm=post`, with `&tier=low` forcing the low pass set) runs the point field
+  through `passesFor(tier)`: bloom, grain/vignette and grade on high; grain/vignette and grade
+  on low; reduced-motion static paints one post frame. Its built bundle `demo/dist/post.js` is
+  123,099 B brotli. On the RTX 3060 Ti reference run at 1440x900 DPR 1.75 the work was p50
+  0.200 ms / p95 0.400 ms; at 390x844 DPR 1.25 it was p50 0.200 ms / p95 0.300 ms, with 4
+  draw calls (scene plus three passes). `verify-demo.mjs --check` asserts the high pass count
+  (3), the low pass count (2) and the single static post frame.
 
 To view the bench by hand, serve the repository root with any static server and open
-`/demo/index.html` (the WebGL2 arm) or `/demo/index.html?arm=2d` (the 2D control arm).
+`/demo/index.html` (the WebGL2 arm), `/demo/index.html?arm=2d` (the 2D control arm) or
+`/demo/index.html?arm=post` (the post arm).
 Vendored shader source is `src/noise.js`, ashima/webgl-noise at commit
 `6abed1e77ed1e18b181627c35f688eb30c9fe75e`, with its MIT header and pinned SHA-256
 `bf18982b8edd25218b5096cba6f7838a0508416be51acd1fd88d0ba8acb5169e` guarded by
