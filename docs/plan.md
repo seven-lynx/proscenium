@@ -2,21 +2,12 @@
 
 Stage 5 Shape for the seven-lynx WebGL toolkit. Name chosen by the owner 2026-12-23: **Proscenium**.
 
-User: the seven-lynx owner and fleet agents building standalone web surfaces (interactive project
-dossiers, microsites, creative prototypes) that need a live visual layer.
-Problem: every scene re-solves the same browser lifecycle - tiers, pause, reduced motion, hidden
-tab, lost context - so scenes either ship a runaway loop or skip the accessibility rules. Outcome
-test: a new scene mounts with one call and passes the same mechanical checks without writing
-lifecycle code of its own.
-Appetite: two days of agent work on one repo lane (10 working hours). Scope moves; the clock does
-not. If the kit is not demoable inside it, cut to the first slice and stop.
+User: the seven-lynx owner and fleet agents building standalone web surfaces (interactive project dossiers, microsites, creative prototypes) that need a live visual layer.
+Problem: every scene re-solves the same browser lifecycle - tiers, pause, reduced motion, hidden tab, lost context - so scenes either ship a runaway loop or skip the accessibility rules.
+Outcome test: a new scene mounts with one call and passes the same mechanical checks without writing lifecycle code of its own.
+Appetite: two days of agent work on one repo lane (10 working hours). Scope moves; the clock does not. If the kit is not demoable inside it, cut to the first slice and stop.
 
-Inputs: `reports\2026-12-22-webgl-toolkit-research.md`, `-design.md`, `-redteam.md` (verdict SPIKE
-and required changes); the merged caustic-bench spike on seven-lynx-dot-com PR #35 / main `f02e4a4`,
-measured in `seven-lynx-dot-com/docs/flagship-bench.md` (caustic.js 118,050 B brotli; route
-120,907 B brotli; desktop p50 0.200 ms / p95 0.400 ms at 1440x900 DPR 1.75; mobile viewport p50
-0.200 ms; 2D control arm p50 3.100 ms desktop; reduced motion 1 frame idle and 2 after one
-`ns:select`; pause and visibility verified; 3 full-screen passes).
+Inputs: `reports\2026-12-22-webgl-toolkit-research.md`, `-design.md`, `-redteam.md` (verdict SPIKE and required changes); the merged caustic-bench spike on seven-lynx-dot-com PR #35 / main `f02e4a4`, measured in `seven-lynx-dot-com/docs/flagship-bench.md` (caustic.js 118,050 B brotli; route 120,907 B brotli; desktop p50 0.200 ms / p95 0.400 ms at 1440x900 DPR 1.75; mobile viewport p50 0.200 ms; 2D control arm p50 3.100 ms desktop; reduced motion 1 frame idle and 2 after one `ns:select`; pause and visibility verified; 3 full-screen passes).
 
 ## Non-goals
 - Not imported into the current seven-lynx-dot-com shell - because that site stays CSS/SVG plus its route-scoped caustic bench exception and a <= 6 KB raw 2D fallback.
@@ -31,11 +22,7 @@ measured in `seven-lynx-dot-com/docs/flagship-bench.md` (caustic.js 118,050 B br
 - Not the default for every page - because where motion does not need depth, CSS/SVG or the 2D canvas is the right choice.
 
 ## Data
-No server data. In-memory stage state: `tier`, `paused`, `hidden`, `params`, `pointer`, frame
-counters and stats. Configuration is read from the DOM (root element and caller-named CSS custom
-properties). Paused state per scene is kept in `sessionStorage` only (tab lifetime). Consumer
-scenes own their data; nothing is stored or deleted by the kit. The vendored noise source records
-its commit hash and MIT header in `src/noise.js`.
+No server data. In-memory stage state: `tier`, `paused`, `hidden`, `params`, `pointer`, frame counters and stats. Configuration is read from the DOM (root element and caller-named CSS custom properties). Paused state per scene is kept in `sessionStorage` only (tab lifetime). Consumer scenes own their data; nothing is stored or deleted by the kit. The vendored noise source records its commit hash and MIT header in `src/noise.js`.
 
 ## Interfaces
 ### `mountStage(root, { sceneFor, setup, selectEvent }) -> StageHandle`
@@ -70,12 +57,8 @@ its commit hash and MIT header in `src/noise.js`.
 | No WebGL2 | Old iOS/pre-WebGL2 devices | No canvas, DOM only | context-creation-failure test plus README boundary line | first slice |
 
 ## Done
-- Acceptance: a fresh empty checkout runs `npm test` and `node tools/verify-demo.mjs --check`; the
-  demo mounts with one `mountStage` call and one `sceneFor`/`setup`; no lifecycle code lives in
-  the app.
-- Definition of done: code merged; tests green; verify-demo and measure-demo pass by hand once;
-  README runs from an empty checkout; licence/vendor record present; no runtime dependency besides
-  peer three; the site shell still does not import it.
+- Acceptance: a fresh empty checkout runs `npm test` and `node tools/verify-demo.mjs --check`; the demo mounts with one `mountStage` call and one `sceneFor`/`setup`; no lifecycle code lives in the app.
+- Definition of done: code merged; tests green; verify-demo and measure-demo pass by hand once; README runs from an empty checkout; licence/vendor record present; no runtime dependency besides peer three; the site shell still does not import it.
 
 ## Verification
 | Req | Test or command | Environment | Evidence |
@@ -99,10 +82,7 @@ its commit hash and MIT header in `src/noise.js`.
 | shell-1 | `git grep "@seven-lynx/proscenium"` in seven-lynx-dot-com | local | no matches |
 
 ## First slice
-One standalone repository (`seven-lynx/proscenium`, package `@seven-lynx/proscenium`, MIT) with the
-lifecycle harness and the smallest demo: `mountStage` + `readCssTokens`, one procedural point-field
-scene and a 2D canvas control arm on the same DOM, an esbuild build, and one verification script
-that proves the budgets and accessibility rows. Walking skeleton, not the finished library.
+One standalone repository (`seven-lynx/proscenium`, package `@seven-lynx/proscenium`, MIT) with the lifecycle harness and the smallest demo: `mountStage` + `readCssTokens`, one procedural point-field scene and a 2D canvas control arm on the same DOM, an esbuild build, and one verification script that proves the budgets and accessibility rows. Walking skeleton, not the finished library.
 
 ## Roadmap
 ### Phase 1: lifecycle harness
@@ -117,8 +97,7 @@ that proves the budgets and accessibility rows. Walking skeleton, not the finish
 
 ## Research update (2026-12-23)
 
-Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`,
-`-assets.md`, synthesised in `-synthesis.md`) add these to the plan:
+Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add these to the plan:
 
 - WebGL2 only: no WebGL1 fallback exists in `three@0.188.0`; without WebGL2 there is no canvas and the DOM stays readable.
 - Renderer ownership: the kit creates `THREE.WebGLRenderer` and hands `{ renderer, gl }` to `setup()`; `destroy()` calls `setup().dispose()`, `renderer.dispose()`, `renderer.forceContextLoss()`, then removes the canvas (req-11, `lifecycle.test.js`).
@@ -128,5 +107,4 @@ Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craf
 - Asset choices: `RawShaderMaterial` default, exact peer `three@0.188.0`, no `three/addons/*` imports in `src/`, vendor test compares SHA-256, loaders stay app-side; lygia excluded for licence. README records the 118,050 B brotli floor and reduced-motion as the headline.
 
 ## Release note / version impact
-New MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer
-three only); no effect on any existing repo or the seven-lynx-dot-com shell.
+New MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer three only); no effect on any existing repo or the seven-lynx-dot-com shell.
