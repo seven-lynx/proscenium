@@ -24,8 +24,8 @@ test('CHANGELOG.md states the 0.1.0 boundaries', () => {
 });
 
 test('CHANGELOG.md records the measured numbers without overstating the GPU', () => {
-  assert.match(flat, /122,890 B brotli/);
-  assert.match(flat, /3,396 B\s*brotli/);
+  assert.match(flat, /123,046 B brotli/);
+  assert.match(flat, /3,440 B\s*brotli/);
   assert.match(flat, /118,050 B brotli/);
   assert.match(flat, /11 correctness checks/);
   assert.match(flat, /integrated GPU frame cost is\s*unknown/i);
