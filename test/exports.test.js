@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const REPO = fileURLToPath(new URL('..', import.meta.url));
+const SRC = fileURLToPath(new URL('../src', import.meta.url));
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+
+const MODULES = {
+  './assets': 'src/assets/index.js',
+  './materials': 'src/materials/index.js',
+  './post': 'src/post/index.js',
+  './timeline': 'src/timeline/index.js',
+  './input': 'src/input/index.js',
+  './particles': 'src/particles/index.js',
+  './scenes': 'src/scenes/index.js',
+};
+const MODULE_DIRS = new Set(
+  Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
+);
+
+function staticSpecifiers(file) {
+  const text = readFileSync(file, 'utf8');
+  const found = [];
+  for (const match of text.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)) found.push(match[1]);
+  for (const match of text.matchAll(/\bimport\s*\(?\s*['"]([^'"]+)['"]/g)) found.push(match[1]);
+  return found;
+}
+
+function importGraph(entry) {
+  const seen = new Set();
+  const stack = [path.resolve(entry)];
+  while (stack.length > 0) {
+    const file = stack.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const specifier of staticSpecifiers(file)) {
+      if (!specifier.startsWith('.')) continue;
+      const target = path.resolve(path.dirname(file), specifier);
+      assert.ok(existsSync(target), `${path.relative(REPO, file)} imports a real file: ${specifier}`);
+      stack.push(target);
+    }
+  }
+  return [...seen];
+}
+
+test('package.json exports each opt-in subpath to its own entry file', () => {
+  const seen = new Set();
+  for (const [subpath, file] of Object.entries(MODULES)) {
+    assert.equal(pkg.exports?.[subpath], `./${file}`, `package.json exports ${subpath}`);
+    assert.ok(existsSync(path.join(REPO, file)), `${file} exists`);
+    assert.ok(!seen.has(file), `${subpath} has its own entry`);
+    seen.add(file);
+  }
+});
+
+test('each opt-in subpath resolves to its own entry file', async () => {
+  for (const [subpath, file] of Object.entries(MODULES)) {
+    const specifier = `@seven-lynx/proscenium/${subpath.slice(2)}`;
+    const resolved = fileURLToPath(import.meta.resolve(specifier));
+    assert.equal(path.resolve(resolved), path.resolve(REPO, file), `${specifier} resolves to ${file}`);
+    const namespace = await import(specifier);
+    assert.ok(namespace && typeof namespace === 'object', `${specifier} imports`);
+  }
+});
+
+test('the default entry and src/stage.js import no opt-in module directory', () => {
+  const files = importGraph(path.join(SRC, 'index.js'));
+  assert.ok(files.length > 1, 'the graph reaches the stage modules');
+  const offenders = files
+    .filter((file) => MODULE_DIRS.has(path.dirname(file)))
+    .map((file) => path.relative(REPO, file).replace(/\\/g, '/'));
+  assert.deepEqual(offenders, []);
+  for (const file of files) {
+    for (const specifier of staticSpecifiers(file)) {
+      assert.ok(
+        !Object.keys(MODULES).some((subpath) => specifier === subpath
+          || specifier.includes(`/${subpath.slice(2)}/`)),
+        `${path.relative(REPO, file)} does not import ${specifier}`,
+      );
+    }
+  }
+});
