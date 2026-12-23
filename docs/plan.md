@@ -24,7 +24,9 @@ measured in `seven-lynx-dot-com/docs/flagship-bench.md` (caustic.js 118,050 B br
 - No WebGL text, UI or raycast hit-testing, no scroll hijacking, no timeline engine (GSAP, Theatre.js, Lenis, anime.js) - because the DOM stays the source of truth for text, focus and links.
 - No asset loader, KTX2/glTF or multi-moment timeline in the first release - because the spike is a procedural scene and assets wait for a named caller.
 - No physics or post-processing stack (Rapier, bloom, DoF) - because that is scene-specific, not the toolkit's job.
-- No runtime dependency besides peer `three@0.188.0`, and shaders only from vendored `ashima/webgl-noise` (MIT, header and pinned hash) - because the kit must stay tiny and licence-clean; `lygia` stays blocked until per-file licence headers exist.
+- No runtime dependency besides exact-pin peer `three@0.188.0`; `RawShaderMaterial` is the default shader path and shaders come only from vendored `ashima/webgl-noise` (MIT, header and pinned content hash) - because the kit must stay tiny and licence-clean; `lygia` is excluded permanently because its licence is Prosperity Public License 3.0.0 (noncommercial) plus a paid Patron licence.
+- No WebGL1 path - because `three@0.188.0` is WebGL2-only; without WebGL2 there is no canvas and the DOM stays readable.
+- No GPGPU particles, raymarching/SDF, multi-pass post-processing or in-world text - because those are scene code; the harness only manages the lifecycle and the base stage.
 - No npm publish in this slice - because the public API must be stable and owner-reviewed first.
 - Not the default for every page - because where motion does not need depth, CSS/SVG or the 2D canvas is the right choice.
 
@@ -51,6 +53,8 @@ its commit hash and MIT header in `src/noise.js`.
 
 ### `handle.stats() -> { tier, framesRendered, frameMsP50, frameMsP95, drawCalls, paused, hidden, contextLost }`
 - req-10: MUST return the read-only stats object; the demo exposes it as `window.__PROSCENIUM_STATS__`.
+- req-11: MUST create the `THREE.WebGLRenderer` from its own canvas and hand `{ renderer, gl }` into `setup()`; `handle.destroy()` MUST call `setup().dispose()`, `renderer.dispose()`, `renderer.forceContextLoss()`, then remove the canvas.
+- req-12: MUST resolve tiers downgrade-only with hysteresis (reduced-motion, hidden/offscreen/pause, viewport/DPR, frame cost), read `MAX_TEXTURE_SIZE` and texture-unit limits from the context, and re-validate on `pageshow` (persisted).
 
 ## Risks
 | Risk | Assumption | Impact | Cheapest test | Timebox |
@@ -62,6 +66,8 @@ its commit hash and MIT header in `src/noise.js`.
 | Accessibility lifecycle regressions | Reduced motion, pause, visibility, context loss each covered | Motion against user setting | `tools/verify-demo.mjs --check`: frame counts per state, canvas removal on forced `WEBGL_lose_context` | first slice |
 | Licence / vendored shader | Only ashima, header and hash kept | Licence breach | `test/vendor.test.js` checks header/hash; vendor record in README | first slice |
 | Shell import | Site build never references the package | Scope creep/regression | README boundary + `git grep` on seven-lynx-dot-com returns no Proscenium import | first slice |
+| SwiftShader cost | Headless SwiftShader is for correctness, not perf | Budget misjudged in CI | `verify-demo.mjs --headless` is CI; `measure-demo.mjs` local GPU only, never a gate | first slice |
+| No WebGL2 | Old iOS/pre-WebGL2 devices | No canvas, DOM only | context-creation-failure test plus README boundary line | first slice |
 
 ## Done
 - Acceptance: a fresh empty checkout runs `npm test` and `node tools/verify-demo.mjs --check`; the
@@ -84,6 +90,8 @@ its commit hash and MIT header in `src/noise.js`.
 | req-8 | `test/stage.test.js` | local Node | pass line |
 | req-9 | `test/tokens.test.js` | local Node | pass line |
 | req-10 | `test/stage.test.js` | local Node | stats object shape |
+| req-11 | `test/lifecycle.test.js` | local Node | dispose order and forced loss |
+| req-12 | `test/tiers.test.js` | local Node | downgrade only, hysteresis, context limits |
 | budget-1 | `tools/verify-demo.mjs --check` | local build | total <= 150 KB br; glue <= 4.5 KB br |
 | perf-1 | `tools/measure-demo.mjs --check` | local Chromium | p50/p95 per viewport |
 | glue-1 | `test/glue.test.js` | local Node | no wrapper, glue <= 250 lines |
@@ -106,6 +114,18 @@ that proves the budgets and accessibility rows. Walking skeleton, not the finish
 ### Phase 2: demo bench and verification
 - Implement the director/lerp and a procedural demo bench (`demo/bench.js`, `demo/bench-2d.js`) on the same DOM; esbuild build in `tools/build-demo.mjs`.
 - Write `tools/verify-demo.mjs --check` (bytes, reduced motion, pause, visibility, context loss) and `tools/measure-demo.mjs --check` (frame timings); README demo instructions.
+
+## Research update (2026-12-23)
+
+Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`,
+`-assets.md`, synthesised in `-synthesis.md`) add these to the plan:
+
+- WebGL2 only: no WebGL1 fallback exists in `three@0.188.0`; without WebGL2 there is no canvas and the DOM stays readable.
+- Renderer ownership: the kit creates `THREE.WebGLRenderer` and hands `{ renderer, gl }` to `setup()`; `destroy()` calls `setup().dispose()`, `renderer.dispose()`, `renderer.forceContextLoss()`, then removes the canvas (req-11, `lifecycle.test.js`).
+- Tests split: `verify-demo.mjs --check` runs headless in CI for correctness only; `measure-demo.mjs --check` runs on the local GPU and is never a CI perf gate.
+- Tiers are downgrade-only with hysteresis, read `MAX_TEXTURE_SIZE`/texture units from the context, and re-validate on `pageshow` (req-12, `tiers.test.js`).
+- v0.2 route handoff: one scene per mount, dispose-on-route, render-to-texture cross-fade hook; never an empty-body full-canvas page.
+- Asset choices: `RawShaderMaterial` default, exact peer `three@0.188.0`, no `three/addons/*` imports in `src/`, vendor test compares SHA-256, loaders stay app-side; lygia excluded for licence. README records the 118,050 B brotli floor and reduced-motion as the headline.
 
 ## Release note / version impact
 New MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer
