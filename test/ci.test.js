@@ -2,7 +2,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8')
+  .replace(/\r\n/g, '\n');
+const ci = read('ci.yml');
+const badges = read('badges.yml');
+
+const PINNED = {
+  'actions/checkout': '11d5960a326750d5838078e36cf38b85af677262',
+  'actions/setup-node': '49933ea5288caeca8642d1e84afbd3f7d6820020',
+};
+const uses = (text) => [...text.matchAll(/uses:\s+([^\s#]+)/g)].map((match) => match[1]);
+
+test('workflows pin actions to v4.4.0 commit SHAs, never a floating tag', () => {
+  for (const [name, workflow] of [['ci.yml', ci], ['badges.yml', badges]]) {
+    const refs = uses(workflow);
+    assert.equal(refs.length, 2, `${name} uses checkout and setup-node once each`);
+    for (const ref of refs) {
+      const [action, pin] = ref.split('@');
+      assert.equal(PINNED[action], pin, `${name} pins ${action} to its v4.4.0 commit`);
+      assert.ok(workflow.includes(`${ref} # v4.4.0`), `${name} names the pinned release`);
+    }
+  }
+});
 
 test('ci workflow runs on pull requests and main pushes with read-only permissions', () => {
   assert.match(ci, /^name: ci$/m);
@@ -15,8 +36,8 @@ test('ci workflow runs on pull requests and main pushes with read-only permissio
 });
 
 test('ci workflow installs, tests, builds and verifies the demo headless', () => {
-  assert.match(ci, /actions\/checkout@v4/);
-  assert.match(ci, /actions\/setup-node@v4/);
+  assert.match(ci, /actions\/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\.4\.0/);
+  assert.match(ci, /actions\/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\.4\.0/);
   assert.match(ci, /node-version: 22/);
   assert.match(ci, /run: npm ci/);
   assert.match(ci, /run: npm test/);
