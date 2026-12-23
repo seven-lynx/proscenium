@@ -72,6 +72,12 @@ function unavailable(reason) {
 /** Mount the stage: sceneFor(tier, initialParams), setup(...) -> { update, dispose }. */
 export function mountStage(root, options = {}) {
   if (!root) throw new TypeError('mountStage(root, options): root is required');
+  if (typeof options?.sceneFor !== 'function') {
+    throw new TypeError('mountStage(root, options): options.sceneFor must be a function');
+  }
+  if (typeof options?.setup !== 'function') {
+    throw new TypeError('mountStage(root, options): options.setup must be a function');
+  }
   const doc = options.document ?? root.ownerDocument ?? globalThis.document;
   const win = options.window ?? doc?.defaultView ?? globalThis;
   const initialParams = options.initialParams ?? {};

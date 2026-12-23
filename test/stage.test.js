@@ -184,6 +184,19 @@ function mount(env, options = {}) {
   return { handle, renderer, scene, camera, setupCalls, log };
 }
 
+test('mountStage requires root, sceneFor and setup before creating a canvas', () => {
+  const env = makeEnv();
+  assert.throws(() => mountStage(undefined), TypeError);
+  assert.throws(() => mountStage(null, {}), TypeError);
+  assert.throws(() => mountStage(env.root, {}), /sceneFor/);
+  assert.throws(() => mountStage(env.root, { sceneFor() {} }), /setup/);
+  assert.throws(() => mountStage(env.root, { sceneFor: true, setup() {} }), /sceneFor/);
+  assert.throws(() => mountStage(env.root, { sceneFor() {}, setup: false }), /setup/);
+  assert.equal(env.root.children.length, 0);
+  assert.equal(env.log.some((line) => line.startsWith('create:')), false);
+  assert.equal(env.raf.size, 0);
+});
+
 test('mountStage creates its canvas, WebGL2 renderer and setup contract', () => {
   const env = makeEnv({ reducedMotion: true });
   const { handle, renderer, scene, camera, setupCalls } = mount(env);
