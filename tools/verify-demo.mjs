@@ -171,14 +171,30 @@ async function launchBrowser() {
     'about:blank',
   ];
   if (HEADLESS) {
-    flags.splice(1, 0, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist');
+    flags.splice(
+      1,
+      0,
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+    );
   } else {
     flags.splice(1, 0, '--ignore-gpu-blocklist');
   }
-  const child = spawn(chrome, flags, { stdio: 'ignore', windowsHide: true });
+  const child = spawn(chrome, flags, {
+    stdio: HEADLESS ? ['ignore', 'ignore', 'pipe'] : 'ignore',
+    windowsHide: true,
+  });
+  let stderr = '';
+  child.stderr?.on('data', (chunk) => {
+    if (stderr.length < 4000) stderr += String(chunk);
+  });
   const portFile = path.join(userDir, 'DevToolsActivePort');
   let devtoolsPort = 0;
-  for (let i = 0; i < 150; i += 1) {
+  for (let i = 0; i < 450; i += 1) {
     if (existsSync(portFile)) {
       const lines = readFileSync(portFile, 'utf8').split(/\r?\n/);
       if (lines[0] && Number(lines[0]) > 0) {
@@ -189,7 +205,10 @@ async function launchBrowser() {
     if (child.exitCode !== null) throw new Error(`Chrome exited early (${child.exitCode})`);
     await sleep(100);
   }
-  if (!devtoolsPort) throw new Error('Chrome did not open a DevTools port');
+  if (!devtoolsPort) {
+    const detail = stderr.trim().split(/\r?\n/).slice(-3).join(' | ');
+    throw new Error(`Chrome did not open a DevTools port${detail ? `: ${detail}` : ''}`);
+  }
   let page = null;
   for (let i = 0; i < 100 && !page; i += 1) {
     try {
