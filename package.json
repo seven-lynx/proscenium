@@ -1,0 +1,14 @@
+{
+  "name": "proscenium",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Proscenium",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}
