@@ -246,7 +246,7 @@ async function launchBrowser() {
 }
 
 function checkBytes() {
-  const names = ['bench.js', 'bench-2d.js', 'proscenium.js'];
+  const names = ['bench.js', 'bench-2d.js', 'proscenium.js', 'assets.js'];
   const missing = names.filter((name) => !existsSync(path.join(ROOT, 'demo', 'dist', name)));
   if (missing.length > 0) {
     throw new Error(`missing demo/dist/${missing.join(', demo/dist/')}; run node tools/build-demo.mjs first`);
@@ -286,12 +286,13 @@ function checkShaderPath() {
   assert.ok(!/ShaderMaterial/.test(bench.replace(/RawShaderMaterial/g, '')), 'demo/bench.js must use RawShaderMaterial only');
   assert.ok(!/three\/addons/.test(bench), 'demo/bench.js must not import three/addons');
   assert.match(bench, /PASS_COUNT\s*=\s*3/);
-  for (const file of [...jsFiles(path.join(ROOT, 'src')), ...jsFiles(path.join(ROOT, 'demo'))]) {
-    if (file.includes(`${path.sep}dist${path.sep}`)) continue;
+  for (const file of jsFiles(path.join(ROOT, 'src'))) {
     const text = readFileSync(file, 'utf8');
     assert.ok(!/three\/addons\//.test(text), `${path.relative(ROOT, file)} must not import three/addons`);
   }
-  return 'shader path RawShaderMaterial only (3 full-screen passes), no three/addons';
+  const assetsDemo = readFileSync(path.join(ROOT, 'demo', 'assets.js'), 'utf8');
+  assert.match(assetsDemo, /three\/addons\/loaders\/GLTFLoader\.js/, 'the assets demo keeps GLTFLoader app-side');
+  return 'shader path RawShaderMaterial only (3 full-screen passes), src has no three/addons; demo assets GLTFLoader app-side';
 }
 
 async function main() {
@@ -471,6 +472,60 @@ async function main() {
     assert.equal(dom.loseError, null, 'loseContext threw nothing');
     assertNoExceptions('context-loss');
     results.push('context-loss webgl canvas removed, tier unavailable, DOM readable, no uncaught error');
+
+    // Assets arm: committed glTF through the app-side GLTFLoader, progress line, local-only
+    // requests and disposal after destroy().
+    requests.length = 0;
+    await load('assets', false);
+    await waitFor('window.__PROSCENIUM_ASSETS__ && window.__PROSCENIUM_ASSETS__.done === true', 20000, 'assets arm loaded');
+    const assetState = await evaluate(`(() => {
+      const a = window.__PROSCENIUM_ASSETS__;
+      return {
+        tier: a.tier,
+        events: a.progressEvents.map((event) => ({ ...event })),
+        line: document.querySelector('[data-assets-progress]')?.textContent ?? '',
+        progress: a.registry.progress(),
+        keys: a.registry.keys(),
+        disposed: a.disposed,
+      };
+    })()`, 'assets state');
+    assert.ok(Array.isArray(assetState.events) && assetState.events.length >= 3, 'assets arm reports progress events');
+    assert.equal(assetState.events[0].loaded, 0, 'progress starts before loaded');
+    assert.equal(assetState.events[1].pending, 1, 'progress reports the in-flight load');
+    const lastEvent = assetState.events[assetState.events.length - 1];
+    assert.equal(lastEvent.loaded, 1, 'progress ends loaded');
+    assert.equal(lastEvent.total, 1, 'progress total');
+    assert.equal(assetState.progress.loaded, 1, 'registry loaded count');
+    assert.deepEqual(assetState.keys, ['hero'], 'registry keys');
+    assert.match(assetState.line, /1\s*\/\s*1/, 'progress line shows loaded/total');
+    assert.equal(assetState.tier, 'high', 'assets arm tier');
+    assertNoExceptions('assets progress');
+    results.push(`assets progress events ${assetState.events.map((event) => `${event.loaded}/${event.total}`).join(' -> ')}; line "${assetState.line.trim()}"`);
+
+    const assetRequests = [...new Set(requests)];
+    const assetAllowed = new Set([
+      `${base}/demo/index.html`,
+      `${base}/demo/dist/assets.js`,
+      `${base}/demo/assets/triangle.gltf`,
+    ]);
+    const unexpectedAsset = assetRequests.filter((url) => !assetAllowed.has(url.split('?')[0]));
+    assert.deepEqual(unexpectedAsset, [], 'assets arm network request beyond the committed asset');
+    assert.ok(
+      assetRequests.some((url) => url.split('?')[0] === `${base}/demo/assets/triangle.gltf` && url.includes('tier=high')),
+      'assets arm requested the selected tier variant of the committed glTF',
+    );
+    results.push(`assets network ${assetRequests.length} request(s): page, bundled arm and committed glTF only`);
+
+    const afterDestroy = await evaluate(`(() => {
+      const a = window.__PROSCENIUM_ASSETS__;
+      a.destroy();
+      return { disposed: a.disposed, keys: a.registry.keys(), loaded: a.registry.progress().loaded };
+    })()`, 'assets destroy');
+    assert.ok(afterDestroy.disposed >= 1, 'assets destroy calls handle.dispose');
+    assert.deepEqual(afterDestroy.keys, [], 'registry keys cleared after destroy');
+    assert.equal(afterDestroy.loaded, 0, 'registry loaded cleared after destroy');
+    assertNoExceptions('assets destroy');
+    results.push(`assets destroy disposed ${afterDestroy.disposed} handle(s), registry keys empty`);
   } finally {
     await close();
     server.close();
