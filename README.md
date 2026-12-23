@@ -1,6 +1,21 @@
 # Proscenium
 
-Stage 5 Shape for the seven-lynx WebGL toolkit. Name chosen by the owner 2026-12-23: Proscenium.
+Proscenium is the standalone WebGL2 lifecycle harness for the seven-lynx toolkit: one place
+that owns tier resolution, pause, visibility, reduced motion, context loss and teardown so a
+scene does not have to re-solve the browser lifecycle.
+
+## Boundaries
+
+- Standalone only, never imported into the seven-lynx-dot-com 25 KB shell.
+- WebGL2 only. No WebGL2 = no canvas, DOM stays readable.
+- Reduced-motion is a first-class tier and the headline: one frame at mount, one per selection
+  event, and no idle rAF.
+- Procedural-first default; loaders stay app-side, so callers bring `three/addons/loaders/*`.
+- Measured floor: 118,050 B brotli for the caustic bench (three + scene); the Proscenium glue
+  target is <= 4.5 KB brotli.
+- Exact peer `three@0.188.0`, zero runtime dependencies, MIT.
+
+## Plan and record
 
 The plan is `docs/plan.md`. The record is `node rundown.mjs brief`, and every verb reads
 the show in `.rundown/`, which is local to this clone and never committed.

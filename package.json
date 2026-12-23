@@ -1,14 +1,18 @@
 {
-  "name": "proscenium",
-  "version": "0.0.0",
+  "name": "@seven-lynx/proscenium",
+  "version": "0.1.0",
   "private": true,
-  "description": "Proscenium",
+  "description": "Proscenium: the standalone WebGL2 lifecycle harness for the seven-lynx toolkit",
   "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
   "scripts": {
     "test": "node --test"
   },
+  "peerDependencies": {
+    "three": "0.188.0"
+  },
   "engines": {
     "node": ">=22"
-  },
-  "license": "MIT"
+  }
 }
