@@ -150,6 +150,12 @@ export function createAssetRegistry({ loader, tier = 'high', signal } = {}) {
     return true;
   };
 
+  const release = () => {
+    if (disposed) return;
+    for (const handle of handles.values()) callDispose(handle);
+    handles.clear();
+  };
+
   const dispose = () => {
     if (disposed) return;
     disposed = true;
@@ -183,6 +189,7 @@ export function createAssetRegistry({ loader, tier = 'high', signal } = {}) {
     evict,
     dispose,
     keys: () => [...handles.keys()],
+    release,
     reload,
     setTier,
   };
