@@ -17,6 +17,11 @@ scene does not have to re-solve the browser lifecycle.
   target is <= 4.5 KB brotli.
 - Exact peer `three@0.188.0`, zero runtime dependencies, MIT.
 
+## User guide
+
+See the [user guide](docs/user-guide.md) for the `mountStage` contract, tiers and lifecycle,
+CSS tokens, the director helpers, and the demo and verification commands.
+
 ## Demo bench
 
 `demo/index.html` is one DOM with two arms: `demo/bench.js` is the WebGL2 arm (a procedural
