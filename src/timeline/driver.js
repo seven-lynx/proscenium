@@ -1,0 +1,198 @@
+// Timeline driver: time and passive-scroll playback over a pure timeline. Advances by a
+// clamped delta, stops while the stage tier is paused or static, fires each marker once and
+// exposes fresh target params for createDirector. No three and no DOM reads outside scroll.
+import { clampDelta, lerpAlpha } from "../director.js";
+
+const finite = (value, fallback) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+};
+
+function stageTier(stage) {
+  if (!stage) return "high";
+  const stats = typeof stage.stats === "function" ? stage.stats() : null;
+  const tier = stats?.tier ?? stage.tier;
+  if (typeof tier === "function") return tier();
+  return tier;
+}
+
+function stoppedByStage(stage) {
+  if (!stage) return false;
+  const stats = typeof stage.stats === "function" ? stage.stats() : null;
+  const tier = stageTier(stage);
+  return tier === "paused" || tier === "static"
+    || stats?.paused === true || stage.paused === true;
+}
+
+function scrollProgress(root) {
+  if (!root) return 0;
+  const doc = root.documentElement ?? root.ownerDocument?.documentElement ?? null;
+  const body = root.body ?? root.ownerDocument?.body ?? null;
+  const top = finite(root.scrollTop ?? root.pageYOffset ?? root.scrollY ?? doc?.scrollTop ?? 0, 0);
+  const height = finite(root.scrollHeight ?? doc?.scrollHeight ?? body?.scrollHeight ?? 0, 0);
+  const client = finite(root.clientHeight ?? doc?.clientHeight ?? body?.clientHeight ?? 0, 0);
+  const range = height - client;
+  if (!(range > 0)) return 0;
+  return Math.min(1, Math.max(0, top / range));
+}
+
+/**
+ * Drive `timeline` from frames (`mode: "time"`) or root scroll progress (`mode: "scroll"`).
+ * `update(delta)` returns the fresh sampled params; an optional `director` receives them via
+ * `select`, and `onMarker(marker)` observes each marker at most once.
+ */
+export function createTimelineDriver(timeline, options = {}) {
+  if (!timeline || typeof timeline.seek !== "function" || typeof timeline.sample !== "function") {
+    throw new TypeError("createTimelineDriver(timeline, options): timeline must provide seek and sample");
+  }
+  const {
+    mode = "time",
+    root = null,
+    stage = null,
+    director = null,
+    onMarker = null,
+    onTarget = null,
+    smoothing = 0.18,
+  } = options;
+  const duration = finite(timeline.duration, 1);
+  let speed = Math.max(0, finite(options.speed, 1));
+  let loop = options.loop ?? timeline.loop ?? false;
+  let playing = options.playing !== false;
+  let destroyed = false;
+  let progress = 0;
+  let targetProgress = 0;
+  let onScroll = null;
+  const fired = new Set();
+
+  const markerList = () => (typeof timeline.markers === "function" ? timeline.markers() : []);
+
+  function fire(from, to) {
+    const low = Math.min(from, to);
+    const high = Math.max(from, to);
+    const list = markerList();
+    for (let index = 0; index < list.length; index += 1) {
+      if (fired.has(index)) continue;
+      const at = list[index].at;
+      if (at < low || at > high) continue;
+      fired.add(index);
+      if (typeof onMarker === "function") onMarker(list[index]);
+    }
+  }
+
+  function pose() {
+    return timeline.sample();
+  }
+
+  function deliver() {
+    const target = pose();
+    if (director && typeof director.select === "function") director.select(target);
+    if (typeof onTarget === "function") onTarget(target);
+    return target;
+  }
+
+  function advance(delta) {
+    const from = timeline.time;
+    const step = clampDelta(delta) * speed;
+    let next = from + step;
+    let wrapped = false;
+    if (loop && duration > 0 && next >= duration) {
+      next %= duration;
+      wrapped = true;
+    } else {
+      next = Math.min(duration, Math.max(0, next));
+    }
+    timeline.seek(next);
+    if (wrapped) {
+      fire(from, duration);
+      fire(0, next);
+    } else {
+      fire(from, next);
+    }
+    if (!loop && next >= duration) playing = false;
+  }
+
+  function followScroll(delta) {
+    if (!onScroll) targetProgress = scrollProgress(root);
+    const alpha = lerpAlpha(delta, smoothing);
+    const next = progress + (targetProgress - progress) * alpha;
+    progress = Math.abs(next - targetProgress) < 1e-6 ? targetProgress : next;
+    const from = timeline.time;
+    const time = progress * duration;
+    timeline.seek(time);
+    fire(from, time);
+  }
+
+  function update(delta = 0) {
+    if (!destroyed) {
+      if (mode === "scroll") {
+        if (!stoppedByStage(stage)) followScroll(delta);
+      } else if (playing && !stoppedByStage(stage)) {
+        advance(delta);
+      }
+    }
+    return deliver();
+  }
+
+  if (mode === "scroll") {
+    progress = scrollProgress(root);
+    targetProgress = progress;
+    timeline.seek(progress * duration);
+    if (root && typeof root.addEventListener === "function") {
+      onScroll = () => {
+        targetProgress = scrollProgress(root);
+      };
+      root.addEventListener("scroll", onScroll, { passive: true });
+    }
+  }
+
+  return {
+    get mode() {
+      return mode;
+    },
+    get playing() {
+      return playing;
+    },
+    get loop() {
+      return loop;
+    },
+    set loop(value) {
+      loop = Boolean(value);
+    },
+    get speed() {
+      return speed;
+    },
+    set speed(value) {
+      const next = Number(value);
+      if (Number.isFinite(next)) speed = Math.max(0, next);
+    },
+    get progress() {
+      if (mode === "scroll") return progress;
+      return duration > 0 ? timeline.time / duration : 0;
+    },
+    get time() {
+      return timeline.time;
+    },
+    play() {
+      playing = true;
+      return this;
+    },
+    pause() {
+      playing = false;
+      return this;
+    },
+    target() {
+      return pose();
+    },
+    sample() {
+      return pose();
+    },
+    update,
+    destroy() {
+      if (onScroll && root && typeof root.removeEventListener === "function") {
+        root.removeEventListener("scroll", onScroll, { passive: true });
+      }
+      onScroll = null;
+      destroyed = true;
+    },
+  };
+}
