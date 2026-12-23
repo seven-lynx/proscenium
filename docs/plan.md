@@ -85,6 +85,7 @@ No server data. In-memory stage state: `tier`, `paused`, `hidden`, `params`, `po
 One standalone repository (`seven-lynx/proscenium`, package `@seven-lynx/proscenium`, MIT) with the lifecycle harness and the smallest demo: `mountStage` + `readCssTokens`, one procedural point-field scene and a 2D canvas control arm on the same DOM, an esbuild build, and one verification script that proves the budgets and accessibility rows. Walking skeleton, not the finished library.
 
 ## Roadmap
+Phases 11-18 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md).
 ### Phase 1: lifecycle harness
 - Create the standalone repo with `package.json` (name `@seven-lynx/proscenium`, MIT, peer `three@0.188.0`, zero runtime dependencies), LICENSE, README boundary, and node test runner.
 - Implement `src/stage.js` (`mountStage`, tier resolution, pause, visibility, reduced-motion single frame, context-loss fallback, stats) and `src/tokens.js` (`readCssTokens`); tests in `test/stage.test.js` and `test/tokens.test.js`.

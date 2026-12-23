@@ -72,8 +72,10 @@ with the exact peer `three@0.188.0`; the release tag is cut from a green `main` 
 
 ## Plan and record
 
-The plan is `docs/plan.md`. The record is `node rundown.mjs brief`, and every verb reads
-the show in `.rundown/`, which is local to this clone and never committed.
+The plan is `docs/plan.md`. The full toolkit scope (phases 11-18, opt-in modules and budgets)
+is [docs/full-toolkit-scope.md](docs/full-toolkit-scope.md). The record is
+`node rundown.mjs brief`, and every verb reads the show in `.rundown/`, which is local to
+this clone and never committed.
 
 ## Badges
 
