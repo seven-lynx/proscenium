@@ -11,6 +11,8 @@ scene does not have to re-solve the browser lifecycle.
 - Reduced-motion is a first-class tier and the headline: one frame at mount, one per selection
   event, and no idle rAF.
 - Procedural-first default; loaders stay app-side, so callers bring `three/addons/loaders/*`.
+- Shaders: `RawShaderMaterial` is the default shader path; it avoids three's ShaderChunk/lighting
+  path and keeps the lifecycle glue small.
 - Measured floor: 118,050 B brotli for the caustic bench (three + scene); the Proscenium glue
   target is <= 4.5 KB brotli.
 - Exact peer `three@0.188.0`, zero runtime dependencies, MIT.
