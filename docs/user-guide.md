@@ -1,0 +1,131 @@
+# Proscenium user guide
+
+Proscenium is the standalone WebGL2 lifecycle harness for the seven-lynx toolkit. A caller
+supplies a scene and a setup function; Proscenium owns one decorative canvas, one WebGL2
+renderer and the loop, including tier resolution, pause, visibility, reduced motion, context
+loss and teardown. It never wraps `THREE.Scene`, `Mesh` or `Material`.
+
+## Install
+
+```
+npm install            # exact peer three@0.188.0 plus esbuild for the demo only
+npm test               # node --test; no browser needed
+```
+
+Requires Node 22 or newer (`package.json` `engines`). The package has zero runtime
+dependencies: `three@0.188.0` is an exact peer, and the demo bundles tree-shaken `three` into
+`demo/dist/` only. See `README.md` for the full boundary list.
+
+## Quick start
+
+```js
+import { mountStage } from '@seven-lynx/proscenium';
+// in this checkout: import { mountStage } from './src/index.js';
+
+const handle = mountStage(document.querySelector('[data-stage-root]'), {
+  sceneFor: (tier, initialParams) => ({ scene, camera }),
+  setup: ({ scene, tier, renderer, gl }) => ({
+    update(delta) { /* step the scene; delta is clamped seconds */ },
+    dispose() { /* free geometry, materials and render targets you own */ },
+  }),
+  selectEvent: 'ns:select',
+});
+```
+
+The root element is the mount boundary and must exist. The stage creates one
+`<canvas aria-hidden="true" tabindex="-1">` inside it; the DOM stays the readable surface.
+`setup` may also return `render({ renderer, scene, camera })` for a multi-pass draw; otherwise
+the stage calls `renderer.render(scene, camera)` once per frame.
+
+## Mounting a scene
+
+`mountStage(root, options)` accepts:
+
+- `root` - the container element; a missing root throws a `TypeError`.
+- `sceneFor(tier, initialParams)` - returns `{ scene, camera }` for the current tier.
+  Alternatively pass `scene` and `camera` directly.
+- `setup({ scene, tier, initialParams, renderer, gl })` - returns `{ update, render?, dispose }`.
+  `update(delta)` receives the clamped delta in seconds.
+- `selectEvent` - one event name or an array of names dispatched on `root`; a selection
+  repaints one frame under reduced motion, otherwise it resumes the loop.
+- `initialParams` - the plain starting params passed to `sceneFor` and `setup`.
+- Optional seams: `createRenderer`, `renderer`, `gl`, `THREE`, `document`, `window`, `width`,
+  `height`, `reducedMotion`, `intersectionObserver`, `camera`.
+
+The returned handle exposes `canvas`, `renderer`, `gl`, `scene`, `camera`, `render()`,
+`destroy()` and `stats()`. `stats()` returns the read-only counters `tier`, `quality`, `dpr`,
+`framesRendered`, `frameMsP50`, `frameMsP95`, `drawCalls`, `paused`, `hidden`, `offscreen`,
+`reducedMotion`, `lastDelta`, `contextLost`, `destroyed` and `reason`. The demo exposes the
+same object as `window.__PROSCENIUM_STATS__`.
+
+`destroy()` cancels the pending frame, calls `setup().dispose()`, `renderer.dispose()` and
+`renderer.forceContextLoss()`, disconnects observers and listeners, and removes the canvas.
+
+## Lifecycle and tiers
+
+Tiers are resolved downgrade-only with hysteresis, from reduced motion, hidden/offscreen and
+pause state, viewport/DPR, frame cost, and the context's `MAX_TEXTURE_SIZE` and texture-unit
+limits. The tiers are `static` (reduced motion: one frame at mount and one per selection, no
+idle requestAnimationFrame loop), `paused` (hidden, offscreen or the
+`[data-stage-pause]` button), `high`, `medium`, `low`, and `unavailable` when WebGL2 is absent
+or the context is lost. `unavailable` removes the canvas and leaves the DOM readable with no
+uncaught error.
+
+- `resolveTier(signals)` is the pure downgrade-only resolver; pass the previous quality/DPR and
+  current signals to get `{ tier, quality, dpr }`.
+- `contextLimits(gl)` reads the context's `MAX_TEXTURE_SIZE` and texture units and falls back
+  to conservative defaults when the context is missing.
+- `pageshow` with `persisted` re-reads context limits and re-validates the tier; visibility and
+  intersection changes pause and resume without a delta jump.
+
+## CSS tokens
+
+`readCssTokens(names, root)` reads computed CSS custom properties from `root` (default
+`document.documentElement`). `names` is a string or array; keys are returned as requested and
+a missing property is `''`, never a throw. A leading `--` is optional.
+
+```js
+import { readCssTokens } from '@seven-lynx/proscenium';
+const tokens = readCssTokens(['--stage-ink', 'webgl-cyan'], root);
+```
+
+## Director
+
+The director keeps a pure `sceneFor(data, tier)` target and eases toward it with a 60 Hz
+normalized, delta-capped lerp. It has no three or DOM dependency.
+
+- `createDirector({ sceneFor, tier, data, initialParams, smoothing })` requires `sceneFor` and
+  returns `{ tier, params(), target(), select(data), update(delta), snap() }`.
+- `clampDelta(delta)` caps a delta in seconds at `MAX_DELTA` (0.05 s; three 60 Hz frames) and
+  treats non-finite or negative input as 0.
+- `lerpAlpha(delta, smoothing)` returns the frame-normalized alpha; the default smoothing is
+  `SMOOTHING` (0.18) and the frame rate is `FRAME_HZ` (60).
+- `stepParams(current, target, alpha)` eases numeric fields, copies all other values, and
+  returns a fresh object without mutating its inputs.
+
+## Demo and verification
+
+```
+npm run build:demo                              # writes demo/dist/*.js
+node tools/verify-demo.mjs --check --headless   # CI correctness; SwiftShader, not perf
+node tools/measure-demo.mjs --check             # local GPU only; never a CI gate
+node scripts/badges.mjs --check                 # docs/badges must match docs/platforms.json
+```
+
+Measured in this tree: the built WebGL arm is 120,211 B brotli, the 2D control arm is 2,679 B
+brotli (total 122,890 B <= 150 KB), and the library glue is 3,396 B brotli <= 4.5 KB. The
+verify script runs 11 checks: bytes, shader path, network, reduced motion, pause, visibility
+and forced `WEBGL_lose_context`. `demo/index.html` is the shared DOM; `/demo/index.html?arm=2d`
+runs the 2D control arm. The local GPU reference (RTX 3060 Ti) was p50 0.200 ms / p95 0.400 ms
+at 1440x900 DPR 1.75 and p50 0.200 ms / p95 0.300 ms at 390x844 DPR 1.25; low-end or
+integrated GPU cost is unknown.
+
+## Release and boundaries
+
+The package is `@seven-lynx/proscenium` version `0.1.0`, MIT, `private: true`, not published to
+npm in this slice. Release notes and measured numbers live in `CHANGELOG.md`; the release tag
+is cut from a green `main` at gate time. It is never imported into the seven-lynx-dot-com
+25 KB shell, there is no WebGL2 fallback, shaders come only from the vendored
+`ashima/webgl-noise` in `src/noise.js` (MIT header and pinned SHA-256 guarded by
+`test/vendor.test.js`), and `RawShaderMaterial` is the default shader path. Loaders stay
+app-side. `lygia` is excluded permanently for its noncommercial licence.
