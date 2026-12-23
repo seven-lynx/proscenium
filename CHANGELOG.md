@@ -26,7 +26,7 @@ and is not published to npm.
 
 ### Measured
 
-- Demo total 122,890 B brotli (bench.js 120,211 + bench-2d.js 2,679); library glue 3,396 B
+- Demo total 123,046 B brotli (bench.js 120,367 + bench-2d.js 2,679); library glue 3,440 B
   brotli <= 4.5 KB; reference floor 118,050 B brotli for the caustic bench.
 - Local GPU (RTX 3060 Ti): 1440x900 DPR 1.75 p50 0.200 ms / p95 0.400 ms; 390x844 DPR 1.25
   p50 0.200 ms / p95 0.300 ms; 3 draw calls per frame. Low-end or integrated GPU frame cost is

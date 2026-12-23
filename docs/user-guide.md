@@ -112,8 +112,8 @@ node tools/measure-demo.mjs --check             # local GPU only; never a CI gat
 node scripts/badges.mjs --check                 # docs/badges must match docs/platforms.json
 ```
 
-Measured in this tree: the built WebGL arm is 120,211 B brotli, the 2D control arm is 2,679 B
-brotli (total 122,890 B <= 150 KB), and the library glue is 3,396 B brotli <= 4.5 KB. The
+Measured in this tree: the built WebGL arm is 120,367 B brotli, the 2D control arm is 2,679 B
+brotli (total 123,046 B <= 150 KB), and the library glue is 3,440 B brotli <= 4.5 KB. The
 verify script runs 11 checks: bytes, shader path, network, reduced motion, pause, visibility
 and forced `WEBGL_lose_context`. `demo/index.html` is the shared DOM; `/demo/index.html?arm=2d`
 runs the 2D control arm. The local GPU reference (RTX 3060 Ti) was p50 0.200 ms / p95 0.400 ms

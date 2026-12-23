@@ -39,3 +39,10 @@ test('README states the product boundaries', () => {
   assert.match(readme, /three\/addons\/loaders\/\*/i);
   assert.match(readme, /reduced-motion is a first-class tier/i);
 });
+
+test('README records the built demo bytes', () => {
+  const readme = read('README.md');
+  assert.match(readme, /120,367 B \(WebGL\)/);
+  assert.match(readme, /2,679 B \(2D\)/);
+  assert.match(readme, /3,440 B brotli/);
+});
