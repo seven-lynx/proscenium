@@ -1,5 +1,8 @@
 // Opt-in post module: the pass pipeline, HDR/8-bit ping-pong targets and tier resolution
 // scale. Owns the full-screen pass quad; callers own scenes, cameras and pass definitions.
+import { bloomPass } from './passes/bloom.js';
+import { gradePass } from './passes/grade.js';
+import { grainVignettePass } from './passes/grain.js';
 import {
   HalfFloatType,
   LinearFilter,
@@ -13,6 +16,10 @@ import {
   Vector2,
   WebGLRenderTarget,
 } from 'three';
+
+export { bloomPass } from './passes/bloom.js';
+export { gradePass } from './passes/grade.js';
+export { grainVignettePass } from './passes/grain.js';
 
 const HALF_FLOAT = 'EXT_color_buffer_half_float';
 const QUALITY = { high: 1, medium: 0.75, low: 0.5 };
@@ -48,6 +55,15 @@ function halfFloatTargets(renderer) {
   if (typeof ext?.has === 'function') return !!ext.has(HALF_FLOAT);
   if (typeof ext?.get === 'function') return !!ext.get(HALF_FLOAT);
   return false;
+}
+
+/** The pass set for a tier: bloom, grain/vignette and grade; low drops bloom. */
+export function passesFor(tier = 'high') {
+  const quality = qualityOf(tier);
+  const passes = [];
+  if (quality !== 'low') passes.push(bloomPass());
+  passes.push(grainVignettePass(), gradePass());
+  return passes;
 }
 
 function uniformEntry(entry) {
