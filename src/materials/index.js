@@ -4,6 +4,7 @@ import * as THREE_NS from 'three';
 import { NOISE_COMMIT, NOISE_GLSL, NOISE_SHA256, NOISE_SOURCE } from '../noise.js';
 
 export { NOISE_COMMIT, NOISE_GLSL, NOISE_SHA256, NOISE_SOURCE };
+export { createEnvironment, halfFloatTargets } from './environment.js';
 
 const isSpec = (value) => value !== null && typeof value === 'object' && 'value' in value;
 
