@@ -1,0 +1,678 @@
+// The showcase page: one stage, two routes (hero and project), a PBR hero loaded through an
+// app-side GLTFLoader, the environment helper, a procedural shader backdrop and the post
+// chain through passesFor(tier). Teardown follows the stage lifecycle.
+
+import {
+  DataTexture,
+  EquirectangularReflectionMapping,
+  LinearFilter,
+  RGBAFormat,
+  Raycaster,
+  SRGBColorSpace,
+  UnsignedByteType,
+  WebGLRenderer,
+} from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mountStage } from '../src/stage.js';
+import { createEnvironment } from '../src/materials/index.js';
+import { createPost, passesFor } from '../src/post/index.js';
+import { createCrossFade } from '../src/scenes/crossfade.js';
+import { createAssetRegistry } from '../src/assets/index.js';
+import { createPointer } from '../src/input/index.js';
+import { bindHoverSelect, pick } from '../src/input/pick.js';
+import { createTimeline } from '../src/timeline/index.js';
+import { createTimelineDriver } from '../src/timeline/driver.js';
+import { createParticles } from '../src/particles/particles.js';
+import { createHeroScene, createProjectScene, ROUTES } from './scenes.js';
+
+const win = window;
+const doc = document;
+const root = doc.querySelector('[data-stage-root]');
+const interactionRoot = doc.querySelector('[data-showcase-interactive]') ?? root;
+const statusEl = doc.querySelector('[data-showcase-status]');
+const progressEl = doc.querySelector('[data-assets-progress]');
+const fallbackEl = doc.querySelector('[data-showcase-fallback]');
+const search = new URLSearchParams(location.search);
+const forcedTier = ['high', 'medium', 'low'].includes(search.get('tier')) ? search.get('tier') : null;
+const requestedCount = Number(search.get('count')) > 0 ? Math.floor(Number(search.get('count'))) : 4096;
+
+const routeFromLocation = () => {
+  const hash = String(location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
+  if (ROUTES.includes(hash)) return hash;
+  const fromQuery = new URLSearchParams(location.search).get('route');
+  return fromQuery && ROUTES.includes(fromQuery) ? fromQuery : 'hero';
+};
+
+const state = {
+  route: routeFromLocation(),
+  effectiveTier: forcedTier ?? (root ? 'high' : 'unavailable'),
+  passNames: [],
+  frames: 0,
+  drawCalls: 0,
+  disposed: 0,
+  hoverId: null,
+  selectedId: null,
+  progressEvents: [],
+  assetDone: false,
+  assetTier: null,
+  preloaded: { project: false },
+  heroLoaded: false,
+  envHelperCalled: false,
+  envApplied: false,
+  backdrop: false,
+  loadError: null,
+  particles: { count: 0, cap: 0, cpu: false },
+  selectionIndex: 0,
+  timelineProgress: 0,
+  pose: { cameraX: 0, cameraY: 0.18, cameraZ: 4.2, modelYaw: 0, backdropShift: 0 },
+};
+
+let hero = createHeroScene();
+let project = state.route === 'project' ? createProjectScene() : null;
+let stageHandle = null;
+let ctx = null;
+let envRef = null;
+let envTexture = null;
+
+function appLoader(url, { signal } = {}) {
+  const gltfLoader = new GLTFLoader();
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+    gltfLoader.load(
+      url,
+      (gltf) => {
+        signal?.removeEventListener?.('abort', onAbort);
+        resolve(gltf);
+      },
+      undefined,
+      (error) => {
+        signal?.removeEventListener?.('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
+const registry = createAssetRegistry({ loader: appLoader, tier: forcedTier ?? 'high' });
+const assetEntry = {
+  variants: {
+    high: './assets/hero.gltf?tier=high',
+    medium: './assets/hero.gltf?tier=medium',
+    low: './assets/hero.gltf?tier=low',
+  },
+  parse(gltf) {
+    return {
+      gltf,
+      dispose() {
+        // The hero scene owns the loaded geometry and materials; the stage disposes both.
+      },
+    };
+  },
+};
+
+const currentRoute = () => (state.route === 'project' ? (project ?? (project = createProjectScene())) : hero);
+const routeScenes = () => ({ hero, project });
+
+function createHeroTimeline() {
+  return createTimeline({
+    duration: 1,
+    tracks: [
+      {
+        key: 'cameraX',
+        keys: [
+          { at: 0, value: 0, ease: 'inOutCubic' },
+          { at: 1, value: 0.85, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'cameraY',
+        keys: [
+          { at: 0, value: 0.18, ease: 'inOutCubic' },
+          { at: 0.5, value: 0.58, ease: 'inOutCubic' },
+          { at: 1, value: 0.34, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'cameraZ',
+        keys: [
+          { at: 0, value: 4.2, ease: 'inOutCubic' },
+          { at: 1, value: 3.15, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'modelYaw',
+        keys: [
+          { at: 0, value: 0, ease: 'inOutCubic' },
+          { at: 1, value: 1.35, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'backdropShift',
+        keys: [
+          { at: 0, value: 0, ease: 'inOutCubic' },
+          { at: 1, value: 1, ease: 'inOutCubic' },
+        ],
+      },
+    ],
+  });
+}
+
+function makeEnvironmentTexture() {
+  const width = 64;
+  const height = 32;
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    const v = y / (height - 1);
+    const horizon = Math.exp(-Math.pow((v - 0.52) * 5.5, 2));
+    for (let x = 0; x < width; x += 1) {
+      const u = x / (width - 1);
+      const spot = Math.exp(-Math.pow((u - 0.72) * 7, 2) - Math.pow((v - 0.36) * 7, 2));
+      const sky = [58 + 80 * (1 - v), 78 + 96 * (1 - v), 122 + 110 * (1 - v)];
+      const floor = [26, 22, 20];
+      const mix = Math.min(1, Math.max(0, (v - 0.42) * 3.2));
+      const r = Math.min(255, sky[0] * (1 - mix) + floor[0] * mix + horizon * 60 + spot * 150);
+      const g = Math.min(255, sky[1] * (1 - mix) + floor[1] * mix + horizon * 42 + spot * 112);
+      const b = Math.min(255, sky[2] * (1 - mix) + floor[2] * mix + horizon * 28 + spot * 70);
+      const offset = (y * width + x) * 4;
+      data[offset] = Math.round(r);
+      data[offset + 1] = Math.round(g);
+      data[offset + 2] = Math.round(b);
+      data[offset + 3] = 255;
+    }
+  }
+  const texture = new DataTexture(data, width, height, RGBAFormat, UnsignedByteType);
+  texture.mapping = EquirectangularReflectionMapping;
+  texture.colorSpace = SRGBColorSpace;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function syncRouteDom() {
+  for (const button of doc.querySelectorAll('[data-route]')) {
+    const active = button.dataset?.route === state.route;
+    button.setAttribute('aria-current', active ? 'page' : 'false');
+    button.setAttribute('aria-pressed', String(active));
+  }
+  const label = doc.querySelector('[data-route-label]');
+  if (label) label.textContent = state.route === 'hero' ? 'Hero' : 'Project';
+  if (statusEl) {
+    statusEl.textContent = state.effectiveTier === 'unavailable'
+      ? 'Showcase / WebGL2 unavailable'
+      : `Showcase / ${state.route} / ${state.effectiveTier} / ${state.passNames.length} passes`;
+  }
+}
+
+function syncSelectDom() {
+  for (const button of doc.querySelectorAll('[data-pick-id]')) {
+    const active = button.getAttribute('data-pick-id') === state.selectedId;
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+
+function ensureProject() {
+  if (!project) project = createProjectScene();
+  if (ctx) {
+    if (envRef?.texture) project.scene.environment = envRef.texture;
+    project.resize(ctx.width, ctx.height);
+  }
+  return project;
+}
+
+function preloadProject() {
+  if (state.preloaded.project) return;
+  const build = () => {
+    if (state.preloaded.project) return;
+    ensureProject();
+    state.preloaded.project = true;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(build, { timeout: 600 });
+  } else {
+    win.setTimeout(build, 60);
+  }
+}
+
+function applyRoute(id, { immediate = false } = {}) {
+  const nextId = ROUTES.includes(id) ? id : 'hero';
+  if (nextId === state.route && ctx) {
+    syncRouteDom();
+    return;
+  }
+  const previous = state.route;
+  const previousScene = currentRoute();
+  state.route = nextId;
+  if (nextId === 'project') ensureProject();
+  syncRouteDom();
+  if (!ctx) return;
+  const nextScene = currentRoute();
+  if (ctx.isStatic || immediate || previous === nextId) {
+    ctx.fade = null;
+    ctx.crossFade?.reset?.();
+    ctx.syncStageRoute();
+    if (ctx.isStatic) root?.dispatchEvent(new CustomEvent('ns:select', { bubbles: true }));
+    return;
+  }
+  ctx.fade = { from: previousScene, to: nextScene };
+  ctx.crossFade?.reset?.();
+}
+
+function showFallback() {
+  state.effectiveTier = 'unavailable';
+  if (fallbackEl) fallbackEl.hidden = false;
+  if (progressEl) progressEl.textContent = 'WebGL2 unavailable — DOM fallback shown';
+  for (const canvas of doc.querySelectorAll('[data-stage-root] canvas')) {
+    canvas.parentNode?.removeChild?.(canvas);
+  }
+  syncRouteDom();
+}
+
+const api = {
+  get route() { return state.route; },
+  get tier() { return state.effectiveTier; },
+  get passNames() { return [...state.passNames]; },
+  get passCount() { return state.passNames.length; },
+  get frames() { return state.frames; },
+  get drawCalls() { return state.drawCalls; },
+  get disposed() { return state.disposed; },
+  get hoverId() { return state.hoverId; },
+  get selectedId() { return state.selectedId; },
+  get progressEvents() { return state.progressEvents.map((event) => ({ ...event })); },
+  get assetDone() { return state.assetDone; },
+  get assetTier() { return state.assetTier; },
+  get preloaded() { return { ...state.preloaded }; },
+  get heroLoaded() { return state.heroLoaded; },
+  get envHelperCalled() { return state.envHelperCalled; },
+  get envApplied() { return state.envApplied; },
+  get backdrop() { return state.backdrop; },
+  get loadError() { return state.loadError; },
+  get particlesCount() { return state.particles.count; },
+  get particlesCap() { return state.particles.cap; },
+  get particlesCpu() { return state.particles.cpu; },
+  get timelineProgress() { return state.timelineProgress; },
+  get pose() { return { ...state.pose }; },
+  stats,
+  setRoute(id) {
+    if (ROUTES.includes(id)) {
+      try {
+        if (location.hash !== `#/${id}`) location.hash = `#/${id}`;
+      } catch {
+        // A history write failing still switches the route in memory.
+      }
+      applyRoute(id);
+    }
+  },
+  destroy() {
+    stageHandle?.destroy?.();
+  },
+};
+
+function baseStats() {
+  return {
+    tier: state.effectiveTier,
+    quality: state.effectiveTier,
+    dpr: 1,
+    framesRendered: 0,
+    drawCalls: 0,
+    paused: false,
+    hidden: false,
+    offscreen: false,
+    reducedMotion: state.effectiveTier === 'static',
+    contextLost: false,
+    destroyed: false,
+    lastDelta: 0,
+  };
+}
+
+function stats() {
+  const base = stageHandle?.stats?.() ?? baseStats();
+  return {
+    ...base,
+    mode: 'showcase',
+    route: state.route,
+    passCount: state.passNames.length,
+    passNames: [...state.passNames],
+    showcaseFrames: state.frames,
+    drawCalls: base.drawCalls || state.drawCalls,
+    heroLoaded: state.heroLoaded,
+    particlesCount: state.particles.count,
+    particlesCap: state.particles.cap,
+    particleCpu: state.particles.cpu,
+  };
+}
+
+win.__PROSCENIUM_SHOWCASE__ = api;
+try {
+  Object.defineProperty(win, '__PROSCENIUM_STATS__', { configurable: true, get: stats });
+} catch {
+  win.__PROSCENIUM_STATS__ = stats();
+}
+win.__SHOWCASE_MEASURE__ = (frames = 300, warmup = 30) => new Promise((resolve) => {
+  if (typeof win.__SHOWCASE_MEASURE_INNER__ !== 'function') {
+    resolve(null);
+    return;
+  }
+  win.__SHOWCASE_MEASURE_INNER__(frames, warmup).then(resolve);
+});
+
+for (const button of doc.querySelectorAll('[data-route]')) {
+  button.addEventListener('click', () => {
+    const id = button.dataset?.route;
+    if (ROUTES.includes(id)) {
+      try {
+        if (location.hash !== `#/${id}`) location.hash = `#/${id}`;
+      } catch {
+        // The route still switches below.
+      }
+      applyRoute(id);
+    }
+  });
+}
+win.addEventListener('hashchange', () => {
+  const id = routeFromLocation();
+  applyRoute(id);
+});
+for (const button of doc.querySelectorAll('[data-select]')) {
+  button.addEventListener('click', () => {
+    root?.dispatchEvent(new CustomEvent('ns:select', { detail: { id: button.dataset?.select }, bubbles: true }));
+  });
+}
+root?.addEventListener('ns:select', () => {
+  state.selectionIndex += 1;
+});
+
+function summarize(samples) {
+  const values = samples.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  if (values.length === 0) return { count: 0, p50: 0, p95: 0, mean: 0, max: 0 };
+  const at = (ratio) => values[Math.min(values.length - 1, Math.floor((values.length - 1) * ratio))];
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  return { count: values.length, p50: at(0.5), p95: at(0.95), mean, max: values[values.length - 1] };
+}
+
+if (root) {
+  syncRouteDom();
+  stageHandle = mountStage(root, {
+    sceneFor: () => {
+      const active = currentRoute();
+      return { scene: active.scene, camera: active.camera };
+    },
+    selectEvent: 'ns:select',
+    assets: registry,
+    createRenderer: ({ canvas, gl }) => new WebGLRenderer({
+      canvas,
+      context: gl,
+      alpha: false,
+      antialias: false,
+      powerPreference: 'high-performance',
+    }),
+    setup: ({ tier, renderer, gl }) => {
+      const isStatic = tier === 'static';
+      const quality = forcedTier ?? (isStatic ? 'low' : tier);
+      state.effectiveTier = forcedTier ?? tier;
+      const passes = passesFor(quality);
+      state.passNames = passes.map((pass) => pass.name);
+      renderer.setClearColor(0x07090b, 1);
+      renderer.info.autoReset = false;
+      const debugInfo = gl?.getExtension?.('WEBGL_debug_renderer_info');
+      const gpu = debugInfo && gl ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : 'WebGL2';
+
+      const post = createPost({ renderer, tier: { quality, dpr: 1 }, passes, width: 1, height: 1 });
+      const crossFade = createCrossFade({ renderer, duration: 0.55, tier: quality });
+      envTexture = makeEnvironmentTexture();
+      state.envHelperCalled = true;
+      createEnvironment(renderer, { source: envTexture, format: 'equirect', size: 128 }).then((env) => {
+        if (disposed) {
+          env?.dispose?.();
+          return;
+        }
+        if (!env) return;
+        envRef = env;
+        hero.scene.environment = env.texture;
+        if (project) project.scene.environment = env.texture;
+        state.envApplied = true;
+      }).catch((error) => {
+        state.loadError = String(error?.message ?? error);
+      });
+
+      state.backdrop = Boolean(hero.backdropMaterial);
+      let width = 1;
+      let height = 1;
+      let pixelRatio = 1;
+      let disposed = false;
+      let time = 0;
+      let lastDelta = 0;
+      let measure = null;
+      let fade = null;
+
+      ctx = {
+        get isStatic() { return isStatic; },
+        get width() { return width; },
+        get height() { return height; },
+        crossFade,
+        get fade() { return fade; },
+        set fade(value) { fade = value; },
+        syncStageRoute() {
+          if (state.route === 'project') ensureProject();
+        },
+      };
+
+      const timeline = createHeroTimeline();
+      const timelineDriver = createTimelineDriver(timeline, {
+        mode: 'scroll',
+        root: doc,
+        smoothing: 0.22,
+      });
+
+      const pointer = createPointer(root);
+      const particles = createParticles({
+        renderer,
+        count: requestedCount,
+        tier: quality,
+        attractors: [
+          { position: { x: 0, y: 0, z: 0 }, strength: 0.55 },
+          { position: { x: -1.1, y: 0.6, z: 0.2 }, strength: 0.3 },
+        ],
+        pointer,
+      });
+      particles.uniforms.uSize.value = 0.036;
+      particles.uniforms.uColor.value.set(0.78, 0.86, 1.0);
+      hero.scene.add(particles.points);
+      state.particles = { count: particles.count, cap: particles.cap, cpu: particles.cpu };
+
+      const raycaster = new Raycaster();
+      const pickTargets = () => {
+        const list = [hero.backdrop.mesh];
+        if (hero.model) list.push(hero.model);
+        return list;
+      };
+      const picker = {
+        pick(point) {
+          if (state.route !== 'hero') return null;
+          return pick({
+            raycaster,
+            targets: pickTargets(),
+            pointer: point,
+            camera: hero.camera,
+          });
+        },
+      };
+      const hoverSelect = bindHoverSelect({
+        picker,
+        root: interactionRoot,
+        onHover(id) {
+          state.hoverId = id;
+        },
+        onSelect(id) {
+          state.selectedId = id;
+          syncSelectDom();
+        },
+      });
+
+      const assetTier = quality === 'static' ? 'low' : quality;
+      state.assetTier = assetTier;
+      registry.setTier(assetTier);
+      const noteProgress = (phase) => {
+        const progress = registry.progress();
+        const event = { phase, ...progress };
+        state.progressEvents.push(event);
+        if (progressEl) {
+          progressEl.setAttribute?.('data-assets-phase', phase);
+          progressEl.textContent = progress.failed > 0
+            ? `Hero assets unavailable (${progress.failed} failed) — DOM stays readable`
+            : `Hero assets ${progress.loaded} / ${progress.total} loaded (${phase})`;
+        }
+        return event;
+      };
+      noteProgress('start');
+      const loading = registry.loadAll({ hero: assetEntry });
+      noteProgress('loading');
+      loading.then((loaded) => {
+        if (disposed) return;
+        const handle = loaded.hero;
+        if (handle?.gltf) {
+          const model = hero.setModel(handle.gltf.scene);
+          model.scale?.setScalar?.(0.92);
+          model.position?.set?.(0, 0.02, 0);
+          state.heroLoaded = true;
+        } else {
+          state.loadError = state.loadError ?? 'hero asset unavailable';
+        }
+        noteProgress('done');
+        state.assetDone = true;
+      }).catch((error) => {
+        state.loadError = String(error?.message ?? error);
+        noteProgress('failed');
+        state.assetDone = true;
+      });
+
+      const resize = () => {
+        const rect = root.getBoundingClientRect?.() ?? { width: 800, height: 450 };
+        width = Math.max(1, Math.round(rect.width || 800));
+        height = Math.max(1, Math.round(rect.height || Math.round((width * 9) / 16)));
+        const cap = width < 768 ? 1.25 : 1.75;
+        const dpr = Math.min(Math.max(1, Number(win.devicePixelRatio) || 1), cap);
+        pixelRatio = dpr;
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(width, height, false);
+        post.setTier({ quality, dpr });
+        post.setSize(width, height);
+        for (const scene of Object.values(routeScenes())) {
+          if (scene) scene.resize(width, height);
+        }
+        particles.uniforms.uHeight.value = renderer.domElement?.height || Math.round(height * dpr);
+        syncRouteDom();
+      };
+      resize();
+      win.addEventListener?.('resize', resize);
+
+      win.__SHOWCASE_MEASURE_INNER__ = (frames = 300, warmup = 30) => new Promise((resolve) => {
+        const need = Math.max(1, Math.floor(Number(frames) || 300));
+        const warm = Math.max(0, Math.floor(Number(warmup) || 0));
+        measure = { samples: [], need, warmup: warm, resolve };
+      });
+
+      const update = (delta) => {
+        const step = Math.min(0.05, Math.max(0, Number(delta) || 0));
+        lastDelta = step;
+        time += step;
+        if (isStatic) {
+          const times = timeline.keyTimes();
+          const index = Math.min(state.selectionIndex, Math.max(0, times.length - 1));
+          const at = times[index] ?? 0;
+          timeline.seek(at);
+          const pose = timeline.sample();
+          state.timelineProgress = at;
+          state.pose = { ...state.pose, ...pose };
+          hero.applyPose(pose);
+        } else {
+          const pose = timelineDriver.update(step);
+          state.timelineProgress = timelineDriver.progress;
+          state.pose = { ...state.pose, ...pose };
+          hero.applyPose(pose);
+        }
+        const active = currentRoute();
+        active.update(step);
+        if (state.route === 'hero') particles.update(step);
+      };
+
+      const render = () => {
+        if (disposed) return;
+        const active = currentRoute();
+        const started = measure ? performance.now() : 0;
+        renderer.info.reset();
+        if (fade) {
+          const progress = crossFade.render(fade.from, fade.to, lastDelta);
+          if (progress >= 1) fade = null;
+        } else {
+          post.render(active.scene, active.camera, lastDelta, {
+            strength: 0.55 + Math.max(0, 0.15 - hero.pose.backdropShift * 0.1),
+            grain: 0.06,
+            vignette: 0.3,
+          });
+        }
+        state.frames += 1;
+        state.drawCalls = Number(renderer.info.render.calls) || 0;
+        if (measure) {
+          gl?.finish?.();
+          const elapsed = performance.now() - started;
+          if (measure.warmup > 0) measure.warmup -= 1;
+          else {
+            measure.samples.push(elapsed);
+            if (measure.samples.length >= measure.need) {
+              const done = measure;
+              measure = null;
+              done.resolve({
+                mode: 'showcase',
+                route: state.route,
+                tier: state.effectiveTier,
+                frames: done.samples.length,
+                workMs: summarize(done.samples),
+                drawCalls: state.drawCalls,
+                passes: state.passNames.length,
+                passNames: [...state.passNames],
+                renderer: gpu,
+                canvas: [renderer.domElement?.width ?? 0, renderer.domElement?.height ?? 0],
+                dpr: pixelRatio,
+                reducedMotion: isStatic,
+              });
+            }
+          }
+        }
+      };
+
+      const dispose = () => {
+        if (disposed) return;
+        disposed = true;
+        win.removeEventListener?.('resize', resize);
+        timelineDriver.destroy();
+        hoverSelect.destroy();
+        pointer.destroy();
+        particles.dispose();
+        hero.scene.remove(particles.points);
+        crossFade.dispose();
+        post.dispose();
+        hero.dispose();
+        project?.dispose?.();
+        envRef?.dispose?.();
+        if (!envRef) envTexture?.dispose?.();
+        envRef = null;
+        envTexture = null;
+        state.disposed += 1;
+      };
+
+      return { update, render, dispose };
+    },
+  });
+  if (!stageHandle?.canvas || stageHandle?.stats?.().tier === 'unavailable') {
+    showFallback();
+  } else {
+    syncRouteDom();
+    preloadProject();
+  }
+}

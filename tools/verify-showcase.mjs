@@ -1,0 +1,607 @@
+#!/usr/bin/env node
+// Verify the Proscenium showcase for correctness: build bytes (250 KB brotli budget), hero
+// composition, console cleanliness, reduced-motion frame counts and the later route,
+// timeline, picking, particle, loader and fallback rows. `--headless` runs Chromium's
+// SwiftShader path for CI correctness only; performance is measured by
+// `tools/measure-showcase.mjs`, never here.
+
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { brotliCompressSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const ARGS = new Set(process.argv.slice(2));
+const HEADLESS = ARGS.has('--headless');
+const BUDGET = 250 * 1024;
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.gltf': 'model/gltf+json',
+  '.bin': 'application/octet-stream',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function findChrome() {
+  const env = process.env;
+  const candidates = [env.CHROME_PATH, env.CHROMIUM_PATH].filter(Boolean);
+  if (process.platform === 'win32') {
+    candidates.push(
+      path.join(env.PROGRAMFILES ?? 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(env['PROGRAMFILES(X86)'] ?? 'C:\\Program Files (x86)', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(env.LOCALAPPDATA ?? '', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(env.PROGRAMFILES ?? 'C:\\Program Files', 'Microsoft\\Edge\\Application\\msedge.exe'),
+      path.join(env['PROGRAMFILES(X86)'] ?? 'C:\\Program Files (x86)', 'Microsoft\\Edge\\Application\\msedge.exe'),
+    );
+  } else if (process.platform === 'darwin') {
+    candidates.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    );
+  } else {
+    candidates.push(
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/snap/bin/chromium',
+    );
+  }
+  for (const candidate of candidates) {
+    if (candidate && existsSync(candidate)) return candidate;
+  }
+  return '';
+}
+
+function startServer() {
+  const server = createServer((request, response) => {
+    try {
+      const url = new URL(request.url, 'http://127.0.0.1');
+      const relative = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+      const file = path.resolve(ROOT, relative);
+      if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
+        response.writeHead(403);
+        response.end('forbidden');
+        return;
+      }
+      const body = readFileSync(file);
+      response.writeHead(200, {
+        'content-type': MIME[path.extname(file)] ?? 'application/octet-stream',
+        'cache-control': 'no-store',
+      });
+      response.end(body);
+    } catch {
+      response.writeHead(404);
+      response.end('not found');
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ server, port: server.address().port });
+    });
+  });
+}
+
+async function connectCdp(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true });
+    ws.addEventListener('error', () => reject(new Error('Chrome DevTools websocket failed')), { once: true });
+  });
+  let nextId = 1;
+  const pending = new Map();
+  const listeners = new Map();
+  ws.addEventListener('message', (event) => {
+    const message = JSON.parse(String(event.data));
+    if (message.id) {
+      const waiting = pending.get(message.id);
+      if (!waiting) return;
+      pending.delete(message.id);
+      if (message.error) waiting.reject(new Error(`${message.error.message ?? 'CDP error'} (${message.error.code ?? '?'})`));
+      else waiting.resolve(message.result);
+      return;
+    }
+    if (message.method) {
+      for (const handler of listeners.get(message.method) ?? []) {
+        try {
+          handler(message.params);
+        } catch {
+          // A listener failure must not break the protocol loop.
+        }
+      }
+    }
+  });
+  return {
+    send(method, params = {}) {
+      const id = nextId++;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error(`CDP timeout: ${method}`));
+        }, 20000);
+        pending.set(id, {
+          resolve: (value) => {
+            clearTimeout(timer);
+            resolve(value);
+          },
+          reject: (error) => {
+            clearTimeout(timer);
+            reject(error);
+          },
+        });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+    },
+    on(method, handler) {
+      if (!listeners.has(method)) listeners.set(method, []);
+      listeners.get(method).push(handler);
+    },
+    close() {
+      try {
+        ws.close();
+      } catch {
+        // Already closed.
+      }
+    },
+  };
+}
+
+async function launchBrowser() {
+  const chrome = findChrome();
+  if (chrome === '') throw new Error('no Chrome/Chromium found; set CHROME_PATH');
+  const userDir = mkdtempSync(path.join(tmpdir(), 'proscenium-showcase-'));
+  const flags = [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-background-networking',
+    '--disable-component-update',
+    '--disable-sync',
+    '--metrics-recording-only',
+    '--hide-scrollbars',
+    '--mute-audio',
+    '--window-size=1440,900',
+    'about:blank',
+  ];
+  if (HEADLESS) {
+    flags.splice(
+      1,
+      0,
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+    );
+  } else {
+    flags.splice(1, 0, '--ignore-gpu-blocklist');
+  }
+  const child = spawn(chrome, flags, {
+    stdio: HEADLESS ? ['ignore', 'ignore', 'pipe'] : 'ignore',
+    windowsHide: true,
+  });
+  let stderr = '';
+  child.stderr?.on('data', (chunk) => {
+    if (stderr.length < 4000) stderr += String(chunk);
+  });
+  const portFile = path.join(userDir, 'DevToolsActivePort');
+  let devtoolsPort = 0;
+  for (let i = 0; i < 450; i += 1) {
+    if (existsSync(portFile)) {
+      const lines = readFileSync(portFile, 'utf8').split(/\r?\n/);
+      if (lines[0] && Number(lines[0]) > 0) {
+        devtoolsPort = Number(lines[0]);
+        break;
+      }
+    }
+    if (child.exitCode !== null) throw new Error(`Chrome exited early (${child.exitCode})`);
+    await sleep(100);
+  }
+  if (!devtoolsPort) {
+    const detail = stderr.trim().split(/\r?\n/).slice(-3).join(' | ');
+    throw new Error(`Chrome did not open a DevTools port${detail ? `: ${detail}` : ''}`);
+  }
+  let page = null;
+  for (let i = 0; i < 100 && !page; i += 1) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${devtoolsPort}/json/list`)).json();
+      page = Array.isArray(list) ? list.find((entry) => entry.type === 'page') : null;
+    } catch {
+      page = null;
+    }
+    if (!page) await sleep(100);
+  }
+  if (!page?.webSocketDebuggerUrl) throw new Error('Chrome exposed no page target');
+  const cdp = await connectCdp(page.webSocketDebuggerUrl);
+  const close = async () => {
+    cdp.close();
+    try {
+      if (child.exitCode === null) child.kill();
+    } catch {
+      // already gone
+    }
+    if (process.platform === 'win32' && child.pid) {
+      try {
+        spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      } catch {
+        // already gone
+      }
+    }
+    await sleep(250);
+    try {
+      rmSync(userDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch {
+      // best-effort temp cleanup
+    }
+  };
+  return { cdp, close };
+}
+
+function checkBuild() {
+  const run = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'build-showcase.mjs'), '--check'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 120000,
+    windowsHide: true,
+  });
+  if (run.status !== 0) {
+    throw new Error(`build-showcase --check failed (${run.status}): ${(run.stderr || run.stdout || '').trim()}`);
+  }
+  const files = ['showcase/index.html', 'showcase/dist/showcase.js', 'showcase/assets/hero.gltf'];
+  for (const file of files) {
+    assert.ok(existsSync(path.join(ROOT, file)), `missing ${file}; run node tools/build-showcase.mjs`);
+  }
+  const rows = files.map((file) => brotliCompressSync(readFileSync(path.join(ROOT, file))).length);
+  const total = rows.reduce((sum, value) => sum + value, 0);
+  assert.ok(total <= BUDGET, `showcase brotli ${total} > ${BUDGET}`);
+  return {
+    line: `bytes showcase total ${total.toLocaleString('en-US')} B brotli <= ${BUDGET.toLocaleString('en-US')} (250 KB; ${run.stdout.split(/\r?\n/).find((line) => line.includes('showcase/dist/showcase.js'))?.trim() ?? ''})`,
+    total,
+    output: run.stdout,
+  };
+}
+
+async function main() {
+  const results = [];
+  const build = checkBuild();
+  results.push(build.line);
+
+  const { server, port } = await startServer();
+  const base = `http://127.0.0.1:${port}`;
+  const { cdp, close } = await launchBrowser();
+  const exceptions = [];
+  const consoleErrors = [];
+  const requests = [];
+  cdp.on('Runtime.exceptionThrown', (event) => {
+    const details = event.exceptionDetails ?? {};
+    exceptions.push(details.exception?.description ?? details.text ?? 'uncaught exception');
+  });
+  cdp.on('Runtime.consoleAPICalled', (event) => {
+    if (event.type !== 'error') return;
+    const text = (event.args ?? []).map((arg) => arg.value ?? arg.description ?? '').join(' ');
+    consoleErrors.push(text || 'console error');
+  });
+  cdp.on('Network.requestWillBeSent', (event) => {
+    const url = event.request?.url ?? '';
+    if (/^https?:/i.test(url)) requests.push(url);
+  });
+  const assertNoErrors = (context) => {
+    assert.deepEqual(exceptions, [], `${context}: uncaught page error`);
+    assert.deepEqual(consoleErrors, [], `${context}: console error`);
+  };
+  const evaluate = async (expression, label = 'evaluate') => {
+    const result = await cdp.send('Runtime.evaluate', {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (result.exceptionDetails) {
+      throw new Error(`${label}: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`);
+    }
+    return result.result?.value;
+  };
+  const waitFor = async (expression, timeout, label) => {
+    const started = Date.now();
+    while (Date.now() - started < timeout) {
+      const value = await evaluate(expression, label);
+      if (value) return value;
+      await sleep(60);
+    }
+    throw new Error(`timeout waiting for ${label}`);
+  };
+  const load = async (query = '', reduced = false) => {
+    exceptions.length = 0;
+    consoleErrors.length = 0;
+    await cdp.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }],
+    });
+    await cdp.send('Page.navigate', { url: `${base}/showcase/index.html${query}` });
+    await waitFor('document.readyState === "complete"', 15000, 'showcase document ready');
+    await waitFor('!!(window.__PROSCENIUM_SHOWCASE__ && window.__PROSCENIUM_STATS__)', 15000, 'showcase api ready');
+  };
+  const showcase = async () => evaluate(`(() => {
+    const api = window.__PROSCENIUM_SHOWCASE__;
+    const stats = window.__PROSCENIUM_STATS__;
+    return {
+      route: api.route,
+      tier: api.tier,
+      passNames: api.passNames,
+      passCount: api.passCount,
+      frames: api.frames,
+      drawCalls: api.drawCalls,
+      heroLoaded: api.heroLoaded,
+      envHelperCalled: api.envHelperCalled,
+      envApplied: api.envApplied,
+      backdrop: api.backdrop,
+      hoverId: api.hoverId,
+      selectedId: api.selectedId,
+      progressEvents: api.progressEvents,
+      assetDone: api.assetDone,
+      assetTier: api.assetTier,
+      preloaded: api.preloaded,
+      particlesCount: api.particlesCount,
+      particlesCap: api.particlesCap,
+      particlesCpu: api.particlesCpu,
+      timelineProgress: api.timelineProgress,
+      pose: api.pose,
+      stats: stats ? JSON.parse(JSON.stringify(stats)) : null,
+      fallback: (() => {
+        const node = document.querySelector('[data-showcase-fallback]');
+        return node ? { hidden: !!node.hidden, text: node.textContent.trim() } : null;
+      })(),
+      canvas: document.querySelectorAll('[data-stage-root] canvas').length,
+    };
+  })()`, 'showcase state');
+
+  try {
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        const original = EventTarget.prototype.addEventListener;
+        EventTarget.prototype.addEventListener = function (type, listener, options) {
+          if (type === 'scroll') {
+            const passive = typeof options === 'object' && options !== null ? options.passive === true : false;
+            const tag = this === document ? 'document' : this === window ? 'window' : (this && this.tagName ? this.tagName.toLowerCase() : 'other');
+            (window.__SCROLL_LISTENERS__ || (window.__SCROLL_LISTENERS__ = [])).push({ tag, passive });
+          }
+          return original.call(this, type, listener, options);
+        };
+      })();`,
+    });
+    requests.length = 0;
+
+    // Hero route: PBR hero loaded through the app-side GLTFLoader, environment helper called,
+    // procedural backdrop present and the high-tier post chain through passesFor.
+    await load('?route=hero&tier=high', false);
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.heroLoaded === true', 15000, 'hero gltf loaded');
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 2', 20000, 'hero frames');
+    await sleep(300);
+    const heroState = await showcase();
+    assert.equal(heroState.route, 'hero', 'hero route');
+    assert.equal(heroState.heroLoaded, true, 'hero PBR gltf loaded');
+    assert.equal(heroState.envHelperCalled, true, 'environment helper called');
+    assert.equal(heroState.backdrop, true, 'procedural shader backdrop');
+    assert.deepEqual(heroState.passNames, ['bloom', 'grain', 'grade'], 'high tier passesFor order');
+    assert.ok(heroState.frames >= 2, 'hero rendered frames');
+    assert.ok(heroState.drawCalls >= 1, 'hero draw calls');
+    assertNoErrors('hero');
+    results.push(`hero route PBR gltf loaded, environment helper called (applied ${heroState.envApplied}), backdrop shader, passes ${heroState.passNames.join(' -> ')}`);
+
+    // Loader progress: asset registry events, the progress DOM line and tier variant request.
+    const progressState = await showcase();
+    const events = progressState.progressEvents;
+    assert.ok(Array.isArray(events) && events.length >= 3, 'asset registry reports progress events');
+    assert.equal(events[0].loaded, 0, 'progress starts at 0 loaded');
+    assert.ok(events.some((event) => Number(event.pending) >= 1), 'progress reports the in-flight load');
+    const lastEvent = events[events.length - 1];
+    assert.equal(lastEvent.loaded, 1, 'progress ends loaded');
+    assert.equal(lastEvent.total, 1, 'progress total');
+    assert.equal(progressState.assetTier, 'high', 'forced high asset tier');
+    const progressLine = await evaluate('document.querySelector("[data-assets-progress]")?.textContent ?? ""', 'progress line');
+    assert.match(progressLine, /1\s*\/\s*1/, 'progress line shows loaded/total');
+    assert.ok(requests.some((url) => url.includes('/showcase/assets/hero.gltf') && url.includes('tier=high')), 'high tier asset variant requested');
+    const allowed = new Set([
+      `${base}/showcase/index.html`,
+      `${base}/showcase/dist/showcase.js`,
+    ]);
+    const unexpected = [...new Set(requests)].filter((url) => (
+      !allowed.has(url.split('?')[0]) && !/\/showcase\/assets\/hero\.gltf$/.test(url.split('?')[0])
+    ));
+    assert.deepEqual(unexpected, [], 'showcase request beyond page, bundle and committed hero asset');
+    results.push(`loader progress events ${events.map((event) => `${event.loaded}/${event.total}`).join(' -> ')}; line "${progressLine.trim()}"`);
+    results.push(`network ${[...new Set(requests)].length} local request(s): page, showcase bundle and committed hero.gltf`);
+
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.preloaded.project === true', 8000, 'upcoming route preload');
+    results.push('upcoming-route preload built the project route during idle');
+
+    // Both routes render, and the cross-fade returns to hero without console errors.
+    await evaluate('document.querySelector(\'[data-route="project"]\').click(); true', 'route project click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "project"', 4000, 'route project');
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 3', 15000, 'project route frames');
+    await sleep(700);
+    assertNoErrors('project route');
+    await evaluate('document.querySelector(\'[data-route="hero"]\').click(); true', 'route hero click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "hero"', 4000, 'route hero');
+    await sleep(250);
+    assertNoErrors('route return');
+    results.push('project route renders through the cross-fade and returns to hero with no console errors');
+
+    // No console errors across a normal run (exceptions and console.error).
+    results.push('console no uncaught exceptions or console errors on the hero route');
+
+    // Picking: hover the hero mesh, select by clicking the canvas and by the focusable DOM
+    // proxies (click, keyboard Enter and Space), with mirrored aria-pressed state.
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-showcase-interactive]');
+      const rect = el.getBoundingClientRect();
+      el.dispatchEvent(new PointerEvent('pointermove', {
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        bubbles: true,
+        pointerId: 1,
+      }));
+      return { width: rect.width, height: rect.height };
+    })()`, 'hover hero pointermove');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.hoverId === "hero-body"', 5000, 'hover id hero-body');
+    const hoverId = await evaluate('window.__PROSCENIUM_SHOWCASE__.hoverId', 'hover id');
+    assert.equal(hoverId, 'hero-body', 'hover id');
+
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-showcase-interactive]');
+      const rect = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('click', {
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        bubbles: true,
+      }));
+      return true;
+    })()`, 'select hero click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.selectedId === "hero-body"', 5000, 'select id hero-body');
+    const selectId = await evaluate('window.__PROSCENIUM_SHOWCASE__.selectedId', 'selected id');
+    assert.equal(selectId, 'hero-body', 'select id');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-body"]\').getAttribute("aria-pressed")', 'body aria'), 'true');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-backdrop"]\').getAttribute("aria-pressed")', 'backdrop aria'), 'false');
+    results.push('picking hover id hero-body, select id hero-body, proxy aria-pressed mirrored');
+
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-pick-id="hero-backdrop"]');
+      el.focus();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      return true;
+    })()`, 'keyboard enter');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.selectedId === "hero-backdrop"', 3000, 'keyboard enter select');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-backdrop"]\').getAttribute("aria-pressed")', 'enter aria'), 'true');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-body"]\').getAttribute("aria-pressed")', 'enter body aria'), 'false');
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-pick-id="hero-body"]');
+      el.focus();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      return true;
+    })()`, 'keyboard space');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.selectedId === "hero-body"', 3000, 'keyboard space select');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-body"]\').getAttribute("aria-pressed")', 'space aria'), 'true');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-backdrop"]\').getAttribute("aria-pressed")', 'space backdrop aria'), 'false');
+    assertNoErrors('picking');
+    results.push('DOM proxy keyboard Enter/Space selects ids and updates aria-pressed');
+
+    // Scroll timeline: passive scroll listener, seek progress, camera/scene params change.
+    const scrollListeners = await evaluate('window.__SCROLL_LISTENERS__ ?? []', 'scroll listeners');
+    assert.ok(scrollListeners.some((entry) => entry.passive === true), 'a passive scroll listener is registered');
+    assert.equal(scrollListeners.filter((entry) => /document|window/.test(entry.tag) && entry.passive !== true).length, 0, 'no non-passive document scroll listener');
+    results.push(`passive scroll listener registered (${scrollListeners.filter((entry) => entry.passive).length} passive, 0 non-passive)`);
+
+    await evaluate('window.scrollTo(0, 0); true', 'scroll top');
+    await sleep(250);
+    const before = await showcase();
+    await evaluate('window.scrollTo(0, 600); true', 'scroll down');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.timelineProgress > 0.32', 8000, 'timeline seek progress');
+    const after = await showcase();
+    assert.ok(after.timelineProgress > before.timelineProgress + 0.1, `timeline progress ${before.timelineProgress} -> ${after.timelineProgress}`);
+    assert.ok(Math.abs(after.pose.cameraZ - before.pose.cameraZ) > 0.05, `cameraZ ${before.pose.cameraZ} -> ${after.pose.cameraZ}`);
+    assert.notEqual(after.stats.tier, 'paused', 'stage stays visible while scrolled');
+    assertNoErrors('timeline');
+    results.push(`timeline seek progress ${before.timelineProgress.toFixed(3)} -> ${after.timelineProgress.toFixed(3)}, cameraZ ${before.pose.cameraZ.toFixed(2)} -> ${after.pose.cameraZ.toFixed(2)}`);
+
+    // Particles: GPGPU field on the hero route with a tier cap.
+    const particlesHigh = await showcase();
+    assert.equal(particlesHigh.particlesCap, 65536, 'high tier particle cap');
+    assert.ok(particlesHigh.particlesCount > 0 && particlesHigh.particlesCount <= particlesHigh.particlesCap, 'high tier particle count within cap');
+    results.push(`particles high tier count ${particlesHigh.particlesCount} <= cap ${particlesHigh.particlesCap} (${particlesHigh.particlesCpu ? 'CPU fallback' : 'GPU ping-pong'})`);
+
+    requests.length = 0;
+    await load('?route=hero&tier=low&count=100000', false);
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.particlesCap === 8192 && window.__PROSCENIUM_SHOWCASE__.assetDone === true', 15000, 'low tier particles');
+    const particlesLow = await showcase();
+    assert.equal(particlesLow.particlesCap, 8192, 'low tier particle cap');
+    assert.equal(particlesLow.particlesCount, 8192, 'low tier particle count capped');
+    assert.deepEqual(particlesLow.passNames, ['grain', 'grade'], 'low tier drops bloom');
+    assert.equal(particlesLow.assetTier, 'low', 'low tier asset variant selected');
+    assert.ok(requests.some((url) => url.includes('/showcase/assets/hero.gltf') && url.includes('tier=low')), 'low tier asset variant requested');
+    const lowLine = await evaluate('document.querySelector("[data-assets-progress]")?.textContent ?? ""', 'low progress line');
+    assert.match(lowLine, /1\s*\/\s*1/, 'low tier asset progress line');
+    assertNoErrors('particles low');
+    results.push(`particles low tier count ${particlesLow.particlesCount} capped at ${particlesLow.particlesCap} from 100000 requested`);
+    results.push(`asset tier variants: low requested hero.gltf?tier=low, progress line "${lowLine.trim()}"`);
+
+    // Reduced motion: one poster frame at mount, no idle rAF.
+    await load('?route=hero', true);
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 1', 15000, 'reduced-motion frame');
+    await sleep(450);
+    const idle = await showcase();
+    assert.equal(idle.stats.reducedMotion, true, 'reduced motion flag');
+    assert.equal(idle.stats.tier, 'static', 'reduced motion static tier');
+    assert.equal(idle.stats.framesRendered, 1, 'reduced motion idle frames');
+    await sleep(350);
+    assert.equal(await evaluate('window.__PROSCENIUM_STATS__.framesRendered', 'idle frames'), 1);
+    const idlePose = idle.pose;
+    assertNoErrors('reduced-motion');
+    results.push('reduced-motion 1 idle frame (static tier, no idle rAF)');
+
+    await evaluate('document.querySelector(\'[data-select]\').click(); true', 'select click');
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered === 2', 6000, 'reduced-motion select repaint');
+    await sleep(350);
+    assert.equal(await evaluate('window.__PROSCENIUM_STATS__.framesRendered', 'select frames'), 2, 'one frame per selection');
+    const selectedPose = (await showcase()).pose;
+    assert.ok(Math.abs(selectedPose.cameraZ - idlePose.cameraZ) > 0.01, 'static pose advances on selection');
+    assertNoErrors('reduced-motion select');
+    results.push(`reduced-motion 1 idle, 2 after one select (static pose cameraZ ${idlePose.cameraZ.toFixed(2)} -> ${selectedPose.cameraZ.toFixed(2)})`);
+
+    // No-WebGL2 fallback: force context creation failure, canvas absent, DOM line visible.
+    const fallbackScript = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          if (type === 'webgl2' || type === 'webgl') return null;
+          return original.call(this, type, ...args);
+        };
+      })();`,
+    });
+    await load('?route=hero', false);
+    await waitFor('(() => { const el = document.querySelector("[data-showcase-fallback]"); return !!(el && el.hidden === false); })()', 5000, 'DOM fallback visible');
+    const fallback = await showcase();
+    assert.ok(fallback.fallback && fallback.fallback.hidden === false, 'fallback line visible');
+    assert.match(fallback.fallback.text, /WebGL2|fallback/i, 'fallback text names WebGL2/fallback');
+    assert.equal(fallback.canvas, 0, 'no canvas when WebGL2 is absent');
+    assert.equal(fallback.stats.tier, 'unavailable', 'stats tier unavailable');
+    const fallbackHeading = await evaluate('document.querySelector("h1")?.textContent ?? ""', 'fallback heading');
+    assert.match(fallbackHeading, /One stage/, 'DOM stays readable');
+    assertNoErrors('fallback');
+    results.push('no-WebGL2 DOM fallback visible, canvas removed, stats tier unavailable, DOM readable');
+    await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: fallbackScript.identifier });
+  } catch (error) {
+    console.error(`debug exceptions: ${JSON.stringify(exceptions)}`);
+    console.error(`debug consoleErrors: ${JSON.stringify(consoleErrors)}`);
+    throw error;
+  } finally {
+    await close();
+    server.close();
+  }
+
+  for (const line of results) console.log(`ok   ${line}`);
+  console.log(`ok - ${results.length} checks${HEADLESS ? ' (headless SwiftShader)' : ''}`);
+}
+
+function finish(code) {
+  process.stdout.write('', () => {
+    process.stderr.write('', () => process.exit(code));
+  });
+}
+
+main().then(() => finish(0), (error) => {
+  console.error(`FAIL ${error?.stack ?? error?.message ?? error}`);
+  finish(1);
+});
