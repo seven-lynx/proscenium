@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-230). Source audit: coordinator report
+the phase plan (phases 11-235). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -138,6 +138,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | tornado | `./tornado` | <= 3 KB brotli |
 | blossom | `./blossom` | <= 3 KB brotli |
 | tide | `./tide` | <= 3 KB brotli |
+| moss | `./moss` | <= 3 KB brotli |
+| frost | `./frost` | <= 3 KB brotli |
+| ribbon | `./ribbon` | <= 3 KB brotli |
+| coral | `./coral` | <= 3 KB brotli |
+| eclipse | `./eclipse` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -397,3 +402,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 228 storm funnel and dust-devil vortex: opt-in `./tornado` seeded funnel wall, debris orbit and suction-lift descriptors, tier funnel, debris and resolution budgets and reduced-motion static funnel; proof `test/tornado*.test.js` plus demo rows.
 - Phase 229 blossom unfurl and petal scatter: opt-in `./blossom` seeded petal unfurl, breeze drift and fall descriptors, tier petal, cluster and resolution budgets and reduced-motion static bloom; proof `test/blossom*.test.js` plus demo rows.
 - Phase 230 tide pool ripples and layered shallows: opt-in `./tide` seeded ripple ring, depth tint and foam-edge descriptors, tier ripple, layer and resolution budgets and reduced-motion static pool; proof `test/tide*.test.js` plus pass rows.
+### Phases 231-235: production toolkit XXV (owner direction, 2026-12-24)
+- Phase 231 moss and lichen cushions: opt-in `./moss` seeded spore colonization, humid-growth and moss cushion descriptors, tier tuft, cell and resolution budgets and reduced-motion static patch; proof `test/moss*.test.js` plus material rows.
+- Phase 232 frost ferns and window ice: opt-in `./frost` seeded dendrite nucleation, frost-front spread and melt-drip descriptors, tier crystal, tendril and resolution budgets and reduced-motion static frost; proof `test/frost*.test.js` plus post rows.
+- Phase 233 silk ribbon dance and aerial trails: opt-in `./ribbon` seeded ribbon path waves, twist and aerial-gymnast descriptors, tier ribbon, sample and resolution budgets and reduced-motion static ribbon; proof `test/ribbon*.test.js` plus demo rows.
+- Phase 234 coral reef growth and polyp fields: opt-in `./coral` seeded polyp branching, current sway and pigment descriptors, tier polyp, branch and resolution budgets and reduced-motion static reef; proof `test/coral*.test.js` plus material rows.
+- Phase 235 eclipse corona and diamond-ring flare: opt-in `./eclipse` seeded corona streamers, diamond-ring flare and sky-dimming descriptors, tier ray, streamer and resolution budgets and reduced-motion static corona; proof `test/eclipse*.test.js` plus sky rows.
