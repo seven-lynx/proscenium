@@ -35,6 +35,7 @@ const MODULES = {
   './softparticles': 'src/softparticles/index.js',
   './cookie': 'src/cookie/index.js',
   './fluid': 'src/fluid/index.js',
+  './lines': 'src/lines/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -349,6 +350,21 @@ test('the fluid subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./fluid`);
+  }
+});
+
+test('the lines subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/lines');
+  const names = [
+    'resolveLinesTier',
+    'lineStyle',
+    'expandPolyline',
+    'dashIntervals',
+    'createLineRig',
+    'linesSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./lines`);
   }
 });
 
