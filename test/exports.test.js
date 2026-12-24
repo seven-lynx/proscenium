@@ -38,6 +38,7 @@ const MODULES = {
   './lines': 'src/lines/index.js',
   './lut': 'src/lut/index.js',
   './echo': 'src/echo/index.js',
+  './clouds': 'src/clouds/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -397,6 +398,21 @@ test('the echo subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./echo`);
+  }
+});
+
+test('the clouds subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/clouds');
+  const names = [
+    'resolveCloudsTier',
+    'cloudSettings',
+    'cloudDensity',
+    'sunScatter',
+    'createCloudRig',
+    'cloudsSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./clouds`);
   }
 });
 
