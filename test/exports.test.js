@@ -22,6 +22,7 @@ const MODULES = {
   './shaders': 'src/shaders/index.js',
   './testing': 'src/testing/index.js',
   './camera': 'src/camera/index.js',
+  './focus': 'src/focus/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -151,6 +152,14 @@ test('the camera subpath exports the documented helpers', async () => {
   const names = ['createCameraPath', 'applyLookAt', 'resolveParallax', 'createCameraRig'];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./camera`);
+  }
+});
+
+test('the focus subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/focus');
+  const names = ['resolveFocusTier', 'circleOfConfusion', 'createFocusRig', 'dofPass'];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./focus`);
   }
 });
 
