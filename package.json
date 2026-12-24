@@ -32,7 +32,8 @@
     "./outline": "./src/outline/index.js",
     "./toon": "./src/toon/index.js",
     "./weather": "./src/weather/index.js",
-    "./softparticles": "./src/softparticles/index.js"
+    "./softparticles": "./src/softparticles/index.js",
+    "./cookie": "./src/cookie/index.js"
   },
   "scripts": {
     "test": "node --test",
