@@ -43,6 +43,8 @@ const MODULES = {
   './vector': 'src/vector/index.js',
   './resolution': 'src/resolution/index.js',
   './video': 'src/video/index.js',
+  './gesture': 'src/gesture/index.js',
+  './probe': 'src/probe/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -479,6 +481,38 @@ test('the video subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./video`);
+  }
+});
+
+test('the gesture subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/gesture');
+  const names = [
+    'resolveGestureTier',
+    'gestureSettings',
+    'dragDelta',
+    'pinchScale',
+    'wheelDelta',
+    'inertiaStep',
+    'createGestureRig',
+    'gestureSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./gesture`);
+  }
+});
+
+test('the probe subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/probe');
+  const names = [
+    'resolveProbeTier',
+    'probeSettings',
+    'cubeCaptureFace',
+    'roughnessMip',
+    'createProbeRig',
+    'probePass',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./probe`);
   }
 });
 
