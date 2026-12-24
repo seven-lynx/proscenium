@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-240). Source audit: coordinator report
+the phase plan (phases 11-250). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -153,6 +153,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | crackle | `./crackle` | <= 3 KB brotli |
 | plumage | `./plumage` | <= 3 KB brotli |
 | leadlight | `./leadlight` | <= 3 KB brotli |
+| dunes | `./dunes` | <= 3 KB brotli |
+| nacre | `./nacre` | <= 3 KB brotli |
+| watercolor | `./watercolor` | <= 3 KB brotli |
+| incense | `./incense` | <= 3 KB brotli |
+| fountain | `./fountain` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -431,3 +436,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 243 crackle glaze and craquelure cells: opt-in `./crackle` seeded craze crack network, cell shrink and glaze sheen descriptors, tier crack, cell and resolution budgets and reduced-motion static glaze; proof `test/crackle*.test.js` plus material rows.
 - Phase 244 feather plumage and barb ridges: opt-in `./plumage` seeded feather vane, barb-ridge and wind-ruffle descriptors, tier feather, barb and resolution budgets and reduced-motion static plumage; proof `test/plumage*.test.js` plus demo rows.
 - Phase 245 stained glass and leaded came: opt-in `./leadlight` seeded glass shard tessellation, lead came and light-transmission descriptors, tier pane, came and resolution budgets and reduced-motion static window; proof `test/leadlight*.test.js` plus post rows.
+
+### Phases 246-250: production toolkit XXVIII (owner direction, 2026-12-24)
+- Phase 246 sand ripples and dune carving: opt-in `./dunes` seeded ripple crest field, wind-blown saltation and slip-face shelter descriptors, tier ripple, grain and resolution budgets and reduced-motion static dune; proof `test/dunes*.test.js` plus material rows.
+- Phase 247 opal and mother-of-pearl nacre: opt-in `./nacre` seeded platelet layer stack, thin-film interference and play-of-colour descriptors, tier layer, tap and resolution budgets and reduced-motion static shell; proof `test/nacre*.test.js` plus material rows.
+- Phase 248 watercolour blooms and wet-on-wet wicking: opt-in `./watercolor` seeded pigment bloom expansion, edge darkening and granulation descriptors, tier pigment, cell and resolution budgets and reduced-motion static wash; proof `test/watercolor*.test.js` plus pass rows.
+- Phase 249 incense smoke wisps and curl drapery: opt-in `./incense` seeded smoke filament advection, curl turbulence and dissolve descriptors, tier filament, step and resolution budgets and reduced-motion static plume; proof `test/incense*.test.js` plus pass rows.
+- Phase 250 fountain jets and splash crowns: opt-in `./fountain` seeded jet arc, droplet breakup and crown-rim descriptors, tier jet, droplet and resolution budgets and reduced-motion static fountain; proof `test/fountain*.test.js` plus demo rows.
