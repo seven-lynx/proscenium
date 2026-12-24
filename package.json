@@ -57,7 +57,8 @@
     "./cursor": "./src/cursor/index.js",
     "./tilt": "./src/tilt/index.js",
     "./fire": "./src/fire/index.js",
-    "./jelly": "./src/jelly/index.js"
+    "./jelly": "./src/jelly/index.js",
+    "./ferrofluid": "./src/ferrofluid/index.js"
   },
   "scripts": {
     "test": "node --test",
