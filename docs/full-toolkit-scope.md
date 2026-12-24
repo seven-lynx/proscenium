@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-250). Source audit: coordinator report
+the phase plan (phases 11-255). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -158,6 +158,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | watercolor | `./watercolor` | <= 3 KB brotli |
 | incense | `./incense` | <= 3 KB brotli |
 | fountain | `./fountain` | <= 3 KB brotli |
+| honeycomb | `./honeycomb` | <= 3 KB brotli |
+| lenticular | `./lenticular` | <= 3 KB brotli |
+| terrazzo | `./terrazzo` | <= 3 KB brotli |
+| smokering | `./smokering` | <= 3 KB brotli |
+| pinwheel | `./pinwheel` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -443,3 +448,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 248 watercolour blooms and wet-on-wet wicking: opt-in `./watercolor` seeded pigment bloom expansion, edge darkening and granulation descriptors, tier pigment, cell and resolution budgets and reduced-motion static wash; proof `test/watercolor*.test.js` plus pass rows.
 - Phase 249 incense smoke wisps and curl drapery: opt-in `./incense` seeded smoke filament advection, curl turbulence and dissolve descriptors, tier filament, step and resolution budgets and reduced-motion static plume; proof `test/incense*.test.js` plus pass rows.
 - Phase 250 fountain jets and splash crowns: opt-in `./fountain` seeded jet arc, droplet breakup and crown-rim descriptors, tier jet, droplet and resolution budgets and reduced-motion static fountain; proof `test/fountain*.test.js` plus demo rows.
+
+### Phases 251-255: production toolkit XXIX (owner direction, 2026-12-24)
+- Phase 251 honeycomb wax cells and honey flow: opt-in `./honeycomb` seeded hexagonal cell lattice, wax-cap and honey-ripple descriptors, tier cell, cap and resolution budgets and reduced-motion static comb; proof `test/honeycomb*.test.js` plus material rows.
+- Phase 252 lenticular ridge-lens flips: opt-in `./lenticular` interlace stripe remap, viewing-angle tilt and frame-flip descriptors, tier ridge, frame and resolution budgets and reduced-motion static print; proof `test/lenticular*.test.js` plus post rows.
+- Phase 253 terrazzo aggregate and polished slabs: opt-in `./terrazzo` seeded chip scatter, binder mix and polish sheen descriptors, tier chip, binder and resolution budgets and reduced-motion static slab; proof `test/terrazzo*.test.js` plus material rows.
+- Phase 254 smoke rings and toroidal vortices: opt-in `./smokering` seeded torus advection, expansion and dissipation descriptors, tier ring, sample and resolution budgets and reduced-motion static ring; proof `test/smokering*.test.js` plus pass rows.
+- Phase 255 paper windmills and pinwheel gusts: opt-in `./pinwheel` seeded rotor spokes, wind gust and spin phase descriptors, tier rotor, spoke and resolution budgets and reduced-motion static pinwheel; proof `test/pinwheel*.test.js` plus demo rows.
