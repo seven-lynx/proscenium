@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-255). Source audit: coordinator report
+the phase plan (phases 11-259). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -163,6 +163,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | terrazzo | `./terrazzo` | <= 3 KB brotli |
 | smokering | `./smokering` | <= 3 KB brotli |
 | pinwheel | `./pinwheel` | <= 3 KB brotli |
+| candle | `./candle` | <= 3 KB brotli |
+| saltcrystal | `./saltcrystal` | <= 3 KB brotli |
+| phyllotaxis | `./phyllotaxis` | <= 3 KB brotli |
+| glacier | `./glacier` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -455,3 +459,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 253 terrazzo aggregate and polished slabs: opt-in `./terrazzo` seeded chip scatter, binder mix and polish sheen descriptors, tier chip, binder and resolution budgets and reduced-motion static slab; proof `test/terrazzo*.test.js` plus material rows.
 - Phase 254 smoke rings and toroidal vortices: opt-in `./smokering` seeded torus advection, expansion and dissipation descriptors, tier ring, sample and resolution budgets and reduced-motion static ring; proof `test/smokering*.test.js` plus pass rows.
 - Phase 255 paper windmills and pinwheel gusts: opt-in `./pinwheel` seeded rotor spokes, wind gust and spin phase descriptors, tier rotor, spoke and resolution budgets and reduced-motion static pinwheel; proof `test/pinwheel*.test.js` plus demo rows.
+
+### Phases 256-259: production toolkit XXX (owner direction, 2026-12-24)
+- Phase 256 candle flame and wax pool: opt-in `./candle` seeded flame sway, wax-pool melt and wick glow descriptors, tier flame, wax and resolution budgets and reduced-motion static flame; proof `test/candle*.test.js` plus pass rows.
+- Phase 257 salt crystal growth and brine evaporation: opt-in `./saltcrystal` seeded nucleation sites, hopper-face growth and brine shimmer descriptors, tier crystal, face and resolution budgets and reduced-motion static crust; proof `test/saltcrystal*.test.js` plus material rows.
+- Phase 258 sunflower phyllotaxis and seed spiral: opt-in `./phyllotaxis` seeded golden-angle seed packing, head tilt and unfurl descriptors, tier seed, spiral and resolution budgets and reduced-motion static bloom; proof `test/phyllotaxis*.test.js` plus demo rows.
+- Phase 259 glacier crevasse and blue ice: opt-in `./glacier` seeded crevasse field, blue-ice absorption and calving shard descriptors, tier crevasse, shard and resolution budgets and reduced-motion static ice; proof `test/glacier*.test.js` plus material rows.
