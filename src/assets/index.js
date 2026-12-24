@@ -2,6 +2,13 @@
 // timeout, retry and disposal. Codecs stay caller-supplied; this file imports neither three
 // nor addon loaders.
 
+export {
+  createLoaderAdapter,
+  prepareDracoLoader,
+  prepareGLTFLoader,
+  prepareKTX2Loader,
+} from './adapters.js';
+
 const RANK = { low: 0, medium: 1, high: 2 };
 const ORDER = ['low', 'medium', 'high'];
 
