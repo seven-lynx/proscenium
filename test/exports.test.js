@@ -51,6 +51,7 @@ const MODULES = {
   './type': 'src/type/index.js',
   './rope': 'src/rope/index.js',
   './sort': 'src/sort/index.js',
+  './dataviz': 'src/dataviz/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -619,6 +620,24 @@ test('the sort subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.SORT_GLSL, 'string');
   assert.equal(typeof namespace.SORT_GLSL_SHA256, 'string');
+});
+
+test('the dataviz subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/dataviz');
+  const names = [
+    'resolveDatavizTier',
+    'datavizSettings',
+    'barMarks',
+    'seriesMarks',
+    'nodeLinkMarks',
+    'createDatavizRig',
+    'datavizSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./dataviz`);
+  }
+  assert.equal(typeof namespace.DATAVIZ_GLSL, 'string');
+  assert.equal(typeof namespace.DATAVIZ_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {

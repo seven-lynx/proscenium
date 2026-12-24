@@ -107,6 +107,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | type | `./type` | <= 3 KB brotli |
 | rope | `./rope` | <= 3 KB brotli |
 | sort | `./sort` | <= 3 KB brotli |
+| dataviz | `./dataviz` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
