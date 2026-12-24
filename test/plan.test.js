@@ -269,6 +269,18 @@ test('the plan doc lists the next toolkit phases 121-125 with delivery and proof
   assert.match(text, /Phase 125 mesh boolean and CSG.*proof `test\/csg\*\.test\.js`/);
 });
 
+test('the plan doc lists the next toolkit phases 126-130 with delivery and proof', () => {
+  const text = plan();
+  for (let phase = 126; phase <= 130; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 126 globe and map projections.*proof `test\/globe\*\.test\.js`/);
+  assert.match(text, /Phase 127 mesh subdivision and smoothing.*proof `test\/subdiv\*\.test\.js`/);
+  assert.match(text, /Phase 128 SVG path morphing and interpolation.*proof `test\/morphpath\*\.test\.js`/);
+  assert.match(text, /Phase 129 gradient mesh backdrops.*proof `test\/gradient\*\.test\.js`/);
+  assert.match(text, /Phase 130 texture transitions and wipes.*proof `test\/wipe\*\.test\.js`/);
+});
+
 test('the plan doc keeps its required sections', () => {
   const headings = plan().replace(/\r\n|\r/g, '\n').split('\n');
   for (const name of ['Non-goals', 'Data', 'Interfaces', 'Risks', 'Done', 'Verification', 'First slice']) {

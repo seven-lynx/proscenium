@@ -40,6 +40,7 @@ const MODULES = {
   './echo': 'src/echo/index.js',
   './clouds': 'src/clouds/index.js',
   './depth': 'src/depth/index.js',
+  './vector': 'src/vector/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -429,6 +430,22 @@ test('the depth subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./depth`);
+  }
+});
+
+test('the vector subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/vector');
+  const names = [
+    'resolveVectorTier',
+    'vectorStyle',
+    'flattenPath',
+    'fillTriangles',
+    'expandStroke',
+    'createVectorRig',
+    'vectorSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./vector`);
   }
 });
 
