@@ -41,6 +41,7 @@ const MODULES = {
   './clouds': 'src/clouds/index.js',
   './depth': 'src/depth/index.js',
   './vector': 'src/vector/index.js',
+  './resolution': 'src/resolution/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -446,6 +447,22 @@ test('the vector subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./vector`);
+  }
+});
+
+test('the resolution subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/resolution');
+  const names = [
+    'resolveResolutionTier',
+    'resolutionSettings',
+    'frameBudget',
+    'adaptScale',
+    'scaledSize',
+    'createResolutionRig',
+    'resolutionSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./resolution`);
   }
 });
 
