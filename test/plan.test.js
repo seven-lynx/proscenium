@@ -439,6 +439,18 @@ test('the roadmap doc lists the next toolkit phases 186-190 with delivery and pr
   assert.match(text, /Phase 190 paper-cut shadowbox layers.*proof `test\/papercut\*\.test\.js`/);
 });
 
+test('the roadmap doc lists the next toolkit phases 191-195 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 191; phase <= 195; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 191 metaballs and liquid blobs.*proof `test\/metaballs\*\.test\.js`/);
+  assert.match(text, /Phase 192 strange attractors and chaotic curls.*proof `test\/attractor\*\.test\.js`/);
+  assert.match(text, /Phase 193 escape-time fractals and Julia sets.*proof `test\/fractal\*\.test\.js`/);
+  assert.match(text, /Phase 194 cellular automata and Game of Life fields.*proof `test\/life\*\.test\.js`/);
+  assert.match(text, /Phase 195 rain droplets and condensation on glass.*proof `test\/droplets\*\.test\.js`/);
+});
+
 test('the plan doc keeps its required sections', () => {
   const headings = plan().replace(/\r\n|\r/g, '\n').split('\n');
   for (const name of ['Non-goals', 'Data', 'Interfaces', 'Risks', 'Done', 'Verification', 'First slice']) {

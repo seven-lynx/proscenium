@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-18). Source audit: coordinator report
+the phase plan (phases 11-195). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -127,7 +127,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 18: showcase - showcase hero and routes, timeline and picking, loader and fallback,
   showcase verify and measure.
 
-## Phases 19-190
+## Phases 19-195
 
 ### Phases 19-25: production toolkit (owner direction, 2026-12-23)
 - Phase 19 asset pipeline upgrades: per-asset timeout, retry, progress events and caller-supplied KTX2/glTF/Draco/meshopt loader seams with worker limits and tier variants; proof `test/assets*.test.js` plus the assets demo arm;
@@ -317,3 +317,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 188 guilloche and spirograph rosettes: opt-in `./guilloche` hypotrochoid curve parameters, pen offsets and stroke layering, tier segment budgets and reduced-motion static rosette; proof `test/guilloche*.test.js` plus demo rows.
 - Phase 189 confetti burst and paper tumbling: opt-in `./confetti` seeded burst spawn, gravity, drag and flutter spin descriptors, tier piece caps and reduced-motion rest scatter; proof `test/confetti*.test.js` plus demo rows.
 - Phase 190 paper-cut shadowbox layers: opt-in `./papercut` stacked cutout layer parallax, drop-shadow and rim descriptors, tier layer budgets and reduced-motion static stack; proof `test/papercut*.test.js` plus demo rows.
+### Phases 191-195: production toolkit XVII (owner direction, 2026-12-24)
+- Phase 191 metaballs and liquid blobs: opt-in `./metaballs` implicit sphere blob field, smooth-union threshold, noise wobble and marching-squares contour descriptors, tier blob, candidate and resolution budgets and reduced-motion static blob; proof `test/metaballs*.test.js` plus pass rows.
+- Phase 192 strange attractors and chaotic curls: opt-in `./attractor` seeded strange-attractor point integration, parameter presets and trail density descriptors, tier point budgets and reduced-motion static attractor; proof `test/attractor*.test.js` plus pass rows.
+- Phase 193 escape-time fractals and Julia sets: opt-in `./fractal` Mandelbrot and Julia iteration descriptors, orbit-trap colouring and zoom-to-cursor controls, tier iteration and resolution budgets and reduced-motion static frame; proof `test/fractal*.test.js` plus post rows.
+- Phase 194 cellular automata and Game of Life fields: opt-in `./life` rule-table and neighbourhood descriptors, seeded initial soup and wrap edges, tier grid budgets and reduced-motion static generation; proof `test/life*.test.js` plus pass rows.
+- Phase 195 rain droplets and condensation on glass: opt-in `./droplets` seeded droplet spawn, gravity streaks and coalescence descriptors, refraction offsets, tier droplet budgets and reduced-motion static glass; proof `test/droplets*.test.js` plus post rows.
