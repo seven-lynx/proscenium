@@ -112,6 +112,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | metaballs | `./metaballs` | <= 3 KB brotli |
 | cursor | `./cursor` | <= 3 KB brotli |
 | tilt | `./tilt` | <= 3 KB brotli |
+| surf | `./surf` | <= 3 KB brotli |
+| biolum | `./biolum` | <= 3 KB brotli |
+| pollen | `./pollen` | <= 3 KB brotli |
+| ash | `./ash` | <= 3 KB brotli |
+| lantern | `./lantern` | <= 3 KB brotli |
 | fire | `./fire` | <= 3 KB brotli |
 | cymatics | `./cymatics` | <= 3 KB brotli |
 | starfield | `./starfield` | <= 3 KB brotli |
@@ -342,3 +347,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 203 Chladni cymatics and resonance patterns: opt-in `./cymatics` modal plate resonance, nodal-line threshold and frequency descriptors, tier grid and mode budgets and reduced-motion static pattern; proof `test/cymatics*.test.js` plus pass rows.
 - Phase 204 starfield and nebula depth: opt-in `./starfield` seeded star distribution, twinkle and parallax layer descriptors, tier star budgets and reduced-motion static sky; proof `test/starfield*.test.js` plus sky demo rows.
 - Phase 205 gravitational lensing and accretion glow: opt-in `./lensing` deflection strength, Einstein-ring radius and photon-ring descriptors, tier tap budgets and reduced-motion static lens; proof `test/lensing*.test.js` plus post rows.
+### Phases 206-210: production toolkit XX (owner direction, 2026-12-24)
+- Phase 206 phosphorescent surf and shoreline foam: opt-in `./surf` wave-swell advection, foam-crest and wet-sand sheen descriptors, tier wave and foam budgets and reduced-motion static shoreline; proof `test/surf*.test.js` plus surf demo rows.
+- Phase 207 bioluminescent plankton and deep-sea glow: opt-in `./biolum` glow-pulse and depth-falloff descriptors, drift-cluster field, tier cluster and pulse budgets and reduced-motion static glow; proof `test/biolum*.test.js` plus pass rows.
+- Phase 208 dandelion seeds and pollen drift: opt-in `./pollen` seeded seed-tuft advection, wind-lift and landing descriptors, tier seed budgets and reduced-motion static drift; proof `test/pollen*.test.js` plus pass rows.
+- Phase 209 volcanic ash and smoke column: opt-in `./ash` buoyant plume advection, ash-fall and ember-lead descriptors, tier plume and step budgets and reduced-motion static column; proof `test/ash*.test.js` plus pass rows.
+- Phase 210 floating paper lanterns and light fields: opt-in `./lantern` seeded lantern drift, glow-falloff and rise descriptors, tier lantern budgets and reduced-motion static field; proof `test/lantern*.test.js` plus pass rows.

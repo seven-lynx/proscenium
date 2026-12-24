@@ -56,6 +56,7 @@ const MODULES = {
   './metaballs': 'src/metaballs/index.js',
   './cursor': 'src/cursor/index.js',
   './tilt': 'src/tilt/index.js',
+  './fire': 'src/fire/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -710,6 +711,24 @@ test('the tilt subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.TILT_GLSL, 'string');
   assert.equal(typeof namespace.TILT_GLSL_SHA256, 'string');
+});
+
+test('the fire subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/fire');
+  const names = [
+    'resolveFireTier',
+    'fireSettings',
+    'flameTongues',
+    'flameAdvect',
+    'coolingRamp',
+    'createFireRig',
+    'fireSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./fire`);
+  }
+  assert.equal(typeof namespace.FIRE_GLSL, 'string');
+  assert.equal(typeof namespace.FIRE_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
