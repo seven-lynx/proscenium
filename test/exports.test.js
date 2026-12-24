@@ -24,6 +24,7 @@ const MODULES = {
   './camera': 'src/camera/index.js',
   './focus': 'src/focus/index.js',
   './volumetric': 'src/volumetric/index.js',
+  './decal': 'src/decal/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -175,6 +176,21 @@ test('the volumetric subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./volumetric`);
+  }
+});
+
+test('the decal subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/decal');
+  const names = [
+    'resolveDecalTier',
+    'projectDecal',
+    'sampleDecal',
+    'reflectionBlurWeight',
+    'reflectionPass',
+    'createDecalRig',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./decal`);
   }
 });
 
