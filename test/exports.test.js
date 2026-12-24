@@ -25,6 +25,7 @@ const MODULES = {
   './focus': 'src/focus/index.js',
   './volumetric': 'src/volumetric/index.js',
   './decal': 'src/decal/index.js',
+  './skeleton': 'src/skeleton/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -191,6 +192,22 @@ test('the decal subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./decal`);
+  }
+});
+
+test('the skeleton subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/skeleton');
+  const names = [
+    'resolveSkeletonTier',
+    'normalizeSkinWeights',
+    'blendMorphWeights',
+    'blendMorphTargets',
+    'packJointPalette',
+    'createSkeletonRig',
+    'skinningSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./skeleton`);
   }
 });
 

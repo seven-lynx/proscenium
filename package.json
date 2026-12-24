@@ -24,7 +24,8 @@
     "./camera": "./src/camera/index.js",
     "./focus": "./src/focus/index.js",
     "./volumetric": "./src/volumetric/index.js",
-    "./decal": "./src/decal/index.js"
+    "./decal": "./src/decal/index.js",
+    "./skeleton": "./src/skeleton/index.js"
   },
   "scripts": {
     "test": "node --test",

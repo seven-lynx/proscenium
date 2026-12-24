@@ -149,6 +149,7 @@ modules ship behind opt-in subpaths, and the showcase page brings them together:
 - `./focus` - `resolveFocusTier`, `circleOfConfusion`, `createFocusRig` and `dofPass`: tier tap and blur budgets, clamped circle-of-confusion math, an eased focus rig with reduced-motion fixed focus and a hash-pinned MIT depth-of-field post pass descriptor.
 - `./volumetric` - `resolveVolumetricTier`, `fogDensity`, `phaseFactor`, `createVolumetricRig` and `volumetricPass`: tier step and distance budgets, clamped exponential height fog, Henyey-Greenstein light-shaft phase, an eased density rig with reduced-motion static density and a hash-pinned MIT raymarch post pass descriptor.
 - `./decal` - `resolveDecalTier`, `projectDecal`, `sampleDecal`, `reflectionBlurWeight`, `reflectionPass` and `createDecalRig`: tier decal and blur-tap budgets, validated projected decal descriptors with a local box matrix, world-point decal sampling, clamped reflection blur weights, an eased reduced-motion opacity rig and a hash-pinned MIT reflection and decal post pass descriptor.
+- `./skeleton` - `resolveSkeletonTier`, `normalizeSkinWeights`, `blendMorphWeights`, `blendMorphTargets`, `packJointPalette`, `createSkeletonRig` and `skinningSnippet`: tier joint, morph and weight budgets, four-weight normalisation, clamped morph weights, morph delta blending, palette packing, an eased morph rig with reduced-motion static weights and a hash-pinned MIT skinning GLSL snippet.
 
 Each opt-in module has its own budget in `docs/full-toolkit-scope.md`; the default import
 never reaches them.
