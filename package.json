@@ -41,7 +41,8 @@
     "./clouds": "./src/clouds/index.js",
     "./depth": "./src/depth/index.js",
     "./vector": "./src/vector/index.js",
-    "./resolution": "./src/resolution/index.js"
+    "./resolution": "./src/resolution/index.js",
+    "./video": "./src/video/index.js"
   },
   "scripts": {
     "test": "node --test",
