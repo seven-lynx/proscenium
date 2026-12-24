@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-195). Source audit: coordinator report
+the phase plan (phases 11-205). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -111,6 +111,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | kaleido | `./kaleido` | <= 3 KB brotli |
 | metaballs | `./metaballs` | <= 3 KB brotli |
 | cursor | `./cursor` | <= 3 KB brotli |
+| tilt | `./tilt` | <= 3 KB brotli |
+| fire | `./fire` | <= 3 KB brotli |
+| cymatics | `./cymatics` | <= 3 KB brotli |
+| starfield | `./starfield` | <= 3 KB brotli |
+| lensing | `./lensing` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -331,3 +336,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 198 aurora and drapery curtains: opt-in `./aurora` noise-driven curtain band descriptors, colour ramp and sun-facing intensity, tier band and octave budgets and reduced-motion static aurora; proof `test/aurora*.test.js` plus sky demo rows.
 - Phase 199 crystal growth and faceted minerals: opt-in `./crystal` seeded facet nucleation, planar growth front descriptors, internal refraction tint, tier facet budgets and reduced-motion static cluster; proof `test/crystal*.test.js` plus material demo rows.
 - Phase 200 blueprint and drafting overlays: opt-in `./blueprint` drafting grid, dimension tick, section hatch and leader anchor descriptors, tier line budgets and reduced-motion static sheet; proof `test/blueprint*.test.js` plus DOM-proxy rows.
+### Phases 201-205: production toolkit XIX (owner direction, 2026-12-24)
+- Phase 201 device tilt and gyro parallax: opt-in `./tilt` calibrated beta and gamma offset with dead zone and range descriptors, depth-scaled parallax capped by the tier tilt budget, smoothed tilt rig with reduced-motion static framing and visibility freeze; proof `test/tilt*.test.js` plus tilt demo rows.
+- Phase 202 fire and flame plumes: opt-in `./fire` seeded flame-tongue advection, buoyancy and cooling colour-ramp descriptors, tier particle and step budgets and reduced-motion static ember sheet; proof `test/fire*.test.js` plus fire demo rows.
+- Phase 203 Chladni cymatics and resonance patterns: opt-in `./cymatics` modal plate resonance, nodal-line threshold and frequency descriptors, tier grid and mode budgets and reduced-motion static pattern; proof `test/cymatics*.test.js` plus pass rows.
+- Phase 204 starfield and nebula depth: opt-in `./starfield` seeded star distribution, twinkle and parallax layer descriptors, tier star budgets and reduced-motion static sky; proof `test/starfield*.test.js` plus sky demo rows.
+- Phase 205 gravitational lensing and accretion glow: opt-in `./lensing` deflection strength, Einstein-ring radius and photon-ring descriptors, tier tap budgets and reduced-motion static lens; proof `test/lensing*.test.js` plus post rows.

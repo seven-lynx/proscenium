@@ -55,6 +55,7 @@ const MODULES = {
   './kaleido': 'src/kaleido/index.js',
   './metaballs': 'src/metaballs/index.js',
   './cursor': 'src/cursor/index.js',
+  './tilt': 'src/tilt/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -692,6 +693,23 @@ test('the cursor subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.CURSOR_GLSL, 'string');
   assert.equal(typeof namespace.CURSOR_GLSL_SHA256, 'string');
+});
+
+test('the tilt subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/tilt');
+  const names = [
+    'resolveTiltTier',
+    'tiltSettings',
+    'tiltOffset',
+    'tiltParallax',
+    'createTiltRig',
+    'tiltSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./tilt`);
+  }
+  assert.equal(typeof namespace.TILT_GLSL, 'string');
+  assert.equal(typeof namespace.TILT_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
