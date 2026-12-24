@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-220). Source audit: coordinator report
+the phase plan (phases 11-225). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -128,6 +128,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | fireworks | `./fireworks` | <= 3 KB brotli |
 | physarum | `./physarum` | <= 3 KB brotli |
 | lasers | `./lasers` | <= 3 KB brotli |
+| thermal | `./thermal` | <= 3 KB brotli |
+| vortex | `./vortex` | <= 3 KB brotli |
+| meteor | `./meteor` | <= 3 KB brotli |
+| marbling | `./marbling` | <= 3 KB brotli |
+| neon | `./neon` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -375,3 +380,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 218 firework shell bursts and trails: opt-in `./fireworks` seeded shell launch, burst trail, gravity and drag descriptors, tier shell, spark and resolution budgets and reduced-motion static bloom; proof `test/fireworks*.test.js` plus demo rows.
 - Phase 219 slime-mold transport networks: opt-in `./physarum` seeded agent trails, deposit and diffusion descriptors, tier agent, grid and resolution budgets and reduced-motion static network; proof `test/physarum*.test.js` plus pass rows.
 - Phase 220 laser fan and galvanometer beams: opt-in `./lasers` beam fan and mirror-sweep descriptors, haze-scattering falloff, tier beam and tap budgets and reduced-motion static fan; proof `test/lasers*.test.js` plus pass rows.
+### Phases 221-225: production toolkit XXIII (owner direction, 2026-12-24)
+- Phase 221 thermal imaging and infrared hotspots: opt-in `./thermal` heat-sample field, hotspot peak and false-colour ramp descriptors, tier sample, hotspot and resolution budgets and reduced-motion static thermograph; proof `test/thermal*.test.js` plus post rows.
+- Phase 222 vortex and whirlpool spiral filaments: opt-in `./vortex` seeded spiral arm and vortex core descriptors, angular velocity and inward drag, tier spiral, particle and resolution budgets and reduced-motion static vortex; proof `test/vortex*.test.js` plus pass rows.
+- Phase 223 meteor shower and comet streaks: opt-in `./meteor` seeded meteor launch trajectories, trail fade and gravity and drag descriptors, tier meteor and trail budgets and reduced-motion static shower; proof `test/meteor*.test.js` plus demo rows.
+- Phase 224 marbled ink and suminagashi bands: opt-in `./marbling` pigment band advection and swirl descriptors, seeded colour bands, tier band and step budgets and reduced-motion static marbling; proof `test/marbling*.test.js` plus pass rows.
+- Phase 225 neon tube glow and hum flicker: opt-in `./neon` neon tube path, glow falloff and hum flicker descriptors, tier tube and tap budgets and reduced-motion static sign; proof `test/neon*.test.js` plus pass rows.
