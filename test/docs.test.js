@@ -35,7 +35,11 @@ test('lane rules state the Windows command rules', () => {
   assert.match(flat, /node rundown\.mjs <verb>/);
   assert.match(flat, /a bare `rundown` is not on `PATH`/);
   assert.match(flat, /Single-quote notes and messages that contain `\$`, backticks or quotes/);
+  assert.match(flat, /Write multi-line commit messages and rundown notes to a UTF-8 no-BOM file/);
+  assert.match(flat, /git commit -F <file>/);
+  assert.match(flat, /Never wrap a `Verify:` or node command in `cmd \/c` from PowerShell/);
   assert.match(flat, /Do not chain commands with `&&` in PowerShell 5\.1/);
+  assert.match(flat, /read `\$LASTEXITCODE`/);
   assert.match(flat, /UTF-8 without a byte-order mark/);
   assert.match(flat, /never `Set-Content -Encoding utf8`/);
   assert.match(flat, /Keep each `Verify:` line one plain command/);
