@@ -62,7 +62,8 @@
     "./thermal": "./src/thermal/index.js",
     "./origami": "./src/origami/index.js",
     "./moss": "./src/moss/index.js",
-    "./foam": "./src/foam/index.js"
+    "./foam": "./src/foam/index.js",
+    "./gossamer": "./src/gossamer/index.js"
   },
   "scripts": {
     "test": "node --test",
