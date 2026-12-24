@@ -26,6 +26,7 @@ const MODULES = {
   './volumetric': 'src/volumetric/index.js',
   './decal': 'src/decal/index.js',
   './skeleton': 'src/skeleton/index.js',
+  './sdf': 'src/sdf/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -208,6 +209,24 @@ test('the skeleton subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./skeleton`);
+  }
+});
+
+test('the sdf subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/sdf');
+  const names = [
+    'resolveSdfTier',
+    'sdSphere',
+    'sdBox',
+    'sdTorus',
+    'smoothUnion',
+    'estimateNormal',
+    'sphereTrace',
+    'createSdfRig',
+    'raymarchSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./sdf`);
   }
 });
 
