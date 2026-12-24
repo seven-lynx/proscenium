@@ -48,6 +48,7 @@ const MODULES = {
   './budget': 'src/budget/index.js',
   './reaction': 'src/reaction/index.js',
   './panorama': 'src/panorama/index.js',
+  './type': 'src/type/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -565,6 +566,21 @@ test('the panorama subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./panorama`);
+  }
+});
+
+test('the type subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/type');
+  const names = [
+    'resolveTypeTier',
+    'typeSettings',
+    'layoutGlyphs',
+    'glyphStagger',
+    'createTypeRig',
+    'typeSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./type`);
   }
 });
 

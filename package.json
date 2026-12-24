@@ -47,7 +47,8 @@
     "./probe": "./src/probe/index.js",
     "./budget": "./src/budget/index.js",
     "./reaction": "./src/reaction/index.js",
-    "./panorama": "./src/panorama/index.js"
+    "./panorama": "./src/panorama/index.js",
+    "./type": "./src/type/index.js"
   },
   "scripts": {
     "test": "node --test",
