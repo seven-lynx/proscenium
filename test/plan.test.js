@@ -523,6 +523,18 @@ test('the roadmap doc lists the next toolkit phases 221-225 with delivery and pr
   assert.match(text, /Phase 225 neon tube glow and hum flicker.*proof `test\/neon\*\.test\.js`/);
 });
 
+test('the roadmap doc lists the next toolkit phases 226-230 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 226; phase <= 230; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 226 origami paper folds and crease patterns.*proof `test\/origami\*\.test\.js`/);
+  assert.match(text, /Phase 227 kintsugi gilded repair seams and lacquer sheen.*proof `test\/kintsugi\*\.test\.js`/);
+  assert.match(text, /Phase 228 storm funnel and dust-devil vortex.*proof `test\/tornado\*\.test\.js`/);
+  assert.match(text, /Phase 229 blossom unfurl and petal scatter.*proof `test\/blossom\*\.test\.js`/);
+  assert.match(text, /Phase 230 tide pool ripples and layered shallows.*proof `test\/tide\*\.test\.js`/);
+});
+
 test('the plan runs at most 20 phases ahead of the built modules', () => {
   const page = plan();
   assert.match(page, /at most 20 phases ahead of the built modules/, 'the plan states the 20-phase cap');

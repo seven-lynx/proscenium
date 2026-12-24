@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-225). Source audit: coordinator report
+the phase plan (phases 11-230). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -133,6 +133,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | meteor | `./meteor` | <= 3 KB brotli |
 | marbling | `./marbling` | <= 3 KB brotli |
 | neon | `./neon` | <= 3 KB brotli |
+| origami | `./origami` | <= 3 KB brotli |
+| kintsugi | `./kintsugi` | <= 3 KB brotli |
+| tornado | `./tornado` | <= 3 KB brotli |
+| blossom | `./blossom` | <= 3 KB brotli |
+| tide | `./tide` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -386,3 +391,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 223 meteor shower and comet streaks: opt-in `./meteor` seeded meteor launch trajectories, trail fade and gravity and drag descriptors, tier meteor and trail budgets and reduced-motion static shower; proof `test/meteor*.test.js` plus demo rows.
 - Phase 224 marbled ink and suminagashi bands: opt-in `./marbling` pigment band advection and swirl descriptors, seeded colour bands, tier band and step budgets and reduced-motion static marbling; proof `test/marbling*.test.js` plus pass rows.
 - Phase 225 neon tube glow and hum flicker: opt-in `./neon` neon tube path, glow falloff and hum flicker descriptors, tier tube and tap budgets and reduced-motion static sign; proof `test/neon*.test.js` plus pass rows.
+### Phases 226-230: production toolkit XXIV (owner direction, 2026-12-24)
+- Phase 226 origami paper folds and crease patterns: opt-in `./origami` seeded crease line, fold angle and paper sheen descriptors, tier fold, facet and resolution budgets and reduced-motion static folded form; proof `test/origami*.test.js` plus material rows.
+- Phase 227 kintsugi gilded repair seams and lacquer sheen: opt-in `./kintsugi` seeded fracture seam, gold fill and lacquer gloss descriptors, tier seam, fill and resolution budgets and reduced-motion static repair; proof `test/kintsugi*.test.js` plus material rows.
+- Phase 228 storm funnel and dust-devil vortex: opt-in `./tornado` seeded funnel wall, debris orbit and suction-lift descriptors, tier funnel, debris and resolution budgets and reduced-motion static funnel; proof `test/tornado*.test.js` plus demo rows.
+- Phase 229 blossom unfurl and petal scatter: opt-in `./blossom` seeded petal unfurl, breeze drift and fall descriptors, tier petal, cluster and resolution budgets and reduced-motion static bloom; proof `test/blossom*.test.js` plus demo rows.
+- Phase 230 tide pool ripples and layered shallows: opt-in `./tide` seeded ripple ring, depth tint and foam-edge descriptors, tier ripple, layer and resolution budgets and reduced-motion static pool; proof `test/tide*.test.js` plus pass rows.
