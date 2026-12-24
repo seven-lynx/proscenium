@@ -42,7 +42,8 @@
     "./depth": "./src/depth/index.js",
     "./vector": "./src/vector/index.js",
     "./resolution": "./src/resolution/index.js",
-    "./video": "./src/video/index.js"
+    "./video": "./src/video/index.js",
+    "./gesture": "./src/gesture/index.js"
   },
   "scripts": {
     "test": "node --test",
