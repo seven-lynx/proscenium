@@ -112,13 +112,15 @@ node tools/measure-demo.mjs --check             # local GPU only; never a CI gat
 node scripts/badges.mjs --check                 # docs/badges must match docs/platforms.json
 ```
 
-Measured in this tree: the built WebGL arm is 120,367 B brotli, the 2D control arm is 2,679 B
-brotli (total 123,046 B <= 150 KB), and the library glue is 3,440 B brotli <= 4.5 KB. The
-verify script runs 11 checks: bytes, shader path, network, reduced motion, pause, visibility
-and forced `WEBGL_lose_context`. `demo/index.html` is the shared DOM; `/demo/index.html?arm=2d`
-runs the 2D control arm. The local GPU reference (RTX 3060 Ti) was p50 0.200 ms / p95 0.400 ms
-at 1440x900 DPR 1.75 and p50 0.200 ms / p95 0.300 ms at 390x844 DPR 1.25; low-end or
-integrated GPU cost is unknown.
+Measured in this tree: the built WebGL arm is 120,416 B brotli, the 2D control arm is 2,679 B
+brotli (total 123,095 B <= 150 KB), and the library glue is 3,530 B brotli <= 4.5 KB. The
+assets arm is 135,289 B, the post arm 123,099 B and the particles arm 119,766 B brotli. The
+verify script runs 24 checks: bytes, shader path, network, reduced motion, pause, visibility,
+forced `WEBGL_lose_context`, asset progress and disposal, post pass counts, particle caps and
+destroys. `demo/index.html` is the shared DOM; `/demo/index.html?arm=2d` runs the 2D control
+arm, with `?arm=assets`, `?arm=post` and `?arm=particles` the capability arms. The local GPU
+reference (RTX 3060 Ti) was p50 0.200 ms / p95 0.400 ms at 1440x900 DPR 1.75 and p50 0.200 ms /
+p95 0.300 ms at 390x844 DPR 1.25; low-end or integrated GPU cost is unknown.
 
 ## Modules
 

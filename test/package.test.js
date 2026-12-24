@@ -42,7 +42,13 @@ test('README states the product boundaries', () => {
 
 test('README records the built demo bytes', () => {
   const readme = read('README.md');
-  assert.match(readme, /120,367 B \(WebGL\)/);
+  assert.match(readme, /120,416 B \(WebGL\)/);
   assert.match(readme, /2,679 B \(2D\)/);
-  assert.match(readme, /3,440 B brotli/);
+  assert.match(readme, /3,530 B brotli/);
+  assert.match(readme, /135,289 B brotli/);
+  assert.match(readme, /123,099 B brotli/);
+  assert.match(readme, /119,766 B brotli/);
+  assert.match(readme, /24 checks/);
+  assert.match(readme, /\?arm=assets/);
+  assert.match(readme, /\?arm=particles/);
 });

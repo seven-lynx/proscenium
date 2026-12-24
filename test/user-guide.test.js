@@ -39,3 +39,17 @@ test('README links the user guide', () => {
   assert.ok(lines.includes('## User guide'), 'README keeps the ## User guide section');
   assert.match(text, /\[user guide\]\(docs\/user-guide\.md\)/i);
 });
+
+test('the user guide records the current demo bytes and arms', () => {
+  const text = guide();
+  assert.match(text, /120,416 B brotli/);
+  assert.match(text, /2,679 B\s*brotli/);
+  assert.match(text, /123,095 B <= 150 KB/);
+  assert.match(text, /3,530 B brotli <= 4\.5 KB/);
+  assert.match(text, /135,289 B/);
+  assert.match(text, /123,099 B/);
+  assert.match(text, /119,766 B/);
+  assert.match(text, /24 checks/);
+  assert.match(text, /\?arm=assets/);
+  assert.match(text, /\?arm=particles/);
+});

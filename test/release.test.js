@@ -32,6 +32,13 @@ test('CHANGELOG.md records the measured numbers without overstating the GPU', ()
   assert.match(flat, /integrated GPU frame cost is\s*unknown/i);
 });
 
+test('CHANGELOG.md 0.2.0 records the current demo bench bytes and check count', () => {
+  assert.match(flat, /WebGL 120,416 B, 2D 2,679 B \(total 123,095 B brotli <= 150 KB\)/);
+  assert.match(flat, /3,530 B brotli <= 4\.5 KB/);
+  assert.match(flat, /assets 135,289 B, post 123,099 B, particles 119,766 B/);
+  assert.match(flat, /verify-demo\.mjs --check --headless` passes 24 checks/);
+});
+
 test('README links the changelog and names the current version', () => {
   assert.match(readme, /^## Release and version$/m);
   assert.match(readme, /\[CHANGELOG\.md\]\(CHANGELOG\.md\)/);

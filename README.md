@@ -42,12 +42,13 @@ node tools/measure-demo.mjs --check
 - `npm install` installs the exact peer `three@0.188.0` for the demo and `esbuild@0.28.2` as
 dev dependencies only; the runtime package still has zero dependencies. `esbuild` may print
 an install-script notice on npm 12; its platform binary is already installed.
-- `tools/build-demo.mjs` prints the built bytes: the demo arms are 120,367 B (WebGL) and
-  2,679 B (2D) brotli; the library glue (`demo/dist/proscenium.js`) is 3,440 B brotli.
-- `node tools/verify-demo.mjs --check --headless` is the CI correctness check: bundle bytes
-  (total <= 150 KB brotli, glue <= 4.5 KB brotli), reduced-motion frames (1 idle, 2 after
-  one select), pause, visibility, forced `WEBGL_lose_context` loss and no external or asset
-  requests. `--headless` uses SwiftShader for correctness only, never performance.
+- `tools/build-demo.mjs` prints the built bytes: the demo arms are 120,416 B (WebGL) and
+  2,679 B (2D) brotli; the library glue (`demo/dist/proscenium.js`) is 3,530 B brotli.
+- `node tools/verify-demo.mjs --check --headless` is the CI correctness check, 24 checks:
+  bundle bytes (total <= 150 KB brotli, glue <= 4.5 KB brotli), reduced-motion frames (1 idle,
+  2 after one select), pause, visibility, forced `WEBGL_lose_context` loss, asset progress and
+  disposal, post pass counts, particle caps and destroys, and no external or asset requests.
+  `--headless` uses SwiftShader for correctness only, never performance.
 - `node tools/measure-demo.mjs --check` runs on the local GPU only and is never a CI gate.
   On the RTX 3060 Ti reference run at 1440x900 DPR 1.75 the work was p50 0.200 ms / p95
   0.400 ms; at 390x844 DPR 1.25 it was p50 0.200 ms / p95 0.300 ms, with 3 draw calls per
@@ -62,10 +63,16 @@ an install-script notice on npm 12; its platform binary is already installed.
   0.200 ms / p95 0.400 ms; at 390x844 DPR 1.25 it was p50 0.200 ms / p95 0.300 ms, with 4
   draw calls (scene plus three passes). `verify-demo.mjs --check` asserts the high pass count
   (3), the low pass count (2) and the single static post frame.
+- The assets arm (`?arm=assets`) loads the committed glTF through an app-side `GLTFLoader` and
+  the asset registry; its built bundle `demo/dist/assets.js` is 135,289 B brotli and the verify
+  run records progress 0/0 -> 0/1 -> 1/1 then disposal.
+- The particles arm (`?arm=particles`) runs the GPGPU particle field through `createParticles`;
+  its built bundle `demo/dist/particles.js` is 119,766 B brotli, with the low tier capped at
+  8,192 and the system disposed on destroy.
 
 To view the bench by hand, serve the repository root with any static server and open
-`/demo/index.html` (the WebGL2 arm), `/demo/index.html?arm=2d` (the 2D control arm) or
-`/demo/index.html?arm=post` (the post arm).
+`/demo/index.html` (the WebGL2 arm), `/demo/index.html?arm=2d` (the 2D control arm),
+`/demo/index.html?arm=assets`, `/demo/index.html?arm=post` or `/demo/index.html?arm=particles`.
 Vendored shader source is `src/noise.js`, ashima/webgl-noise at commit
 `6abed1e77ed1e18b181627c35f688eb30c9fe75e`, with its MIT header and pinned SHA-256
 `bf18982b8edd25218b5096cba6f7838a0508416be51acd1fd88d0ba8acb5169e` guarded by
