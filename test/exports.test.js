@@ -28,6 +28,7 @@ const MODULES = {
   './skeleton': 'src/skeleton/index.js',
   './sdf': 'src/sdf/index.js',
   './fur': 'src/fur/index.js',
+  './ao': 'src/ao/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -242,6 +243,21 @@ test('the fur subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./fur`);
+  }
+});
+
+test('the ao subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/ao');
+  const names = [
+    'resolveAoTier',
+    'hemisphereKernel',
+    'depthAwareBlur',
+    'contactShadow',
+    'createAoRig',
+    'aoSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./ao`);
   }
 });
 
