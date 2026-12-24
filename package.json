@@ -36,7 +36,8 @@
     "./cookie": "./src/cookie/index.js",
     "./fluid": "./src/fluid/index.js",
     "./lines": "./src/lines/index.js",
-    "./lut": "./src/lut/index.js"
+    "./lut": "./src/lut/index.js",
+    "./echo": "./src/echo/index.js"
   },
   "scripts": {
     "test": "node --test",
