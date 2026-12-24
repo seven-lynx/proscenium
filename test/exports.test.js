@@ -60,6 +60,7 @@ const MODULES = {
   './jelly': 'src/jelly/index.js',
   './ferrofluid': 'src/ferrofluid/index.js',
   './thermal': 'src/thermal/index.js',
+  './origami': 'src/origami/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -788,6 +789,23 @@ test('the thermal subpath exports the documented helpers', async () => {
   assert.equal(typeof namespace.THERMAL_GLSL_SHA256, 'string');
 });
 
+test('the origami subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/origami');
+  const names = [
+    'resolveOrigamiTier',
+    'origamiSettings',
+    'creasePattern',
+    'foldPose',
+    'paperSheen',
+    'createOrigamiRig',
+    'origamiSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./origami`);
+  }
+  assert.equal(typeof namespace.ORIGAMI_GLSL, 'string');
+  assert.equal(typeof namespace.ORIGAMI_GLSL_SHA256, 'string');
+});
 test('the default entry and src/stage.js import no opt-in module directory', () => {
   const files = importGraph(path.join(SRC, 'index.js'));
   assert.ok(files.length > 1, 'the graph reaches the stage modules');
