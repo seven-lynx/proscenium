@@ -31,6 +31,7 @@ const MODULES = {
   './ao': 'src/ao/index.js',
   './outline': 'src/outline/index.js',
   './toon': 'src/toon/index.js',
+  './weather': 'src/weather/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -288,6 +289,20 @@ test('the toon subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./toon`);
+  }
+});
+
+test('the weather subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/weather');
+  const names = [
+    'resolveWeatherTier',
+    'precipitationMix',
+    'gustAt',
+    'createWeatherRig',
+    'weatherSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./weather`);
   }
 });
 
