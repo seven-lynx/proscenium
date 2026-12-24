@@ -121,6 +121,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | cymatics | `./cymatics` | <= 3 KB brotli |
 | starfield | `./starfield` | <= 3 KB brotli |
 | lensing | `./lensing` | <= 3 KB brotli |
+| jelly | `./jelly` | <= 3 KB brotli |
+| prism | `./prism` | <= 3 KB brotli |
+| moth | `./moth` | <= 3 KB brotli |
+| wheat | `./wheat` | <= 3 KB brotli |
+| firefly | `./firefly` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -353,3 +358,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 208 dandelion seeds and pollen drift: opt-in `./pollen` seeded seed-tuft advection, wind-lift and landing descriptors, tier seed budgets and reduced-motion static drift; proof `test/pollen*.test.js` plus pass rows.
 - Phase 209 volcanic ash and smoke column: opt-in `./ash` buoyant plume advection, ash-fall and ember-lead descriptors, tier plume and step budgets and reduced-motion static column; proof `test/ash*.test.js` plus pass rows.
 - Phase 210 floating paper lanterns and light fields: opt-in `./lantern` seeded lantern drift, glow-falloff and rise descriptors, tier lantern budgets and reduced-motion static field; proof `test/lantern*.test.js` plus pass rows.
+### Phases 211-215: production toolkit XXI (owner direction, 2026-12-24)
+- Phase 211 jellyfish bell pulses and tentacle drift: opt-in `./jelly` bell pulse contraction and radius descriptors, seeded tentacle segment sway and drift, glow colour ramp, tier pulse, tentacle and resolution budgets and reduced-motion static bell; proof `test/jelly*.test.js` plus demo rows.
+- Phase 212 prism dispersion and spectral caustics: opt-in `./prism` wavelength-split dispersion and refraction descriptors, prism angle and caustic band controls, tier spectral and tap budgets and reduced-motion static spectrum; proof `test/prism*.test.js` plus post rows.
+- Phase 213 moth swarm and lamp orbit: opt-in `./moth` seeded orbit and flutter descriptors, lamp attraction and wing-beat controls, tier moth budgets and reduced-motion static swarm; proof `test/moth*.test.js` plus demo rows.
+- Phase 214 wheat field wind waves: opt-in `./wheat` stalk bend and gust-wave descriptors, seeded field density and sway, tier stalk budgets and reduced-motion static field; proof `test/wheat*.test.js` plus terrain rows.
+- Phase 215 fireflies and night meadow: opt-in `./firefly` blink-phase and hover-drift descriptors, seeded meadow density, tier firefly budgets and reduced-motion static glow; proof `test/firefly*.test.js` plus demo rows.

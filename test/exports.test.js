@@ -57,6 +57,7 @@ const MODULES = {
   './cursor': 'src/cursor/index.js',
   './tilt': 'src/tilt/index.js',
   './fire': 'src/fire/index.js',
+  './jelly': 'src/jelly/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -729,6 +730,24 @@ test('the fire subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.FIRE_GLSL, 'string');
   assert.equal(typeof namespace.FIRE_GLSL_SHA256, 'string');
+});
+
+test('the jelly subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/jelly');
+  const names = [
+    'resolveJellyTier',
+    'jellySettings',
+    'bellPulse',
+    'tentacleSway',
+    'glowRamp',
+    'createJellyRig',
+    'jellySnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./jelly`);
+  }
+  assert.equal(typeof namespace.JELLY_GLSL, 'string');
+  assert.equal(typeof namespace.JELLY_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
