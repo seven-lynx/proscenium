@@ -148,6 +148,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | wood | `./wood` | <= 3 KB brotli |
 | plasma | `./plasma` | <= 3 KB brotli |
 | clockwork | `./clockwork` | <= 3 KB brotli |
+| sequin | `./sequin` | <= 3 KB brotli |
+| mycelium | `./mycelium` | <= 3 KB brotli |
+| crackle | `./crackle` | <= 3 KB brotli |
+| plumage | `./plumage` | <= 3 KB brotli |
+| leadlight | `./leadlight` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -419,3 +424,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 238 wood grain growth rings and knots: opt-in `./wood` seeded growth-ring field, knot-warp and pore descriptors, tier ring, pore and resolution budgets and reduced-motion static grain; proof `test/wood*.test.js` plus material rows.
 - Phase 239 plasma globe filaments: opt-in `./plasma` seeded discharge filaments, wander and flicker descriptors, tier filament, tap and resolution budgets and reduced-motion static globe; proof `test/plasma*.test.js` plus pass rows.
 - Phase 240 clockwork escapement and gear train: opt-in `./clockwork` seeded gear-train ratios, tooth phase and escapement descriptors, tier tooth, gear and resolution budgets and reduced-motion static train; proof `test/clockwork*.test.js` plus demo rows.
+
+### Phases 241-245: production toolkit XXVII (owner direction, 2026-12-24)
+- Phase 241 sequin shimmer and paillette fields: opt-in `./sequin` stitched paillette grid, tilt glint and colour-flip descriptors, tier sequin, glint and resolution budgets and reduced-motion static shimmer; proof `test/sequin*.test.js` plus demo rows.
+- Phase 242 mycelium networks and hyphal threads: opt-in `./mycelium` seeded hyphal growth tips, branch and tip-fusion descriptors, tier hypha, node and resolution budgets and reduced-motion static network; proof `test/mycelium*.test.js` plus pass rows.
+- Phase 243 crackle glaze and craquelure cells: opt-in `./crackle` seeded craze crack network, cell shrink and glaze sheen descriptors, tier crack, cell and resolution budgets and reduced-motion static glaze; proof `test/crackle*.test.js` plus material rows.
+- Phase 244 feather plumage and barb ridges: opt-in `./plumage` seeded feather vane, barb-ridge and wind-ruffle descriptors, tier feather, barb and resolution budgets and reduced-motion static plumage; proof `test/plumage*.test.js` plus demo rows.
+- Phase 245 stained glass and leaded came: opt-in `./leadlight` seeded glass shard tessellation, lead came and light-transmission descriptors, tier pane, came and resolution budgets and reduced-motion static window; proof `test/leadlight*.test.js` plus post rows.
