@@ -161,3 +161,77 @@ test('reload re-runs registered loaders with the current tier variant', async ()
   await registry.reload();
   assert.deepEqual(calls, ['high.glb', 'low.glb']);
 });
+
+test('a hung load times out, frees its slot and reports progress', async () => {
+  const events = [];
+  const registry = createAssetRegistry({
+    loader: () => new Promise(() => {}),
+    timeout: 15,
+    onProgress: (event) => events.push(event),
+  });
+  const pending = registry.load('slow', { url: 'slow.gltf' });
+  assert.equal(registry.progress().pending, 1);
+  assert.equal(await pending, null);
+  assert.deepEqual(registry.progress(), { loaded: 0, failed: 1, total: 1, pending: 0 });
+  assert.deepEqual(events.map((event) => event.phase), ['start', 'failed']);
+  assert.equal(events[1].reason, 'timeout');
+});
+
+test('retries rerun the loader and clear failure on success', async () => {
+  let calls = 0;
+  const events = [];
+  const registry = createAssetRegistry({
+    loader: async (url) => {
+      calls += 1;
+      if (calls === 1) throw new Error('first failed');
+      return { url, dispose() {} };
+    },
+    retries: 1,
+    onProgress: (event) => events.push(event),
+  });
+  const handle = await registry.load('scene', { url: 'scene.gltf' });
+  assert.equal(calls, 2);
+  assert.equal(handle.url, 'scene.gltf');
+  assert.deepEqual(registry.progress(), { loaded: 1, failed: 0, total: 1, pending: 0 });
+  assert.deepEqual(events.map((event) => event.phase), ['start', 'retry', 'loaded']);
+  assert.equal(events[1].attempt, 2);
+});
+
+test('late results after a timeout are disposed', async () => {
+  const disposed = [];
+  const gate = deferred();
+  const registry = createAssetRegistry({
+    timeout: 15,
+    loader: async (url) => {
+      const raw = await gate.promise;
+      return { url, raw, dispose() { disposed.push(url); } };
+    },
+  });
+  const pending = registry.load('late', { url: 'late.gltf' });
+  assert.equal(await pending, null);
+  gate.resolve('late');
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(disposed, ['late.gltf']);
+});
+
+test('external abort cancels a retry loop without counting a failure', async () => {
+  const controller = new AbortController();
+  const gate = deferred();
+  let calls = 0;
+  const registry = createAssetRegistry({
+    retries: 3,
+    timeout: 1000,
+    signal: controller.signal,
+    loader: async () => {
+      calls += 1;
+      await gate.promise;
+      return { dispose() {} };
+    },
+  });
+  const pending = registry.load('slow', { url: 'slow.gltf' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  controller.abort();
+  assert.equal(await pending, null);
+  assert.equal(calls, 1);
+  assert.deepEqual(registry.progress(), { loaded: 0, failed: 0, total: 1, pending: 0 });
+});

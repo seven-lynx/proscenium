@@ -86,6 +86,14 @@ One standalone repository (`seven-lynx/proscenium`, package `@seven-lynx/proscen
 
 ## Roadmap
 Phases 11-18 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md).
+### Phases 19-25: production toolkit (owner direction, 2026-12-23)
+- Phase 19 asset pipeline upgrades: per-asset timeout, retry, progress events and caller-supplied KTX2/glTF/Draco/meshopt loader seams with worker limits and tier variants; proof `test/assets*.test.js` plus the assets demo arm.
+- Phase 20 audio and AV sync: Web Audio clock, gesture unlock, audio-driven timeline playback and pause/mute on tier; proof `test/audio*.test.js` plus an audio demo arm.
+- Phase 21 DOM-to-WebGL bridge: DOM anchor projection, CSS token-to-uniform binding and canvas rect sync behind readable DOM; proof `test/bridge*.test.js` plus DOM-proxy verify rows.
+- Phase 22 devtools and performance: stats snapshot, HUD overlay, GL error watch and opt-in GPU timer diagnostics; proof `test/devtools*.test.js` plus zero-error HUD rows in verify-demo.
+- Phase 23 lighting and reflections: tiered shadow rig, planar reflection/refraction pass and environment intensity binding; proof `test/lighting*.test.js` plus pass-count rows.
+- Phase 24 in-world text: opt-in MSDF/SDF atlas text helper with DOM fallback and no default-import cost; proof `test/text*.test.js` plus a showcase fallback row.
+- Phase 25 accessibility and posters: reduced-motion static poster per scene and focus/pause audit helpers; proof `test/a11y*.test.js` plus verify-demo poster and static-frame rows.
 ### Phase 1: lifecycle harness
 - Create the standalone repo with `package.json` (name `@seven-lynx/proscenium`, MIT, peer `three@0.188.0`, zero runtime dependencies), LICENSE, README boundary, and node test runner.
 - Implement `src/stage.js` (`mountStage`, tier resolution, pause, visibility, reduced-motion single frame, context-loss fallback, stats) and `src/tokens.js` (`readCssTokens`); tests in `test/stage.test.js` and `test/tokens.test.js`.

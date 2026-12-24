@@ -1,5 +1,13 @@
-// Opt-in assets module: named resource registry with tier variants, progress, abort and
-// disposal. Codecs stay caller-supplied; this file imports neither three nor addon loaders.
+// Opt-in assets module: named resource registry with tier variants, progress, abort,
+// timeout, retry and disposal. Codecs stay caller-supplied; this file imports neither three
+// nor addon loaders.
+
+export {
+  createLoaderAdapter,
+  prepareDracoLoader,
+  prepareGLTFLoader,
+  prepareKTX2Loader,
+} from './adapters.js';
 
 const RANK = { low: 0, medium: 1, high: 2 };
 const ORDER = ['low', 'medium', 'high'];
@@ -25,8 +33,20 @@ function variantUrl(entry, quality) {
   return null;
 }
 
+const nonNegative = (value, fallback = 0) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : fallback;
+};
+
 /** Create a resource registry bound to a caller-supplied async loader. */
-export function createAssetRegistry({ loader, tier = 'high', signal } = {}) {
+export function createAssetRegistry({
+  loader,
+  tier = 'high',
+  signal,
+  timeout = 0,
+  retries = 0,
+  onProgress,
+} = {}) {
   const specs = new Map();
   const handles = new Map();
   const failed = new Set();
@@ -38,12 +58,30 @@ export function createAssetRegistry({ loader, tier = 'high', signal } = {}) {
   else signal?.addEventListener?.('abort', onExternalAbort, { once: true });
   let quality = qualityOf(tier);
   let disposed = false;
+  const defaultTimeout = nonNegative(timeout, 0);
+  const defaultRetries = Math.floor(nonNegative(retries, 0));
 
   const callDispose = (handle) => {
     try {
       handle?.dispose?.();
     } catch {
       // A handle that fails to dispose must not break the stage.
+    }
+  };
+
+  const snapshot = () => ({
+    loaded: handles.size,
+    failed: failed.size,
+    total: seen.size,
+    pending: inflight.size,
+  });
+
+  const notify = (phase, id, extra = {}) => {
+    if (typeof onProgress !== 'function') return;
+    try {
+      onProgress({ key: id, phase, ...snapshot(), ...extra });
+    } catch {
+      // A progress observer that throws must not break the load.
     }
   };
 
@@ -58,64 +96,137 @@ export function createAssetRegistry({ loader, tier = 'high', signal } = {}) {
     }
     specs.set(id, entry);
     seen.add(id);
-    const abortSignal = controller.signal;
+    const url = variantUrl(entry, quality);
+    const timeoutMs = nonNegative(entry?.timeout, defaultTimeout);
+    const retryLimit = Math.floor(nonNegative(entry?.retries, defaultRetries));
+    if (url == null || typeof loader !== 'function') {
+      failed.add(id);
+      notify('failed', id, { url, reason: 'no-loader-or-url' });
+      return Promise.resolve(null);
+    }
     let finished = false;
-    let cleanup = () => {};
     const promise = new Promise((resolve) => {
-      const done = (value) => {
+      const done = (value, phase, extra) => {
         if (finished) return;
         finished = true;
-        cleanup();
         inflight.delete(id);
+        if (phase) notify(phase, id, { url, ...extra });
         resolve(value);
       };
-      const onAbort = () => done(null);
-      if (abortSignal.aborted) {
-        done(null);
-        return;
-      }
-      abortSignal.addEventListener('abort', onAbort, { once: true });
-      cleanup = () => abortSignal.removeEventListener('abort', onAbort);
+      const cancelled = () => controller.signal.aborted || disposed || finished;
 
-      const url = variantUrl(entry, quality);
-      if (url == null || typeof loader !== 'function') {
-        failed.add(id);
-        done(null);
-        return;
-      }
-      const cancelled = () => abortSignal.aborted || disposed || finished;
-      Promise.resolve()
-        .then(() => loader(url, { key: id, signal: abortSignal, tier: quality, entry }))
-        .then(async (raw) => {
+      const once = (attemptIndex) => new Promise((resolveAttempt) => {
+        let settled = false;
+        let timedOut = false;
+        let timer = null;
+        const abort = new AbortController();
+        const cleanup = () => {
+          if (timer !== null) clearTimeout(timer);
+          controller.signal.removeEventListener('abort', onAbort);
+        };
+        const settle = (result) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolveAttempt(result);
+        };
+        const onAbort = () => {
+          abort.abort();
+          settle({ cancelled: true });
+        };
+        if (controller.signal.aborted) abort.abort();
+        else controller.signal.addEventListener('abort', onAbort, { once: true });
+        if (timeoutMs > 0) {
+          timer = setTimeout(() => {
+            timedOut = true;
+            abort.abort();
+            settle({ ok: false, reason: 'timeout' });
+          }, timeoutMs);
+        }
+        if (cancelled()) {
+          settle({ cancelled: true });
+          return;
+        }
+        Promise.resolve()
+          .then(() => loader(url, {
+            key: id,
+            signal: abort.signal,
+            tier: quality,
+            entry,
+            attempt: attemptIndex + 1,
+          }))
+          .then(async (raw) => {
+            if (disposed || controller.signal.aborted || timedOut) {
+              callDispose(raw);
+              settle(disposed || controller.signal.aborted
+                ? { cancelled: true }
+                : { ok: false, reason: 'timeout' });
+              return;
+            }
+            let handle = raw;
+            if (typeof entry?.parse === 'function') {
+              handle = await entry.parse(raw, {
+                key: id,
+                url,
+                tier: quality,
+                signal: abort.signal,
+                attempt: attemptIndex + 1,
+              });
+            }
+            if (disposed || controller.signal.aborted || timedOut) {
+              callDispose(handle);
+              settle(disposed || controller.signal.aborted
+                ? { cancelled: true }
+                : { ok: false, reason: 'timeout' });
+              return;
+            }
+            settle({ ok: true, handle });
+          })
+          .catch((error) => {
+            if (disposed || controller.signal.aborted) {
+              settle({ cancelled: true });
+              return;
+            }
+            if (timedOut || error?.name === 'AbortError') {
+              settle({ ok: false, reason: 'timeout' });
+              return;
+            }
+            settle({ ok: false, reason: error?.message ?? String(error) });
+          });
+      });
+
+      const run = async () => {
+        for (let attempt = 0; attempt <= retryLimit; attempt += 1) {
           if (cancelled()) {
-            callDispose(raw);
-            done(null);
+            done(null, null);
             return;
           }
-          const handle = typeof entry?.parse === 'function'
-            ? await entry.parse(raw, { key: id, url, tier: quality, signal: abortSignal })
-            : raw;
-          if (cancelled()) {
-            callDispose(handle);
-            done(null);
+          const result = await once(attempt);
+          if (result.cancelled || cancelled()) {
+            callDispose(result.handle);
+            done(null, null);
             return;
           }
-          const old = handles.get(id);
-          if (old !== undefined && old !== handle) callDispose(old);
-          handles.set(id, handle);
-          failed.delete(id);
-          done(handle);
-        })
-        .catch((error) => {
-          if (cancelled() || error?.name === 'AbortError') {
-            done(null);
+          if (result.ok) {
+            const old = handles.get(id);
+            if (old !== undefined && old !== result.handle) callDispose(old);
+            handles.set(id, result.handle);
+            failed.delete(id);
+            done(result.handle, 'loaded');
             return;
+          }
+          if (attempt < retryLimit) {
+            notify('retry', id, { url, attempt: attempt + 2, reason: result.reason });
+            continue;
           }
           failed.add(id);
-          done(null);
-        });
+          done(null, 'failed', { reason: result.reason });
+        }
+      };
+      Promise.resolve().then(run);
     });
-    if (!finished) inflight.set(id, promise);
+    inflight.set(id, promise);
+    notify('start', id, { url });
     return promise;
   };
 
@@ -132,12 +243,7 @@ export function createAssetRegistry({ loader, tier = 'high', signal } = {}) {
     }))).then(() => results);
   };
 
-  const progress = () => ({
-    loaded: handles.size,
-    failed: failed.size,
-    total: seen.size,
-    pending: inflight.size,
-  });
+  const progress = () => snapshot();
 
   const evict = (key) => {
     const id = String(key);
