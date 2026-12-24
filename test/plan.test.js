@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const plan = () => readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
+const scope = () => readFileSync(new URL('../docs/full-toolkit-scope.md', import.meta.url), 'utf8');
 
 test('the plan doc is in the repository', () => {
   const text = plan();
@@ -15,8 +16,21 @@ test('the plan doc stays on one page', () => {
   assert.ok(lines <= 120, `docs/plan.md is ${lines} lines; the one-page target is at most 120`);
 });
 
-test('the plan doc lists the production toolkit phases 19-25 with delivery and proof', () => {
+test('the plan page caps line width', () => {
   const text = plan();
+  const lines = text.replace(/\r\n|\r/g, '\n').split('\n');
+  for (const [index, line] of lines.entries()) {
+    assert.ok(
+      line.length <= 400,
+      `docs/plan.md line ${index + 1} is ${line.length} characters; the line cap is 400`,
+    );
+  }
+  const bytes = Buffer.byteLength(text);
+  assert.ok(bytes <= 24000, `docs/plan.md is ${bytes} bytes; the page cap is 24000`);
+});
+
+test('the roadmap doc lists the production toolkit phases 19-25 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 19; phase <= 25; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -29,8 +43,8 @@ test('the plan doc lists the production toolkit phases 19-25 with delivery and p
   assert.match(text, /Phase 25 accessibility and posters.*proof `test\/a11y\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 26-30 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 26-30 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 26; phase <= 30; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -41,8 +55,8 @@ test('the plan doc lists the next toolkit phases 26-30 with delivery and proof',
   assert.match(text, /Phase 30 types and API reference.*proof `test\/types\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 31-35 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 31-35 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 31; phase <= 35; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -53,8 +67,8 @@ test('the plan doc lists the next toolkit phases 31-35 with delivery and proof',
   assert.match(text, /Phase 35 publish and API stability.*proof `test\/publish\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 36-40 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 36-40 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 36; phase <= 40; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -65,8 +79,8 @@ test('the plan doc lists the next toolkit phases 36-40 with delivery and proof',
   assert.match(text, /Phase 40 custom element embed.*proof `test\/element\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 41-45 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 41-45 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 41; phase <= 45; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -77,8 +91,8 @@ test('the plan doc lists the next toolkit phases 41-45 with delivery and proof',
   assert.match(text, /Phase 45 docs cookbook.*proof `test\/docs\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 46-50 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 46-50 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 46; phase <= 50; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -89,8 +103,8 @@ test('the plan doc lists the next toolkit phases 46-50 with delivery and proof',
   assert.match(text, /Phase 50 render graph and budgets.*proof `test\/graph\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 51-55 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 51-55 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 51; phase <= 55; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -101,8 +115,8 @@ test('the plan doc lists the next toolkit phases 51-55 with delivery and proof',
   assert.match(text, /Phase 55 terrain and heightfields.*proof `test\/terrain\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 56-60 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 56-60 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 56; phase <= 60; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -113,8 +127,8 @@ test('the plan doc lists the next toolkit phases 56-60 with delivery and proof',
   assert.match(text, /Phase 60 cloth and soft-body surfaces.*proof `test\/cloth\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 61-65 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 61-65 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 61; phase <= 65; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -125,8 +139,8 @@ test('the plan doc lists the next toolkit phases 61-65 with delivery and proof',
   assert.match(text, /Phase 65 inverse kinematics.*proof `test\/ik\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 66-70 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 66-70 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 66; phase <= 70; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -137,8 +151,8 @@ test('the plan doc lists the next toolkit phases 66-70 with delivery and proof',
   assert.match(text, /Phase 70 flow fields and advection.*proof `test\/flow\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 71-75 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 71-75 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 71; phase <= 75; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -149,8 +163,8 @@ test('the plan doc lists the next toolkit phases 71-75 with delivery and proof',
   assert.match(text, /Phase 75 stereoscopic and XR views.*proof `test\/stereo\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 76-80 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 76-80 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 76; phase <= 80; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -161,8 +175,8 @@ test('the plan doc lists the next toolkit phases 76-80 with delivery and proof',
   assert.match(text, /Phase 80 volume rendering.*proof `test\/volume\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 81-85 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 81-85 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 81; phase <= 85; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -173,8 +187,8 @@ test('the plan doc lists the next toolkit phases 81-85 with delivery and proof',
   assert.match(text, /Phase 85 texture streaming and virtual tiles.*proof `test\/vtex\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 86-90 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 86-90 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 86; phase <= 90; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -185,8 +199,8 @@ test('the plan doc lists the next toolkit phases 86-90 with delivery and proof',
   assert.match(text, /Phase 90 audio analysis and beat reactivity.*proof `test\/spectrum\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 91-95 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 91-95 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 91; phase <= 95; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -197,8 +211,8 @@ test('the plan doc lists the next toolkit phases 91-95 with delivery and proof',
   assert.match(text, /Phase 95 camera shake and trauma.*proof `test\/shake\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 96-100 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 96-100 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 96; phase <= 100; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -209,8 +223,8 @@ test('the plan doc lists the next toolkit phases 96-100 with delivery and proof'
   assert.match(text, /Phase 100 animation clip blending and events.*proof `test\/blend\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 101-105 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 101-105 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 101; phase <= 105; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -221,8 +235,8 @@ test('the plan doc lists the next toolkit phases 101-105 with delivery and proof
   assert.match(text, /Phase 105 spatial audio and panner fields.*proof `test\/spatialaudio\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 106-110 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 106-110 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 106; phase <= 110; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -233,8 +247,8 @@ test('the plan doc lists the next toolkit phases 106-110 with delivery and proof
   assert.match(text, /Phase 110 vector path fill tessellation and stroke outlines.*proof `test\/vector\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 111-115 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 111-115 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 111; phase <= 115; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -245,8 +259,8 @@ test('the plan doc lists the next toolkit phases 111-115 with delivery and proof
   assert.match(text, /Phase 115 runtime budget ledger.*proof `test\/budget\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 116-120 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 116-120 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 116; phase <= 120; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -257,8 +271,8 @@ test('the plan doc lists the next toolkit phases 116-120 with delivery and proof
   assert.match(text, /Phase 120 GPU sort and draw ordering.*proof `test\/sort\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 121-125 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 121-125 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 121; phase <= 125; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -269,8 +283,8 @@ test('the plan doc lists the next toolkit phases 121-125 with delivery and proof
   assert.match(text, /Phase 125 mesh boolean and CSG.*proof `test\/csg\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 126-130 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 126-130 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 126; phase <= 130; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -281,8 +295,8 @@ test('the plan doc lists the next toolkit phases 126-130 with delivery and proof
   assert.match(text, /Phase 130 texture transitions and wipes.*proof `test\/wipe\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 131-135 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 131-135 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 131; phase <= 135; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -293,8 +307,8 @@ test('the plan doc lists the next toolkit phases 131-135 with delivery and proof
   assert.match(text, /Phase 135 clearcoat and anisotropic shading.*proof `test\/brdf\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 136-140 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 136-140 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 136; phase <= 140; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -305,8 +319,8 @@ test('the plan doc lists the next toolkit phases 136-140 with delivery and proof
   assert.match(text, /Phase 140 ASCII and character-cell post.*proof `test\/ascii\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 141-145 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 141-145 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 141; phase <= 145; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -317,8 +331,8 @@ test('the plan doc lists the next toolkit phases 141-145 with delivery and proof
   assert.match(text, /Phase 145 multi-viewport and inset views.*proof `test\/views\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 146-150 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 146-150 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 146; phase <= 150; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -329,8 +343,8 @@ test('the plan doc lists the next toolkit phases 146-150 with delivery and proof
   assert.match(text, /Phase 150 scene inspector overlays.*proof `test\/inspect\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 151-155 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 151-155 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 151; phase <= 155; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -341,8 +355,8 @@ test('the plan doc lists the next toolkit phases 151-155 with delivery and proof
   assert.match(text, /Phase 155 granular sand and dune simulation.*proof `test\/sand\*\.test\.js`/);
 });
 
- test('the plan doc lists the next toolkit phases 156-160 with delivery and proof', () => {
-  const text = plan();
+ test('the roadmap doc lists the next toolkit phases 156-160 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 156; phase <= 160; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -353,8 +367,8 @@ test('the plan doc lists the next toolkit phases 151-155 with delivery and proof
   assert.match(text, /Phase 160 reverb zones and convolution.*proof `test\/reverb\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 161-165 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 161-165 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 161; phase <= 165; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -365,8 +379,8 @@ test('the plan doc lists the next toolkit phases 161-165 with delivery and proof
   assert.match(text, /Phase 165 gamepad polling and input mapping.*proof `test\/gamepad\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 166-170 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 166-170 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 166; phase <= 170; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -377,8 +391,8 @@ test('the plan doc lists the next toolkit phases 166-170 with delivery and proof
   assert.match(text, /Phase 170 navigation grids and path finding.*proof `test\/nav\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 171-175 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 171-175 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 171; phase <= 175; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -389,8 +403,8 @@ test('the plan doc lists the next toolkit phases 171-175 with delivery and proof
   assert.match(text, /Phase 175 anchored annotations and dimension callouts.*proof `test\/annotate\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 176-180 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 176-180 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 176; phase <= 180; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -401,8 +415,8 @@ test('the plan doc lists the next toolkit phases 176-180 with delivery and proof
   assert.match(text, /Phase 180 loupe and magnifier inspection.*proof `test\/loupe\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 181-185 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 181-185 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 181; phase <= 185; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
@@ -413,8 +427,8 @@ test('the plan doc lists the next toolkit phases 181-185 with delivery and proof
   assert.match(text, /Phase 185 soap bubbles and thin-film drift.*proof `test\/bubbles\*\.test\.js`/);
 });
 
-test('the plan doc lists the next toolkit phases 186-190 with delivery and proof', () => {
-  const text = plan();
+test('the roadmap doc lists the next toolkit phases 186-190 with delivery and proof', () => {
+  const text = scope();
   for (let phase = 186; phase <= 190; phase += 1) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
