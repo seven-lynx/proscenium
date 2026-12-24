@@ -147,6 +147,7 @@ modules ship behind opt-in subpaths, and the showcase page brings them together:
 - `./testing` - `createSeededRandom`, `createFixedClock`, `createFakeCanvas`, `createFakeRenderer` and `checkStageStats`: deterministic PRNG and clock, lifecycle-recording fake canvas/renderer seams and pure structural stats rows for headless scene tests.
 - `./camera` - `createCameraPath`, `applyLookAt`, `resolveParallax` and `createCameraRig`: a keyframed camera path, look-at framing, pointer parallax and reduced-motion static framing over plain numeric poses, without wrapping three cameras.
 - `./focus` - `resolveFocusTier`, `circleOfConfusion`, `createFocusRig` and `dofPass`: tier tap and blur budgets, clamped circle-of-confusion math, an eased focus rig with reduced-motion fixed focus and a hash-pinned MIT depth-of-field post pass descriptor.
+- `./volumetric` - `resolveVolumetricTier`, `fogDensity`, `phaseFactor`, `createVolumetricRig` and `volumetricPass`: tier step and distance budgets, clamped exponential height fog, Henyey-Greenstein light-shaft phase, an eased density rig with reduced-motion static density and a hash-pinned MIT raymarch post pass descriptor.
 
 Each opt-in module has its own budget in `docs/full-toolkit-scope.md`; the default import
 never reaches them.

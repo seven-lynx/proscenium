@@ -23,6 +23,7 @@ const MODULES = {
   './testing': 'src/testing/index.js',
   './camera': 'src/camera/index.js',
   './focus': 'src/focus/index.js',
+  './volumetric': 'src/volumetric/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -160,6 +161,20 @@ test('the focus subpath exports the documented helpers', async () => {
   const names = ['resolveFocusTier', 'circleOfConfusion', 'createFocusRig', 'dofPass'];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./focus`);
+  }
+});
+
+test('the volumetric subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/volumetric');
+  const names = [
+    'resolveVolumetricTier',
+    'fogDensity',
+    'phaseFactor',
+    'createVolumetricRig',
+    'volumetricPass',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./volumetric`);
   }
 });
 

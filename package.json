@@ -22,7 +22,8 @@
     "./shaders": "./src/shaders/index.js",
     "./testing": "./src/testing/index.js",
     "./camera": "./src/camera/index.js",
-    "./focus": "./src/focus/index.js"
+    "./focus": "./src/focus/index.js",
+    "./volumetric": "./src/volumetric/index.js"
   },
   "scripts": {
     "test": "node --test",
