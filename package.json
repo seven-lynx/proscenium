@@ -27,7 +27,8 @@
     "./decal": "./src/decal/index.js",
     "./skeleton": "./src/skeleton/index.js",
     "./sdf": "./src/sdf/index.js",
-    "./fur": "./src/fur/index.js"
+    "./fur": "./src/fur/index.js",
+    "./ao": "./src/ao/index.js"
   },
   "scripts": {
     "test": "node --test",
