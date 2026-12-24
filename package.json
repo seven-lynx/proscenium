@@ -26,7 +26,8 @@
     "./volumetric": "./src/volumetric/index.js",
     "./decal": "./src/decal/index.js",
     "./skeleton": "./src/skeleton/index.js",
-    "./sdf": "./src/sdf/index.js"
+    "./sdf": "./src/sdf/index.js",
+    "./fur": "./src/fur/index.js"
   },
   "scripts": {
     "test": "node --test",

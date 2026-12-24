@@ -27,6 +27,7 @@ const MODULES = {
   './decal': 'src/decal/index.js',
   './skeleton': 'src/skeleton/index.js',
   './sdf': 'src/sdf/index.js',
+  './fur': 'src/fur/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -227,6 +228,20 @@ test('the sdf subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./sdf`);
+  }
+});
+
+test('the fur subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/fur');
+  const names = [
+    'resolveFurTier',
+    'shellOffsets',
+    'combStrand',
+    'createFurRig',
+    'furSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./fur`);
   }
 });
 
