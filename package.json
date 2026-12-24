@@ -63,7 +63,8 @@
     "./origami": "./src/origami/index.js",
     "./moss": "./src/moss/index.js",
     "./foam": "./src/foam/index.js",
-    "./gossamer": "./src/gossamer/index.js"
+    "./gossamer": "./src/gossamer/index.js",
+    "./wood": "./src/wood/index.js"
   },
   "scripts": {
     "test": "node --test",

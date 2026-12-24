@@ -64,6 +64,7 @@ const MODULES = {
   './moss': 'src/moss/index.js',
   './foam': 'src/foam/index.js',
   './gossamer': 'src/gossamer/index.js',
+  './wood': 'src/wood/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -862,6 +863,24 @@ test('the gossamer subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.GOSSAMER_GLSL, 'string');
   assert.equal(typeof namespace.GOSSAMER_GLSL_SHA256, 'string');
+});
+
+test('the wood subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/wood');
+  const names = [
+    'resolveWoodTier',
+    'woodSettings',
+    'growthRings',
+    'knotPores',
+    'woodRamp',
+    'createWoodRig',
+    'woodSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./wood`);
+  }
+  assert.equal(typeof namespace.WOOD_GLSL, 'string');
+  assert.equal(typeof namespace.WOOD_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
