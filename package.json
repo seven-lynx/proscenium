@@ -60,7 +60,8 @@
     "./jelly": "./src/jelly/index.js",
     "./ferrofluid": "./src/ferrofluid/index.js",
     "./thermal": "./src/thermal/index.js",
-    "./origami": "./src/origami/index.js"
+    "./origami": "./src/origami/index.js",
+    "./moss": "./src/moss/index.js"
   },
   "scripts": {
     "test": "node --test",
