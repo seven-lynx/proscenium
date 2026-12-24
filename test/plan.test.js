@@ -305,7 +305,43 @@ test('the plan doc lists the next toolkit phases 136-140 with delivery and proof
   assert.match(text, /Phase 140 ASCII and character-cell post.*proof `test\/ascii\*\.test\.js`/);
 });
 
-test('the plan doc keeps its required sections', () => {
+test('the plan doc lists the next toolkit phases 141-145 with delivery and proof', () => {
+  const text = plan();
+  for (let phase = 141; phase <= 145; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 141 procedural weathering masks.*proof `test\/weathering\*\.test\.js`/);
+  assert.match(text, /Phase 142 hydraulic and thermal terrain erosion.*proof `test\/erosion\*\.test\.js`/);
+  assert.match(text, /Phase 143 material layer stacks.*proof `test\/layers\*\.test\.js`/);
+  assert.match(text, /Phase 144 fabric weave and micro-detail.*proof `test\/weave\*\.test\.js`/);
+  assert.match(text, /Phase 145 multi-viewport and inset views.*proof `test\/views\*\.test\.js`/);
+});
+
+test('the plan doc lists the next toolkit phases 146-150 with delivery and proof', () => {
+  const text = plan();
+  for (let phase = 146; phase <= 150; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 146 GPU picking and ID buffer.*proof `test\/pickbuffer\*\.test\.js`/);
+  assert.match(text, /Phase 147 screen-door transparency and dithered cutouts.*proof `test\/screendoor\*\.test\.js`/);
+  assert.match(text, /Phase 148 unsharp masking and local contrast.*proof `test\/sharpen\*\.test\.js`/);
+  assert.match(text, /Phase 149 GPU timer queries and async readback.*proof `test\/gpuquery\*\.test\.js`/);
+  assert.match(text, /Phase 150 scene inspector overlays.*proof `test\/inspect\*\.test\.js`/);
+});
+
+test('the plan doc lists the next toolkit phases 151-155 with delivery and proof', () => {
+  const text = plan();
+  for (let phase = 151; phase <= 155; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 151 triplanar world-space material projection.*proof `test\/triplanar\*\.test\.js`/);
+  assert.match(text, /Phase 152 screen-space global illumination.*proof `test\/ssgi\*\.test\.js`/);
+  assert.match(text, /Phase 153 pixel-sort and glitch post.*proof `test\/glitch\*\.test\.js`/);
+  assert.match(text, /Phase 154 flowmap-warped sprite advection.*proof `test\/flowmap\*\.test\.js`/);
+  assert.match(text, /Phase 155 granular sand and dune simulation.*proof `test\/sand\*\.test\.js`/);
+});
+
+ test('the plan doc keeps its required sections', () => {
   const headings = plan().replace(/\r\n|\r/g, '\n').split('\n');
   for (const name of ['Non-goals', 'Data', 'Interfaces', 'Risks', 'Done', 'Verification', 'First slice']) {
     assert.ok(
