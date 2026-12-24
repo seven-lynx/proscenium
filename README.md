@@ -94,7 +94,7 @@ passes. Low-end or integrated GPU cost is unknown. The full row table and verify
 
 ## Release and version
 
-The current version is `0.1.0` (MIT, `private: true`; not published to npm in this slice).
+The current version is `0.2.0` (MIT, `private: true`; not published to npm in this slice).
 Release notes live in [CHANGELOG.md](CHANGELOG.md). The package stays zero-runtime-dependency
 with the exact peer `three@0.188.0`; the release tag is cut from a green `main` at gate time.
 `node scripts/badges.mjs --check` and `.github/workflows/ci.yml` guard the tree.

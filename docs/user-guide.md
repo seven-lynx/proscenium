@@ -158,7 +158,7 @@ The showcase ships 167,994 B brotli <= 250 KB; the local GPU (RTX 3060 Ti) frame
 
 ## Release and boundaries
 
-The package is `@seven-lynx/proscenium` version `0.1.0`, MIT, `private: true`, not published to
+The package is `@seven-lynx/proscenium` version `0.2.0`, MIT, `private: true`, not published to
 npm in this slice. Release notes and measured numbers live in `CHANGELOG.md`; the release tag
 is cut from a green `main` at gate time. It is never imported into the seven-lynx-dot-com
 25 KB shell, there is no WebGL2 fallback, shaders come only from the vendored
