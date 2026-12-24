@@ -34,6 +34,7 @@ const MODULES = {
   './weather': 'src/weather/index.js',
   './softparticles': 'src/softparticles/index.js',
   './cookie': 'src/cookie/index.js',
+  './fluid': 'src/fluid/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -334,6 +335,20 @@ test('the cookie subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./cookie`);
+  }
+});
+
+test('the fluid subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/fluid');
+  const names = [
+    'resolveFluidTier',
+    'fluidGrid',
+    'advect',
+    'createFluidRig',
+    'fluidSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./fluid`);
   }
 });
 

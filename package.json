@@ -33,7 +33,8 @@
     "./toon": "./src/toon/index.js",
     "./weather": "./src/weather/index.js",
     "./softparticles": "./src/softparticles/index.js",
-    "./cookie": "./src/cookie/index.js"
+    "./cookie": "./src/cookie/index.js",
+    "./fluid": "./src/fluid/index.js"
   },
   "scripts": {
     "test": "node --test",
