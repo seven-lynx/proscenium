@@ -23,7 +23,8 @@
     "./testing": "./src/testing/index.js",
     "./camera": "./src/camera/index.js",
     "./focus": "./src/focus/index.js",
-    "./volumetric": "./src/volumetric/index.js"
+    "./volumetric": "./src/volumetric/index.js",
+    "./decal": "./src/decal/index.js"
   },
   "scripts": {
     "test": "node --test",
