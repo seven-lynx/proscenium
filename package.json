@@ -15,7 +15,8 @@
     "./timeline": "./src/timeline/index.js",
     "./input": "./src/input/index.js",
     "./particles": "./src/particles/index.js",
-    "./scenes": "./src/scenes/index.js"
+    "./scenes": "./src/scenes/index.js",
+    "./geometry": "./src/geometry/index.js"
   },
   "scripts": {
     "test": "node --test",

@@ -94,24 +94,24 @@ Phases 11-18 and the opt-in module map are in [docs/full-toolkit-scope.md](full-
 - Phase 23 lighting and reflections: tiered shadow rig, planar reflection/refraction pass and environment intensity binding; proof `test/lighting*.test.js` plus pass-count rows.
 - Phase 24 in-world text: opt-in MSDF/SDF atlas text helper with DOM fallback and no default-import cost; proof `test/text*.test.js` plus a showcase fallback row.
 - Phase 25 accessibility and posters: reduced-motion static poster per scene and focus/pause audit helpers; proof `test/a11y*.test.js` plus verify-demo poster and static-frame rows.
+### Phases 26-30: production toolkit II (owner direction, 2026-12-23)
+- Phase 26 procedural geometry: opt-in `./geometry` builders (curve, tube, ribbon, noise-displaced plane) with tier LOD and dispose; proof `test/geometry*.test.js` plus a geometry demo arm.
+- Phase 27 media textures: opt-in `./media` video and image-sequence textures synced to pause, visibility and reduced-motion poster; proof `test/media*.test.js` plus a media demo arm.
+- Phase 28 capability probes: extension matrix (float targets, anisotropic filtering, parallel compile, compressed formats) feeding tier resolution; proof `test/caps*.test.js`.
+- Phase 29 capture and posters: deterministic still poster and gesture-gated sequence capture; proof `test/capture*.test.js` plus verify-demo poster rows.
+- Phase 30 types and API reference: generated `.d.ts` declarations for every subpath, API reference and cookbook; proof `test/types*.test.js`.
 ### Phase 1: lifecycle harness
 - Create the standalone repo with `package.json` (name `@seven-lynx/proscenium`, MIT, peer `three@0.188.0`, zero runtime dependencies), LICENSE, README boundary, and node test runner.
 - Implement `src/stage.js` (`mountStage`, tier resolution, pause, visibility, reduced-motion single frame, context-loss fallback, stats) and `src/tokens.js` (`readCssTokens`); tests in `test/stage.test.js` and `test/tokens.test.js`.
 - Vendor `ashima/webgl-noise` with its MIT header and pinned commit hash in `src/noise.js`; `test/vendor.test.js` guards both.
 - Add the art baseline under `docs/branding/` (README, mark.svg, mark-mono.svg, logo.svg, favicon.svg, icon-512.png, social-card.png): Designer concept and Calotype renders, then `node scripts\art-baseline-check.mjs --repo proscenium` passes once the repo is mapped.
-
 ### Phase 2: demo bench and verification
 - Implement the director/lerp and a procedural demo bench (`demo/bench.js`, `demo/bench-2d.js`) on the same DOM; esbuild build in `tools/build-demo.mjs`.
 - Write `tools/verify-demo.mjs --check` (bytes, reduced motion, pause, visibility, context loss) and `tools/measure-demo.mjs --check` (frame timings); README demo instructions.
 
 ## Research update (2026-12-23)
-
 Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add these to the plan:
-
-- WebGL2 only: no WebGL1 fallback exists in `three@0.188.0`; without WebGL2 there is no canvas and the DOM stays readable.
-- Renderer ownership: the kit creates `THREE.WebGLRenderer` and hands `{ renderer, gl }` to `setup()`; `destroy()` calls `setup().dispose()`, `renderer.dispose()`, `renderer.forceContextLoss()`, then removes the canvas (req-11, `lifecycle.test.js`).
-- Tests split: `verify-demo.mjs --check` runs headless in CI for correctness only; `measure-demo.mjs --check` runs on the local GPU and is never a CI perf gate.
-- Tiers are downgrade-only with hysteresis, read `MAX_TEXTURE_SIZE`/texture units from the context, and re-validate on `pageshow` (req-12, `tiers.test.js`).
+- WebGL2 only; renderer ownership and dispose order (req-11, `lifecycle.test.js`); tiers are downgrade-only with hysteresis, read `MAX_TEXTURE_SIZE`/texture units and re-validate on `pageshow` (req-12, `tiers.test.js`); tests split: verify-demo headless is CI correctness, measure-demo is local GPU only.
 - v0.2 route handoff: one scene per mount, dispose-on-route, render-to-texture cross-fade hook; never an empty-body full-canvas page.
 - Asset choices: `RawShaderMaterial` default, exact peer `three@0.188.0`, no `three/addons/*` imports in `src/`, vendor test compares SHA-256, loaders stay app-side; lygia excluded for licence. README records the 118,050 B brotli floor and reduced-motion as the headline.
 
