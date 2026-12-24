@@ -283,3 +283,30 @@ test('active frames update and render, and pageshow persisted re-validates limit
   assert.equal(handle.stats().tier, 'high');
   handle.destroy();
 });
+
+test('a failed asset reload is counted in stats', async () => {
+  const env = makeEnv();
+  let reloads = 0;
+  const assets = {
+    setTier() { throw new Error('tier change failed'); },
+    reload() {
+      reloads += 1;
+      if (reloads === 1) throw new Error('reload failed');
+      return Promise.reject(new Error('reload rejected'));
+    },
+  };
+  const { handle } = mount(env, { assets });
+  assert.equal(handle.stats().assetFailures, 0);
+  assert.equal(handle.stats().assetError, '');
+
+  env.win.emit('pageshow', { persisted: true });
+  assert.equal(handle.stats().assetFailures, 2);
+  assert.match(handle.stats().assetError, /reload failed/);
+
+  env.win.emit('pageshow', { persisted: true });
+  assert.equal(handle.stats().assetFailures, 3);
+  await Promise.resolve();
+  assert.equal(handle.stats().assetFailures, 4);
+  assert.match(handle.stats().assetError, /reload rejected/);
+  handle.destroy();
+});

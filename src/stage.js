@@ -14,10 +14,8 @@ function summarize(samples) {
 }
 function unavailable(reason) {
   const state = { tier: 'unavailable', quality: 'low', dpr: 1, reason };
-  const stats = () => ({ ...state, frames: 0, framesRendered: 0, frameMsP50: 0, frameMsP95: 0,
-    drawCalls: 0, lastDelta: 0, contextLost: true, destroyed: true, unavailable: true });
-  return { canvas: null, renderer: null, gl: null, scene: null, camera: null,
-    stats, render: () => {}, destroy: () => {} };
+  const stats = () => ({ ...state, frames: 0, framesRendered: 0, frameMsP50: 0, frameMsP95: 0, drawCalls: 0, lastDelta: 0, contextLost: true, destroyed: true, unavailable: true, assetFailures: 0, assetError: '' });
+  return { canvas: null, renderer: null, gl: null, scene: null, camera: null, stats, render: () => {}, destroy: () => {} };
 }
 /** Mount the stage: sceneFor(tier, initialParams), setup(...) -> { update, dispose }. */
 export function mountStage(root, options = {}) {
@@ -32,14 +30,16 @@ export function mountStage(root, options = {}) {
   const state = {
     destroyed: false, contextLost: false, paused: false, hidden: !!doc?.hidden, offscreen: false,
     reducedMotion: false, frames: 0, tier: 'high', quality: 'high', dpr: 1,
-    lastFrameMs: 0, lastDelta: 0, frameSamples: 0, avgFrameMs: 0, drawCalls: 0, reason: '',
+    lastFrameMs: 0, lastDelta: 0, frameSamples: 0, avgFrameMs: 0, drawCalls: 0, reason: '', assetFailures: 0, assetError: '',
   };
-  const syncAssets = () => { try { assets?.setTier?.(state.quality); assets?.reload?.(); } catch {} };
+  const assetFail = (error) => { state.assetFailures += 1; state.assetError = error?.message ?? String(error); };
+  const syncAssets = () => {
+    try { assets?.setTier?.(state.quality); } catch (error) { assetFail(error); }
+    try { assets?.reload?.()?.then?.(undefined, assetFail); } catch (error) { assetFail(error); }
+  };
   const workSamples = [];
   const recordWork = (ms) => {
-    if (!Number.isFinite(ms) || ms < 0) return;
-    workSamples.push(ms);
-    if (workSamples.length > 600) workSamples.shift();
+    if (Number.isFinite(ms) && ms >= 0) { workSamples.push(ms); if (workSamples.length > 600) workSamples.shift(); }
   };
   let rafId = null, instance = null, renderer = null, gl = null, geometry = null, canvas = null, lastTime = 0;
   const on = (target, type, handler, opts) => {
@@ -234,7 +234,7 @@ export function mountStage(root, options = {}) {
           frameMsP50: work.p50, frameMsP95: work.p95, drawCalls: state.drawCalls,
           lastFrameMs: state.lastFrameMs, lastDelta: state.lastDelta,
           avgFrameMs: state.avgFrameMs, contextLost: state.contextLost,
-          destroyed: state.destroyed, reason: state.reason,
+          destroyed: state.destroyed, reason: state.reason, assetFailures: state.assetFailures, assetError: state.assetError,
         };
       },
       render: () => paint(),
