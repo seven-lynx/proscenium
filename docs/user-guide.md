@@ -140,6 +140,7 @@ modules ship behind opt-in subpaths, and the showcase page brings them together:
   bfcache re-validation.
 - `./geometry` - `createCurve`, `createTube`, `createRibbon`, `createDisplacedPlane` and `disposeGeometry` with tier detail caps.
 - `./recipes` - `listRecipes`, `getRecipe` and `resolveRecipePose`: frozen plain scene descriptors with tier hints and reduced-motion poses, never a scene-graph wrapper.
+- `./shaders` - `listShaders`, `getShader` and `resolveShaderDefaults`: frozen project-authored MIT GLSL granules (2D signed-distance shapes, caustics, grain, gradient) with MIT headers, pinned SHA-256 hashes and tier defaults.
 
 Each opt-in module has its own budget in `docs/full-toolkit-scope.md`; the default import
 never reaches them.
@@ -165,7 +166,8 @@ The showcase ships 167,994 B brotli <= 250 KB; the local GPU (RTX 3060 Ti) frame
 The package is `@seven-lynx/proscenium` version `0.2.0`, MIT, `private: true`, not published to
 npm in this slice. Release notes and measured numbers live in `CHANGELOG.md`; the release tag
 is cut from a green `main` at gate time. It is never imported into the seven-lynx-dot-com
-25 KB shell, there is no WebGL2 fallback, shaders come only from the vendored
+25 KB shell, there is no WebGL2 fallback, the core ships only the vendored
 `ashima/webgl-noise` in `src/noise.js` (MIT header and pinned SHA-256 guarded by
-`test/vendor.test.js`), and `RawShaderMaterial` is the default shader path. Loaders stay
-app-side. `lygia` is excluded permanently for its noncommercial licence.
+`test/vendor.test.js`), opt-in `./shaders` adds project-authored MIT granules behind its own
+subpath, and `RawShaderMaterial` is the default shader path. Loaders stay app-side. `lygia`
+is excluded permanently for its noncommercial licence.
