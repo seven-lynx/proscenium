@@ -29,7 +29,8 @@
     "./sdf": "./src/sdf/index.js",
     "./fur": "./src/fur/index.js",
     "./ao": "./src/ao/index.js",
-    "./outline": "./src/outline/index.js"
+    "./outline": "./src/outline/index.js",
+    "./toon": "./src/toon/index.js"
   },
   "scripts": {
     "test": "node --test",
