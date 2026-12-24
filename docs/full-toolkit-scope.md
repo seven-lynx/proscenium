@@ -166,6 +166,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
+| motes | `./motes` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -448,6 +449,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 248 watercolour blooms and wet-on-wet wicking: opt-in `./watercolor` seeded pigment bloom expansion, edge darkening and granulation descriptors, tier pigment, cell and resolution budgets and reduced-motion static wash; proof `test/watercolor*.test.js` plus pass rows.
 - Phase 249 incense smoke wisps and curl drapery: opt-in `./incense` seeded smoke filament advection, curl turbulence and dissolve descriptors, tier filament, step and resolution budgets and reduced-motion static plume; proof `test/incense*.test.js` plus pass rows.
 - Phase 250 fountain jets and splash crowns: opt-in `./fountain` seeded jet arc, droplet breakup and crown-rim descriptors, tier jet, droplet and resolution budgets and reduced-motion static fountain; proof `test/fountain*.test.js` plus demo rows.
+
+### Phase 260: production toolkit XXXI (owner direction, 2026-12-24)
+- Phase 260 dust motes and sunbeam drift: opt-in `./motes` seeded mote drift, sunbeam scintillation and buoyant turbulence descriptors, tier mote, tap and resolution budgets and reduced-motion static motes; proof `test/motes*.test.js` plus demo rows.
 
 ### Phases 251-255: production toolkit XXIX (owner direction, 2026-12-24)
 - Phase 251 honeycomb wax cells and honey flow: opt-in `./honeycomb` seeded hexagonal cell lattice, wax-cap and honey-ripple descriptors, tier cell, cap and resolution budgets and reduced-motion static comb; proof `test/honeycomb*.test.js` plus material rows.
