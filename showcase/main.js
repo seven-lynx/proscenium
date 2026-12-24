@@ -7,6 +7,7 @@ import {
   EquirectangularReflectionMapping,
   LinearFilter,
   RGBAFormat,
+  Raycaster,
   SRGBColorSpace,
   UnsignedByteType,
   WebGLRenderer,
@@ -16,11 +17,17 @@ import { mountStage } from '../src/stage.js';
 import { createEnvironment } from '../src/materials/index.js';
 import { createPost, passesFor } from '../src/post/index.js';
 import { createCrossFade } from '../src/scenes/crossfade.js';
+import { createPointer } from '../src/input/index.js';
+import { bindHoverSelect, pick } from '../src/input/pick.js';
+import { createTimeline } from '../src/timeline/index.js';
+import { createTimelineDriver } from '../src/timeline/driver.js';
+import { createParticles } from '../src/particles/particles.js';
 import { createHeroScene, createProjectScene, ROUTES } from './scenes.js';
 
 const win = window;
 const doc = document;
 const root = doc.querySelector('[data-stage-root]');
+const interactionRoot = doc.querySelector('[data-showcase-interactive]') ?? root;
 const statusEl = doc.querySelector('[data-showcase-status]');
 const progressEl = doc.querySelector('[data-assets-progress]');
 const fallbackEl = doc.querySelector('[data-showcase-fallback]');
@@ -54,6 +61,9 @@ const state = {
   backdrop: false,
   loadError: null,
   particles: { count: 0, cap: 0, cpu: false },
+  selectionIndex: 0,
+  timelineProgress: 0,
+  pose: { cameraX: 0, cameraY: 0.18, cameraZ: 4.2, modelYaw: 0, backdropShift: 0 },
 };
 
 let hero = createHeroScene();
@@ -65,6 +75,50 @@ let envTexture = null;
 
 const currentRoute = () => (state.route === 'project' ? (project ?? (project = createProjectScene())) : hero);
 const routeScenes = () => ({ hero, project });
+
+function createHeroTimeline() {
+  return createTimeline({
+    duration: 1,
+    tracks: [
+      {
+        key: 'cameraX',
+        keys: [
+          { at: 0, value: 0, ease: 'inOutCubic' },
+          { at: 1, value: 0.85, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'cameraY',
+        keys: [
+          { at: 0, value: 0.18, ease: 'inOutCubic' },
+          { at: 0.5, value: 0.58, ease: 'inOutCubic' },
+          { at: 1, value: 0.34, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'cameraZ',
+        keys: [
+          { at: 0, value: 4.2, ease: 'inOutCubic' },
+          { at: 1, value: 3.15, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'modelYaw',
+        keys: [
+          { at: 0, value: 0, ease: 'inOutCubic' },
+          { at: 1, value: 1.35, ease: 'inOutCubic' },
+        ],
+      },
+      {
+        key: 'backdropShift',
+        keys: [
+          { at: 0, value: 0, ease: 'inOutCubic' },
+          { at: 1, value: 1, ease: 'inOutCubic' },
+        ],
+      },
+    ],
+  });
+}
 
 function makeEnvironmentTexture() {
   const width = 64;
@@ -197,8 +251,8 @@ const api = {
   get particlesCount() { return state.particles.count; },
   get particlesCap() { return state.particles.cap; },
   get particlesCpu() { return state.particles.cpu; },
-  get timelineProgress() { return 0; },
-  get pose() { return { ...hero.pose }; },
+  get timelineProgress() { return state.timelineProgress; },
+  get pose() { return { ...state.pose }; },
   stats,
   setRoute(id) {
     if (ROUTES.includes(id)) {
@@ -285,6 +339,9 @@ for (const button of doc.querySelectorAll('[data-select]')) {
     root?.dispatchEvent(new CustomEvent('ns:select', { detail: { id: button.dataset?.select }, bubbles: true }));
   });
 }
+root?.addEventListener('ns:select', () => {
+  state.selectionIndex += 1;
+});
 
 function summarize(samples) {
   const values = samples.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
@@ -360,6 +417,58 @@ if (root) {
         },
       };
 
+      const timeline = createHeroTimeline();
+      const timelineDriver = createTimelineDriver(timeline, {
+        mode: 'scroll',
+        root: doc,
+        smoothing: 0.22,
+      });
+
+      const pointer = createPointer(root);
+      const particles = createParticles({
+        renderer,
+        count: requestedCount,
+        tier: quality,
+        attractors: [
+          { position: { x: 0, y: 0, z: 0 }, strength: 0.55 },
+          { position: { x: -1.1, y: 0.6, z: 0.2 }, strength: 0.3 },
+        ],
+        pointer,
+      });
+      particles.uniforms.uSize.value = 0.036;
+      particles.uniforms.uColor.value.set(0.78, 0.86, 1.0);
+      hero.scene.add(particles.points);
+      state.particles = { count: particles.count, cap: particles.cap, cpu: particles.cpu };
+
+      const raycaster = new Raycaster();
+      const pickTargets = () => {
+        const list = [hero.backdrop.mesh];
+        if (hero.model) list.push(hero.model);
+        return list;
+      };
+      const picker = {
+        pick(point) {
+          if (state.route !== 'hero') return null;
+          return pick({
+            raycaster,
+            targets: pickTargets(),
+            pointer: point,
+            camera: hero.camera,
+          });
+        },
+      };
+      const hoverSelect = bindHoverSelect({
+        picker,
+        root: interactionRoot,
+        onHover(id) {
+          state.hoverId = id;
+        },
+        onSelect(id) {
+          state.selectedId = id;
+          syncSelectDom();
+        },
+      });
+
       const loader = new GLTFLoader();
       loader.load('./assets/hero.gltf', (gltf) => {
         if (disposed) return;
@@ -388,6 +497,7 @@ if (root) {
         for (const scene of Object.values(routeScenes())) {
           if (scene) scene.resize(width, height);
         }
+        particles.uniforms.uHeight.value = renderer.domElement?.height || Math.round(height * dpr);
         syncRouteDom();
       };
       resize();
@@ -403,14 +513,25 @@ if (root) {
         const step = Math.min(0.05, Math.max(0, Number(delta) || 0));
         lastDelta = step;
         time += step;
+        if (isStatic) {
+          const times = timeline.keyTimes();
+          const index = Math.min(state.selectionIndex, Math.max(0, times.length - 1));
+          const at = times[index] ?? 0;
+          timeline.seek(at);
+          const pose = timeline.sample();
+          state.timelineProgress = at;
+          state.pose = { ...state.pose, ...pose };
+          hero.applyPose(pose);
+        } else {
+          const pose = timelineDriver.update(step);
+          state.timelineProgress = timelineDriver.progress;
+          state.pose = { ...state.pose, ...pose };
+          hero.applyPose(pose);
+        }
         const active = currentRoute();
         active.update(step);
-        if (state.route === 'hero') {
-          lastPose = { ...hero.pose };
-          hero.applyPose(lastPose);
-        }
+        if (state.route === 'hero') particles.update(step);
       };
-      let lastPose = { ...hero.pose };
 
       const render = () => {
         if (disposed) return;
@@ -461,6 +582,11 @@ if (root) {
         if (disposed) return;
         disposed = true;
         win.removeEventListener?.('resize', resize);
+        timelineDriver.destroy();
+        hoverSelect.destroy();
+        pointer.destroy();
+        particles.dispose();
+        hero.scene.remove(particles.points);
         crossFade.dispose();
         post.dispose();
         hero.dispose();

@@ -369,10 +369,23 @@ async function main() {
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
     await cdp.send('Network.enable');
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        const original = EventTarget.prototype.addEventListener;
+        EventTarget.prototype.addEventListener = function (type, listener, options) {
+          if (type === 'scroll') {
+            const passive = typeof options === 'object' && options !== null ? options.passive === true : false;
+            const tag = this === document ? 'document' : this === window ? 'window' : (this && this.tagName ? this.tagName.toLowerCase() : 'other');
+            (window.__SCROLL_LISTENERS__ || (window.__SCROLL_LISTENERS__ = [])).push({ tag, passive });
+          }
+          return original.call(this, type, listener, options);
+        };
+      })();`,
+    });
 
     // Hero route: PBR hero loaded through the app-side GLTFLoader, environment helper called,
     // procedural backdrop present and the high-tier post chain through passesFor.
-    await load('?route=hero', false);
+    await load('?route=hero&tier=high', false);
     await waitFor('window.__PROSCENIUM_SHOWCASE__.heroLoaded === true', 15000, 'hero gltf loaded');
     await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 2', 20000, 'hero frames');
     await sleep(300);
@@ -389,6 +402,94 @@ async function main() {
 
     // No console errors across a normal run (exceptions and console.error).
     results.push('console no uncaught exceptions or console errors on the hero route');
+
+    // Picking: hover the hero mesh, select by clicking the canvas and by the focusable DOM
+    // proxies (click, keyboard Enter and Space), with mirrored aria-pressed state.
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-showcase-interactive]');
+      const rect = el.getBoundingClientRect();
+      el.dispatchEvent(new PointerEvent('pointermove', {
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        bubbles: true,
+        pointerId: 1,
+      }));
+      return { width: rect.width, height: rect.height };
+    })()`, 'hover hero pointermove');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.hoverId === "hero-body"', 5000, 'hover id hero-body');
+    const hoverId = await evaluate('window.__PROSCENIUM_SHOWCASE__.hoverId', 'hover id');
+    assert.equal(hoverId, 'hero-body', 'hover id');
+
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-showcase-interactive]');
+      const rect = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('click', {
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        bubbles: true,
+      }));
+      return true;
+    })()`, 'select hero click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.selectedId === "hero-body"', 5000, 'select id hero-body');
+    const selectId = await evaluate('window.__PROSCENIUM_SHOWCASE__.selectedId', 'selected id');
+    assert.equal(selectId, 'hero-body', 'select id');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-body"]\').getAttribute("aria-pressed")', 'body aria'), 'true');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-backdrop"]\').getAttribute("aria-pressed")', 'backdrop aria'), 'false');
+    results.push('picking hover id hero-body, select id hero-body, proxy aria-pressed mirrored');
+
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-pick-id="hero-backdrop"]');
+      el.focus();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      return true;
+    })()`, 'keyboard enter');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.selectedId === "hero-backdrop"', 3000, 'keyboard enter select');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-backdrop"]\').getAttribute("aria-pressed")', 'enter aria'), 'true');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-body"]\').getAttribute("aria-pressed")', 'enter body aria'), 'false');
+    await evaluate(`(() => {
+      const el = document.querySelector('[data-pick-id="hero-body"]');
+      el.focus();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      return true;
+    })()`, 'keyboard space');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.selectedId === "hero-body"', 3000, 'keyboard space select');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-body"]\').getAttribute("aria-pressed")', 'space aria'), 'true');
+    assert.equal(await evaluate('document.querySelector(\'[data-pick-id="hero-backdrop"]\').getAttribute("aria-pressed")', 'space backdrop aria'), 'false');
+    assertNoErrors('picking');
+    results.push('DOM proxy keyboard Enter/Space selects ids and updates aria-pressed');
+
+    // Scroll timeline: passive scroll listener, seek progress, camera/scene params change.
+    const scrollListeners = await evaluate('window.__SCROLL_LISTENERS__ ?? []', 'scroll listeners');
+    assert.ok(scrollListeners.some((entry) => entry.passive === true), 'a passive scroll listener is registered');
+    assert.equal(scrollListeners.filter((entry) => /document|window/.test(entry.tag) && entry.passive !== true).length, 0, 'no non-passive document scroll listener');
+    results.push(`passive scroll listener registered (${scrollListeners.filter((entry) => entry.passive).length} passive, 0 non-passive)`);
+
+    await evaluate('window.scrollTo(0, 0); true', 'scroll top');
+    await sleep(250);
+    const before = await showcase();
+    await evaluate('window.scrollTo(0, 600); true', 'scroll down');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.timelineProgress > 0.32', 8000, 'timeline seek progress');
+    const after = await showcase();
+    assert.ok(after.timelineProgress > before.timelineProgress + 0.1, `timeline progress ${before.timelineProgress} -> ${after.timelineProgress}`);
+    assert.ok(Math.abs(after.pose.cameraZ - before.pose.cameraZ) > 0.05, `cameraZ ${before.pose.cameraZ} -> ${after.pose.cameraZ}`);
+    assert.notEqual(after.stats.tier, 'paused', 'stage stays visible while scrolled');
+    assertNoErrors('timeline');
+    results.push(`timeline seek progress ${before.timelineProgress.toFixed(3)} -> ${after.timelineProgress.toFixed(3)}, cameraZ ${before.pose.cameraZ.toFixed(2)} -> ${after.pose.cameraZ.toFixed(2)}`);
+
+    // Particles: GPGPU field on the hero route with a tier cap.
+    const particlesHigh = await showcase();
+    assert.equal(particlesHigh.particlesCap, 65536, 'high tier particle cap');
+    assert.ok(particlesHigh.particlesCount > 0 && particlesHigh.particlesCount <= particlesHigh.particlesCap, 'high tier particle count within cap');
+    results.push(`particles high tier count ${particlesHigh.particlesCount} <= cap ${particlesHigh.particlesCap} (${particlesHigh.particlesCpu ? 'CPU fallback' : 'GPU ping-pong'})`);
+
+    await load('?route=hero&tier=low&count=100000', false);
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.particlesCap === 8192', 15000, 'low tier particles');
+    const particlesLow = await showcase();
+    assert.equal(particlesLow.particlesCap, 8192, 'low tier particle cap');
+    assert.equal(particlesLow.particlesCount, 8192, 'low tier particle count capped');
+    assert.deepEqual(particlesLow.passNames, ['grain', 'grade'], 'low tier drops bloom');
+    assertNoErrors('particles low');
+    results.push(`particles low tier count ${particlesLow.particlesCount} capped at ${particlesLow.particlesCap} from 100000 requested`);
 
     // Reduced motion: one poster frame at mount, no idle rAF.
     await load('?route=hero', true);
