@@ -62,6 +62,7 @@ const MODULES = {
   './thermal': 'src/thermal/index.js',
   './origami': 'src/origami/index.js',
   './moss': 'src/moss/index.js',
+  './foam': 'src/foam/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -824,6 +825,24 @@ test('the moss subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.MOSS_GLSL, 'string');
   assert.equal(typeof namespace.MOSS_GLSL_SHA256, 'string');
+});
+
+test('the foam subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/foam');
+  const names = [
+    'resolveFoamTier',
+    'foamSettings',
+    'bubbleCells',
+    'rimFilms',
+    'foamRamp',
+    'createFoamRig',
+    'foamSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./foam`);
+  }
+  assert.equal(typeof namespace.FOAM_GLSL, 'string');
+  assert.equal(typeof namespace.FOAM_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {

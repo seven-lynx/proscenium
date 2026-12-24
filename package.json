@@ -61,7 +61,8 @@
     "./ferrofluid": "./src/ferrofluid/index.js",
     "./thermal": "./src/thermal/index.js",
     "./origami": "./src/origami/index.js",
-    "./moss": "./src/moss/index.js"
+    "./moss": "./src/moss/index.js",
+    "./foam": "./src/foam/index.js"
   },
   "scripts": {
     "test": "node --test",
