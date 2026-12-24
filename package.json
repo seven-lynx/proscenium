@@ -55,7 +55,8 @@
     "./kaleido": "./src/kaleido/index.js",
     "./metaballs": "./src/metaballs/index.js",
     "./cursor": "./src/cursor/index.js",
-    "./tilt": "./src/tilt/index.js"
+    "./tilt": "./src/tilt/index.js",
+    "./fire": "./src/fire/index.js"
   },
   "scripts": {
     "test": "node --test",
