@@ -451,6 +451,32 @@ test('the roadmap doc lists the next toolkit phases 191-195 with delivery and pr
   assert.match(text, /Phase 195 rain droplets and condensation on glass.*proof `test\/droplets\*\.test\.js`/);
 });
 
+test('the plan runs at most 20 phases ahead of the built modules', () => {
+  const page = plan();
+  assert.match(page, /at most 20 phases ahead of the built modules/, 'the plan states the 20-phase cap');
+  assert.match(page, /highest phase number named/, 'the plan states how ahead is counted');
+  assert.match(page, /extend-plan step stops/, 'the plan stops extend-plan steps at the cap');
+  const exports = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).exports;
+  let named = 0;
+  let built = 0;
+  for (const line of scope().split(/\r?\n/)) {
+    const match = line.match(/^- Phase (\d+)\b/);
+    if (!match) continue;
+    const phase = Number(match[1]);
+    named = Math.max(named, phase);
+    const subpaths = [...line.matchAll(/`\.\/([a-z0-9-]+)`/g)].map((hit) => `./${hit[1]}`);
+    if (subpaths.some((subpath) => Object.hasOwn(exports, subpath))) {
+      built = Math.max(built, phase);
+    }
+  }
+  assert.ok(named > 0, 'the roadmap doc names phases');
+  assert.ok(built > 0, 'at least one phase module is built');
+  assert.ok(
+    named - built <= 20,
+    `the roadmap names phase ${named} while the newest built module is phase ${built}: ${named - built} phases ahead, cap 20`,
+  );
+});
+
 test('the plan doc keeps its required sections', () => {
   const headings = plan().replace(/\r\n|\r/g, '\n').split('\n');
   for (const name of ['Non-goals', 'Data', 'Interfaces', 'Risks', 'Done', 'Verification', 'First slice']) {
