@@ -38,7 +38,8 @@
     "./lines": "./src/lines/index.js",
     "./lut": "./src/lut/index.js",
     "./echo": "./src/echo/index.js",
-    "./clouds": "./src/clouds/index.js"
+    "./clouds": "./src/clouds/index.js",
+    "./depth": "./src/depth/index.js"
   },
   "scripts": {
     "test": "node --test",
