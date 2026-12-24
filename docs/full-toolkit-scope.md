@@ -83,6 +83,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | decal | `./decal` | <= 3 KB brotli |
 | skeleton | `./skeleton` | <= 3 KB brotli |
 | sdf | `./sdf` | <= 3 KB brotli |
+| fur | `./fur` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
