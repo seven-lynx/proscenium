@@ -16,7 +16,8 @@
     "./input": "./src/input/index.js",
     "./particles": "./src/particles/index.js",
     "./scenes": "./src/scenes/index.js",
-    "./geometry": "./src/geometry/index.js"
+    "./geometry": "./src/geometry/index.js",
+    "./recipes": "./src/recipes/index.js"
   },
   "scripts": {
     "test": "node --test",
