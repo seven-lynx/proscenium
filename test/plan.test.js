@@ -161,6 +161,18 @@ test('the plan doc lists the next toolkit phases 76-80 with delivery and proof',
   assert.match(text, /Phase 80 volume rendering.*proof `test\/volume\*\.test\.js`/);
 });
 
+test('the plan doc lists the next toolkit phases 81-85 with delivery and proof', () => {
+  const text = plan();
+  for (let phase = 81; phase <= 85; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 81 cel and toon shading.*proof `test\/toon\*\.test\.js`/);
+  assert.match(text, /Phase 82 depth prepass and overdraw.*proof `test\/prepass\*\.test\.js`/);
+  assert.match(text, /Phase 83 cascaded shadows and bias.*proof `test\/shadow\*\.test\.js`/);
+  assert.match(text, /Phase 84 impostors and billboards.*proof `test\/billboard\*\.test\.js`/);
+  assert.match(text, /Phase 85 texture streaming and virtual tiles.*proof `test\/vtex\*\.test\.js`/);
+});
+
 test('the plan doc keeps its required sections', () => {
   const headings = plan().replace(/\r\n|\r/g, '\n').split('\n');
   for (const name of ['Non-goals', 'Data', 'Interfaces', 'Risks', 'Done', 'Verification', 'First slice']) {
