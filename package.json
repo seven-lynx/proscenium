@@ -34,7 +34,8 @@
     "./weather": "./src/weather/index.js",
     "./softparticles": "./src/softparticles/index.js",
     "./cookie": "./src/cookie/index.js",
-    "./fluid": "./src/fluid/index.js"
+    "./fluid": "./src/fluid/index.js",
+    "./lines": "./src/lines/index.js"
   },
   "scripts": {
     "test": "node --test",
