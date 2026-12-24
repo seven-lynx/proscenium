@@ -58,7 +58,8 @@
     "./tilt": "./src/tilt/index.js",
     "./fire": "./src/fire/index.js",
     "./jelly": "./src/jelly/index.js",
-    "./ferrofluid": "./src/ferrofluid/index.js"
+    "./ferrofluid": "./src/ferrofluid/index.js",
+    "./thermal": "./src/thermal/index.js"
   },
   "scripts": {
     "test": "node --test",
