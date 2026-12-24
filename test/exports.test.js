@@ -50,6 +50,7 @@ const MODULES = {
   './panorama': 'src/panorama/index.js',
   './type': 'src/type/index.js',
   './rope': 'src/rope/index.js',
+  './sort': 'src/sort/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -600,6 +601,24 @@ test('the rope subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.ROPE_GLSL, 'string');
   assert.equal(typeof namespace.ROPE_GLSL_SHA256, 'string');
+});
+
+test('the sort subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/sort');
+  const names = [
+    'resolveSortTier',
+    'sortSettings',
+    'packSortKey',
+    'radixSort',
+    'drawOrder',
+    'createSortRig',
+    'sortSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./sort`);
+  }
+  assert.equal(typeof namespace.SORT_GLSL, 'string');
+  assert.equal(typeof namespace.SORT_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
