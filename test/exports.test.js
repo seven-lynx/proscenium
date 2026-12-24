@@ -65,6 +65,7 @@ const MODULES = {
   './foam': 'src/foam/index.js',
   './gossamer': 'src/gossamer/index.js',
   './wood': 'src/wood/index.js',
+  './plasma': 'src/plasma/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -881,6 +882,24 @@ test('the wood subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.WOOD_GLSL, 'string');
   assert.equal(typeof namespace.WOOD_GLSL_SHA256, 'string');
+});
+
+test('the plasma subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/plasma');
+  const names = [
+    'resolvePlasmaTier',
+    'plasmaSettings',
+    'dischargeFilaments',
+    'globeTaps',
+    'plasmaRamp',
+    'createPlasmaRig',
+    'plasmaSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./plasma`);
+  }
+  assert.equal(typeof namespace.PLASMA_GLSL, 'string');
+  assert.equal(typeof namespace.PLASMA_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
