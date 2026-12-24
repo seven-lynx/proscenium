@@ -44,7 +44,8 @@
     "./resolution": "./src/resolution/index.js",
     "./video": "./src/video/index.js",
     "./gesture": "./src/gesture/index.js",
-    "./probe": "./src/probe/index.js"
+    "./probe": "./src/probe/index.js",
+    "./budget": "./src/budget/index.js"
   },
   "scripts": {
     "test": "node --test",

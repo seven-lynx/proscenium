@@ -101,6 +101,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | video | `./video` | <= 3 KB brotli |
 | gesture | `./gesture` | <= 3 KB brotli |
 | probe | `./probe` | <= 3 KB brotli |
+| budget | `./budget` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
