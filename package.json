@@ -52,7 +52,8 @@
     "./rope": "./src/rope/index.js",
     "./sort": "./src/sort/index.js",
     "./dataviz": "./src/dataviz/index.js",
-    "./kaleido": "./src/kaleido/index.js"
+    "./kaleido": "./src/kaleido/index.js",
+    "./metaballs": "./src/metaballs/index.js"
   },
   "scripts": {
     "test": "node --test",
