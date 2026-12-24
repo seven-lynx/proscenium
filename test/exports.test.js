@@ -46,6 +46,7 @@ const MODULES = {
   './gesture': 'src/gesture/index.js',
   './probe': 'src/probe/index.js',
   './budget': 'src/budget/index.js',
+  './reaction': 'src/reaction/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -529,6 +530,23 @@ test('the budget subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./budget`);
+  }
+});
+
+test('the reaction subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/reaction');
+  const names = [
+    'resolveReactionTier',
+    'reactionSettings',
+    'reactionGrid',
+    'seedReaction',
+    'stepReaction',
+    'patternMask',
+    'createReactionRig',
+    'reactionSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./reaction`);
   }
 });
 
