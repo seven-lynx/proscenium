@@ -15,6 +15,20 @@ test('the plan doc stays on one page', () => {
   assert.ok(lines <= 120, `docs/plan.md is ${lines} lines; the one-page target is at most 120`);
 });
 
+test('the plan doc lists the production toolkit phases 19-25 with delivery and proof', () => {
+  const text = plan();
+  for (let phase = 19; phase <= 25; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 19 asset pipeline upgrades.*proof `test\/assets\*\.test\.js`/);
+  assert.match(text, /Phase 20 audio and AV sync.*proof `test\/audio\*\.test\.js`/);
+  assert.match(text, /Phase 21 DOM-to-WebGL bridge.*proof `test\/bridge\*\.test\.js`/);
+  assert.match(text, /Phase 22 devtools and performance.*proof `test\/devtools\*\.test\.js`/);
+  assert.match(text, /Phase 23 lighting and reflections.*proof `test\/lighting\*\.test\.js`/);
+  assert.match(text, /Phase 24 in-world text.*proof `test\/text\*\.test\.js`/);
+  assert.match(text, /Phase 25 accessibility and posters.*proof `test\/a11y\*\.test\.js`/);
+});
+
 test('the plan doc keeps its required sections', () => {
   const headings = plan().replace(/\r\n|\r/g, '\n').split('\n');
   for (const name of ['Non-goals', 'Data', 'Interfaces', 'Risks', 'Done', 'Verification', 'First slice']) {
