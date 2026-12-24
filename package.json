@@ -17,7 +17,8 @@
     "./particles": "./src/particles/index.js",
     "./scenes": "./src/scenes/index.js",
     "./geometry": "./src/geometry/index.js",
-    "./recipes": "./src/recipes/index.js"
+    "./recipes": "./src/recipes/index.js",
+    "./shaders": "./src/shaders/index.js"
   },
   "scripts": {
     "test": "node --test",

@@ -18,6 +18,7 @@ const MODULES = {
   './scenes': 'src/scenes/index.js',
   './geometry': 'src/geometry/index.js',
   './recipes': 'src/recipes/index.js',
+  './shaders': 'src/shaders/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -103,6 +104,14 @@ test('the recipes subpath exports the documented helpers', async () => {
   const names = ['listRecipes', 'getRecipe', 'resolveRecipePose'];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./recipes`);
+  }
+});
+
+test('the shaders subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/shaders');
+  const names = ['listShaders', 'getShader', 'resolveShaderDefaults'];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./shaders`);
   }
 });
 
