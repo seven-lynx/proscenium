@@ -73,6 +73,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | particles | `./particles` | <= 5 KB brotli |
 | scenes | `./scenes` | <= 3 KB brotli |
 | geometry | `./geometry` | <= 3 KB brotli |
+| recipes | `./recipes` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18

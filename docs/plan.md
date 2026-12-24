@@ -100,20 +100,20 @@ Phases 11-18 and the opt-in module map are in [docs/full-toolkit-scope.md](full-
 - Phase 28 capability probes: extension matrix (float targets, anisotropic filtering, parallel compile, compressed formats) feeding tier resolution; proof `test/caps*.test.js`.
 - Phase 29 capture and posters: deterministic still poster and gesture-gated sequence capture; proof `test/capture*.test.js` plus verify-demo poster rows.
 - Phase 30 types and API reference: generated `.d.ts` declarations for every subpath, API reference and cookbook; proof `test/types*.test.js`.
+### Phases 31-35: production toolkit III (owner direction, 2026-12-23)
+- Phase 31 scene recipes and starters: opt-in `./recipes` catalog of proven scene descriptors with tier hints and reduced-motion poses, never a scene-graph wrapper; proof `test/recipes*.test.js` plus a showcase recipe row.
+- Phase 32 worker offload: opt-in `./workers` pool for decode and simulation with transfer lists and main-thread fallback; proof `test/workers*.test.js` plus a worker-fallback demo arm.
+- Phase 33 seamless view transitions: canvas snapshot to DOM route transition helper using the View Transitions API with a reduced-motion cut; proof `test/transitions*.test.js` plus showcase route rows.
+- Phase 34 visual regression: golden-frame capture, tolerance compare and deterministic diff reports wired into verify and measure; proof `test/golden*.test.js` plus golden rows.
+- Phase 35 publish and API stability: owner-reviewed API freeze, tarball install smoke, provenance and SBOM checks; proof `test/publish*.test.js`.
 ### Phase 1: lifecycle harness
-- Create the standalone repo with `package.json` (name `@seven-lynx/proscenium`, MIT, peer `three@0.188.0`, zero runtime dependencies), LICENSE, README boundary, and node test runner.
-- Implement `src/stage.js` (`mountStage`, tier resolution, pause, visibility, reduced-motion single frame, context-loss fallback, stats) and `src/tokens.js` (`readCssTokens`); tests in `test/stage.test.js` and `test/tokens.test.js`.
-- Vendor `ashima/webgl-noise` with its MIT header and pinned commit hash in `src/noise.js`; `test/vendor.test.js` guards both.
-- Add the art baseline under `docs/branding/` (README, mark.svg, mark-mono.svg, logo.svg, favicon.svg, icon-512.png, social-card.png): Designer concept and Calotype renders, then `node scripts\art-baseline-check.mjs --repo proscenium` passes once the repo is mapped.
+- Create the repo (`package.json`, LICENSE, README, tests), `src/stage.js`, `src/tokens.js` and vendored `src/noise.js` (`test/vendor.test.js`); add the `docs/branding/` art baseline and pass `node scripts\art-baseline-check.mjs --repo proscenium`.
 ### Phase 2: demo bench and verification
-- Implement the director/lerp and a procedural demo bench (`demo/bench.js`, `demo/bench-2d.js`) on the same DOM; esbuild build in `tools/build-demo.mjs`.
-- Write `tools/verify-demo.mjs --check` (bytes, reduced motion, pause, visibility, context loss) and `tools/measure-demo.mjs --check` (frame timings); README demo instructions.
+- Implement director/lerp, `demo/bench.js`, `demo/bench-2d.js`, esbuild `tools/build-demo.mjs`, `tools/verify-demo.mjs` (bytes, reduced motion, pause, visibility, context loss) and `tools/measure-demo.mjs` (frame timings); README demo instructions.
 
 ## Research update (2026-12-23)
-Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add these to the plan:
-- WebGL2 only; renderer ownership and dispose order (req-11, `lifecycle.test.js`); tiers are downgrade-only with hysteresis, read `MAX_TEXTURE_SIZE`/texture units and re-validate on `pageshow` (req-12, `tiers.test.js`); tests split: verify-demo headless is CI correctness, measure-demo is local GPU only.
-- v0.2 route handoff: one scene per mount, dispose-on-route, render-to-texture cross-fade hook; never an empty-body full-canvas page.
-- Asset choices: `RawShaderMaterial` default, exact peer `three@0.188.0`, no `three/addons/*` imports in `src/`, vendor test compares SHA-256, loaders stay app-side; lygia excluded for licence. README records the 118,050 B brotli floor and reduced-motion as the headline.
+Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add: WebGL2 only; renderer dispose order (req-11); downgrade-only tiers with hysteresis, `MAX_TEXTURE_SIZE` and `pageshow` (req-12); CI split (headless verify vs local GPU measure).
+Also: v0.2 route handoff with dispose-on-route and RT cross-fade, never an empty-body full-canvas page; `RawShaderMaterial` default, exact peer `three@0.188.0`, no `three/addons/*`, SHA-256 vendor test, app-side loaders, lygia excluded; README records the 118,050 B brotli floor and reduced-motion headline.
 
 ## Release note / version impact
 New MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer three only); no effect on any existing repo or the seven-lynx-dot-com shell.
