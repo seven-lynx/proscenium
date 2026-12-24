@@ -95,6 +95,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | lut | `./lut` | <= 3 KB brotli |
 | echo | `./echo` | <= 3 KB brotli |
 | clouds | `./clouds` | <= 3 KB brotli |
+| depth | `./depth` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18

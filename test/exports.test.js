@@ -39,6 +39,7 @@ const MODULES = {
   './lut': 'src/lut/index.js',
   './echo': 'src/echo/index.js',
   './clouds': 'src/clouds/index.js',
+  './depth': 'src/depth/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -413,6 +414,21 @@ test('the clouds subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./clouds`);
+  }
+});
+
+test('the depth subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/depth');
+  const names = [
+    'resolveDepthTier',
+    'depthSettings',
+    'depthDisplace',
+    'parallaxLayer',
+    'createDepthRig',
+    'depthSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./depth`);
   }
 });
 
