@@ -69,6 +69,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | materials | `./materials` | <= 3 KB brotli |
 | post | `./post` | <= 6 KB brotli |
 | timeline | `./timeline` | <= 3 KB brotli |
+| audio | `./audio` | <= 3 KB brotli |
 | input | `./input` | <= 3 KB brotli |
 | particles | `./particles` | <= 5 KB brotli |
 | scenes | `./scenes` | <= 3 KB brotli |

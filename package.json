@@ -13,6 +13,7 @@
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",
     "./timeline": "./src/timeline/index.js",
+    "./audio": "./src/audio/index.js",
     "./input": "./src/input/index.js",
     "./particles": "./src/particles/index.js",
     "./scenes": "./src/scenes/index.js",
