@@ -31,7 +31,8 @@
     "./ao": "./src/ao/index.js",
     "./outline": "./src/outline/index.js",
     "./toon": "./src/toon/index.js",
-    "./weather": "./src/weather/index.js"
+    "./weather": "./src/weather/index.js",
+    "./softparticles": "./src/softparticles/index.js"
   },
   "scripts": {
     "test": "node --test",

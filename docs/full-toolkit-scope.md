@@ -88,6 +88,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | outline | `./outline` | <= 3 KB brotli |
 | toon | `./toon` | <= 3 KB brotli |
 | weather | `./weather` | <= 3 KB brotli |
+| softparticles | `./softparticles` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
