@@ -17,6 +17,7 @@ import { mountStage } from '../src/stage.js';
 import { createEnvironment } from '../src/materials/index.js';
 import { createPost, passesFor } from '../src/post/index.js';
 import { createCrossFade } from '../src/scenes/crossfade.js';
+import { createAssetRegistry } from '../src/assets/index.js';
 import { createPointer } from '../src/input/index.js';
 import { bindHoverSelect, pick } from '../src/input/pick.js';
 import { createTimeline } from '../src/timeline/index.js';
@@ -36,10 +37,10 @@ const forcedTier = ['high', 'medium', 'low'].includes(search.get('tier')) ? sear
 const requestedCount = Number(search.get('count')) > 0 ? Math.floor(Number(search.get('count'))) : 4096;
 
 const routeFromLocation = () => {
-  const fromQuery = search.get('route');
-  if (fromQuery && ROUTES.includes(fromQuery)) return fromQuery;
   const hash = String(location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
-  return ROUTES.includes(hash) ? hash : 'hero';
+  if (ROUTES.includes(hash)) return hash;
+  const fromQuery = new URLSearchParams(location.search).get('route');
+  return fromQuery && ROUTES.includes(fromQuery) ? fromQuery : 'hero';
 };
 
 const state = {
@@ -72,6 +73,47 @@ let stageHandle = null;
 let ctx = null;
 let envRef = null;
 let envTexture = null;
+
+function appLoader(url, { signal } = {}) {
+  const gltfLoader = new GLTFLoader();
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener?.('abort', onAbort, { once: true });
+    gltfLoader.load(
+      url,
+      (gltf) => {
+        signal?.removeEventListener?.('abort', onAbort);
+        resolve(gltf);
+      },
+      undefined,
+      (error) => {
+        signal?.removeEventListener?.('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
+const registry = createAssetRegistry({ loader: appLoader, tier: forcedTier ?? 'high' });
+const assetEntry = {
+  variants: {
+    high: './assets/hero.gltf?tier=high',
+    medium: './assets/hero.gltf?tier=medium',
+    low: './assets/hero.gltf?tier=low',
+  },
+  parse(gltf) {
+    return {
+      gltf,
+      dispose() {
+        // The hero scene owns the loaded geometry and materials; the stage disposes both.
+      },
+    };
+  },
+};
 
 const currentRoute = () => (state.route === 'project' ? (project ?? (project = createProjectScene())) : hero);
 const routeScenes = () => ({ hero, project });
@@ -161,7 +203,9 @@ function syncRouteDom() {
   const label = doc.querySelector('[data-route-label]');
   if (label) label.textContent = state.route === 'hero' ? 'Hero' : 'Project';
   if (statusEl) {
-    statusEl.textContent = `Showcase / ${state.route} / ${state.effectiveTier} / ${state.passNames.length} passes`;
+    statusEl.textContent = state.effectiveTier === 'unavailable'
+      ? 'Showcase / WebGL2 unavailable'
+      : `Showcase / ${state.route} / ${state.effectiveTier} / ${state.passNames.length} passes`;
   }
 }
 
@@ -220,9 +264,9 @@ function applyRoute(id, { immediate = false } = {}) {
 }
 
 function showFallback() {
+  state.effectiveTier = 'unavailable';
   if (fallbackEl) fallbackEl.hidden = false;
   if (progressEl) progressEl.textContent = 'WebGL2 unavailable — DOM fallback shown';
-  if (statusEl) statusEl.textContent = 'Showcase / WebGL2 unavailable';
   for (const canvas of doc.querySelectorAll('[data-stage-root] canvas')) {
     canvas.parentNode?.removeChild?.(canvas);
   }
@@ -359,6 +403,7 @@ if (root) {
       return { scene: active.scene, camera: active.camera };
     },
     selectEvent: 'ns:select',
+    assets: registry,
     createRenderer: ({ canvas, gl }) => new WebGLRenderer({
       canvas,
       context: gl,
@@ -469,18 +514,41 @@ if (root) {
         },
       });
 
-      const loader = new GLTFLoader();
-      loader.load('./assets/hero.gltf', (gltf) => {
+      const assetTier = quality === 'static' ? 'low' : quality;
+      state.assetTier = assetTier;
+      registry.setTier(assetTier);
+      const noteProgress = (phase) => {
+        const progress = registry.progress();
+        const event = { phase, ...progress };
+        state.progressEvents.push(event);
+        if (progressEl) {
+          progressEl.setAttribute?.('data-assets-phase', phase);
+          progressEl.textContent = progress.failed > 0
+            ? `Hero assets unavailable (${progress.failed} failed) — DOM stays readable`
+            : `Hero assets ${progress.loaded} / ${progress.total} loaded (${phase})`;
+        }
+        return event;
+      };
+      noteProgress('start');
+      const loading = registry.loadAll({ hero: assetEntry });
+      noteProgress('loading');
+      loading.then((loaded) => {
         if (disposed) return;
-        const model = hero.setModel(gltf.scene);
-        model.scale?.setScalar?.(0.92);
-        model.position?.set?.(0, 0.02, 0);
-        state.heroLoaded = true;
+        const handle = loaded.hero;
+        if (handle?.gltf) {
+          const model = hero.setModel(handle.gltf.scene);
+          model.scale?.setScalar?.(0.92);
+          model.position?.set?.(0, 0.02, 0);
+          state.heroLoaded = true;
+        } else {
+          state.loadError = state.loadError ?? 'hero asset unavailable';
+        }
+        noteProgress('done');
         state.assetDone = true;
-        if (progressEl) progressEl.textContent = 'Hero assets 1 / 1 loaded';
-      }, undefined, (error) => {
+      }).catch((error) => {
         state.loadError = String(error?.message ?? error);
-        if (progressEl) progressEl.textContent = 'Hero assets unavailable — DOM stays readable';
+        noteProgress('failed');
+        state.assetDone = true;
       });
 
       const resize = () => {

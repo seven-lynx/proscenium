@@ -382,6 +382,7 @@ async function main() {
         };
       })();`,
     });
+    requests.length = 0;
 
     // Hero route: PBR hero loaded through the app-side GLTFLoader, environment helper called,
     // procedural backdrop present and the high-tier post chain through passesFor.
@@ -399,6 +400,45 @@ async function main() {
     assert.ok(heroState.drawCalls >= 1, 'hero draw calls');
     assertNoErrors('hero');
     results.push(`hero route PBR gltf loaded, environment helper called (applied ${heroState.envApplied}), backdrop shader, passes ${heroState.passNames.join(' -> ')}`);
+
+    // Loader progress: asset registry events, the progress DOM line and tier variant request.
+    const progressState = await showcase();
+    const events = progressState.progressEvents;
+    assert.ok(Array.isArray(events) && events.length >= 3, 'asset registry reports progress events');
+    assert.equal(events[0].loaded, 0, 'progress starts at 0 loaded');
+    assert.ok(events.some((event) => Number(event.pending) >= 1), 'progress reports the in-flight load');
+    const lastEvent = events[events.length - 1];
+    assert.equal(lastEvent.loaded, 1, 'progress ends loaded');
+    assert.equal(lastEvent.total, 1, 'progress total');
+    assert.equal(progressState.assetTier, 'high', 'forced high asset tier');
+    const progressLine = await evaluate('document.querySelector("[data-assets-progress]")?.textContent ?? ""', 'progress line');
+    assert.match(progressLine, /1\s*\/\s*1/, 'progress line shows loaded/total');
+    assert.ok(requests.some((url) => url.includes('/showcase/assets/hero.gltf') && url.includes('tier=high')), 'high tier asset variant requested');
+    const allowed = new Set([
+      `${base}/showcase/index.html`,
+      `${base}/showcase/dist/showcase.js`,
+    ]);
+    const unexpected = [...new Set(requests)].filter((url) => (
+      !allowed.has(url.split('?')[0]) && !/\/showcase\/assets\/hero\.gltf$/.test(url.split('?')[0])
+    ));
+    assert.deepEqual(unexpected, [], 'showcase request beyond page, bundle and committed hero asset');
+    results.push(`loader progress events ${events.map((event) => `${event.loaded}/${event.total}`).join(' -> ')}; line "${progressLine.trim()}"`);
+    results.push(`network ${[...new Set(requests)].length} local request(s): page, showcase bundle and committed hero.gltf`);
+
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.preloaded.project === true', 8000, 'upcoming route preload');
+    results.push('upcoming-route preload built the project route during idle');
+
+    // Both routes render, and the cross-fade returns to hero without console errors.
+    await evaluate('document.querySelector(\'[data-route="project"]\').click(); true', 'route project click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "project"', 4000, 'route project');
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 3', 15000, 'project route frames');
+    await sleep(700);
+    assertNoErrors('project route');
+    await evaluate('document.querySelector(\'[data-route="hero"]\').click(); true', 'route hero click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "hero"', 4000, 'route hero');
+    await sleep(250);
+    assertNoErrors('route return');
+    results.push('project route renders through the cross-fade and returns to hero with no console errors');
 
     // No console errors across a normal run (exceptions and console.error).
     results.push('console no uncaught exceptions or console errors on the hero route');
@@ -482,14 +522,20 @@ async function main() {
     assert.ok(particlesHigh.particlesCount > 0 && particlesHigh.particlesCount <= particlesHigh.particlesCap, 'high tier particle count within cap');
     results.push(`particles high tier count ${particlesHigh.particlesCount} <= cap ${particlesHigh.particlesCap} (${particlesHigh.particlesCpu ? 'CPU fallback' : 'GPU ping-pong'})`);
 
+    requests.length = 0;
     await load('?route=hero&tier=low&count=100000', false);
-    await waitFor('window.__PROSCENIUM_SHOWCASE__.particlesCap === 8192', 15000, 'low tier particles');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.particlesCap === 8192 && window.__PROSCENIUM_SHOWCASE__.assetDone === true', 15000, 'low tier particles');
     const particlesLow = await showcase();
     assert.equal(particlesLow.particlesCap, 8192, 'low tier particle cap');
     assert.equal(particlesLow.particlesCount, 8192, 'low tier particle count capped');
     assert.deepEqual(particlesLow.passNames, ['grain', 'grade'], 'low tier drops bloom');
+    assert.equal(particlesLow.assetTier, 'low', 'low tier asset variant selected');
+    assert.ok(requests.some((url) => url.includes('/showcase/assets/hero.gltf') && url.includes('tier=low')), 'low tier asset variant requested');
+    const lowLine = await evaluate('document.querySelector("[data-assets-progress]")?.textContent ?? ""', 'low progress line');
+    assert.match(lowLine, /1\s*\/\s*1/, 'low tier asset progress line');
     assertNoErrors('particles low');
     results.push(`particles low tier count ${particlesLow.particlesCount} capped at ${particlesLow.particlesCap} from 100000 requested`);
+    results.push(`asset tier variants: low requested hero.gltf?tier=low, progress line "${lowLine.trim()}"`);
 
     // Reduced motion: one poster frame at mount, no idle rAF.
     await load('?route=hero', true);
@@ -501,8 +547,41 @@ async function main() {
     assert.equal(idle.stats.framesRendered, 1, 'reduced motion idle frames');
     await sleep(350);
     assert.equal(await evaluate('window.__PROSCENIUM_STATS__.framesRendered', 'idle frames'), 1);
+    const idlePose = idle.pose;
     assertNoErrors('reduced-motion');
     results.push('reduced-motion 1 idle frame (static tier, no idle rAF)');
+
+    await evaluate('document.querySelector(\'[data-select]\').click(); true', 'select click');
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered === 2', 6000, 'reduced-motion select repaint');
+    await sleep(350);
+    assert.equal(await evaluate('window.__PROSCENIUM_STATS__.framesRendered', 'select frames'), 2, 'one frame per selection');
+    const selectedPose = (await showcase()).pose;
+    assert.ok(Math.abs(selectedPose.cameraZ - idlePose.cameraZ) > 0.01, 'static pose advances on selection');
+    assertNoErrors('reduced-motion select');
+    results.push(`reduced-motion 1 idle, 2 after one select (static pose cameraZ ${idlePose.cameraZ.toFixed(2)} -> ${selectedPose.cameraZ.toFixed(2)})`);
+
+    // No-WebGL2 fallback: force context creation failure, canvas absent, DOM line visible.
+    const fallbackScript = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          if (type === 'webgl2' || type === 'webgl') return null;
+          return original.call(this, type, ...args);
+        };
+      })();`,
+    });
+    await load('?route=hero', false);
+    await waitFor('(() => { const el = document.querySelector("[data-showcase-fallback]"); return !!(el && el.hidden === false); })()', 5000, 'DOM fallback visible');
+    const fallback = await showcase();
+    assert.ok(fallback.fallback && fallback.fallback.hidden === false, 'fallback line visible');
+    assert.match(fallback.fallback.text, /WebGL2|fallback/i, 'fallback text names WebGL2/fallback');
+    assert.equal(fallback.canvas, 0, 'no canvas when WebGL2 is absent');
+    assert.equal(fallback.stats.tier, 'unavailable', 'stats tier unavailable');
+    const fallbackHeading = await evaluate('document.querySelector("h1")?.textContent ?? ""', 'fallback heading');
+    assert.match(fallbackHeading, /One stage/, 'DOM stays readable');
+    assertNoErrors('fallback');
+    results.push('no-WebGL2 DOM fallback visible, canvas removed, stats tier unavailable, DOM readable');
+    await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: fallbackScript.identifier });
   } catch (error) {
     console.error(`debug exceptions: ${JSON.stringify(exceptions)}`);
     console.error(`debug consoleErrors: ${JSON.stringify(consoleErrors)}`);
