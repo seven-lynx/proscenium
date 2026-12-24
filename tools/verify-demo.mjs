@@ -246,7 +246,7 @@ async function launchBrowser() {
 }
 
 function checkBytes() {
-  const names = ['bench.js', 'bench-2d.js', 'proscenium.js', 'assets.js', 'post.js'];
+  const names = ['bench.js', 'bench-2d.js', 'proscenium.js', 'assets.js', 'post.js', 'particles.js'];
   const missing = names.filter((name) => !existsSync(path.join(ROOT, 'demo', 'dist', name)));
   if (missing.length > 0) {
     throw new Error(`missing demo/dist/${missing.join(', demo/dist/')}; run node tools/build-demo.mjs first`);
@@ -259,18 +259,22 @@ function checkBytes() {
   const control = size('bench-2d.js');
   const glue = size('proscenium.js');
   const post = size('post.js');
+  const particles = size('particles.js');
   const totalLimit = 150 * 1024;
   const glueLimit = 4.5 * 1024;
   const total = bench.brotli + control.brotli;
   assert.ok(total <= totalLimit, `total demo brotli ${total} > ${totalLimit}`);
   assert.ok(glue.brotli <= glueLimit, `glue brotli ${glue.brotli} > ${glueLimit}`);
   assert.ok(post.brotli <= totalLimit, `post arm brotli ${post.brotli} > ${totalLimit}`);
+  assert.ok(particles.brotli <= totalLimit, `particles arm brotli ${particles.brotli} > ${totalLimit}`);
   return {
     total: `bytes total ${total.toLocaleString('en-US')} B brotli <= ${totalLimit.toLocaleString('en-US')} (bench.js ${bench.brotli.toLocaleString('en-US')} + bench-2d.js ${control.brotli.toLocaleString('en-US')})`,
     glue: `bytes glue ${glue.brotli.toLocaleString('en-US')} B brotli <= ${glueLimit.toLocaleString('en-US')} (proscenium.js)`,
     post: `bytes post ${post.brotli.toLocaleString('en-US')} B brotli <= ${totalLimit.toLocaleString('en-US')} (post.js)`,
+    particles: `bytes particles ${particles.brotli.toLocaleString('en-US')} B brotli <= ${totalLimit.toLocaleString('en-US')} (particles.js)`,
     glueBytes: glue.brotli,
     postBytes: post.brotli,
+    particlesBytes: particles.brotli,
   };
 }
 
@@ -299,7 +303,10 @@ function checkShaderPath() {
   const postDemo = readFileSync(path.join(ROOT, 'demo', 'post.js'), 'utf8');
   assert.match(postDemo, /passesFor\(/, 'the post demo arm selects passes through passesFor(tier)');
   assert.ok(!/three\/addons/.test(postDemo), 'demo/post.js must not import three/addons');
-  return 'shader path RawShaderMaterial only (3 full-screen passes), src has no three/addons; demo assets GLTFLoader app-side; post demo uses passesFor';
+  const particlesDemo = readFileSync(path.join(ROOT, 'demo', 'particles.js'), 'utf8');
+  assert.match(particlesDemo, /createParticles\(/, 'the particles demo arm uses createParticles');
+  assert.ok(!/three\/addons/.test(particlesDemo), 'demo/particles.js must not import three/addons');
+  return 'shader path RawShaderMaterial only (3 full-screen passes), src has no three/addons; demo assets GLTFLoader app-side; post demo uses passesFor; particles demo uses createParticles';
 }
 
 async function main() {
@@ -308,6 +315,7 @@ async function main() {
   results.push(bytes.total);
   results.push(bytes.glue);
   results.push(bytes.post);
+  results.push(bytes.particles);
   results.push(checkShaderPath());
 
   const { server, port } = await startServer();
@@ -593,6 +601,56 @@ async function main() {
     assert.equal(await evaluate('window.__PROSCENIUM_POST__.postFrames', 'post static post frames'), 1);
     assertNoExceptions('post static');
     results.push(`post reduced-motion static 1 post frame, ${postStatic.passCount} passes (${postStatic.passes.join(' -> ')})`);
+
+    // Particles arm: high tier advects with curl noise (or the CPU fallback), low tier caps the
+    // requested count at 8192, and destroy disposes the system and removes the canvas.
+    requests.length = 0;
+    await load('particles', false);
+    await waitFor('(() => { const s = window.__PROSCENIUM_STATS__; const p = window.__PROSCENIUM_PARTICLES__; return !!(p && s && s.framesRendered >= 1); })()', 20000, 'particles high frame');
+    const particlesHigh = await evaluate(`(() => {
+      const p = window.__PROSCENIUM_PARTICLES__;
+      const s = window.__PROSCENIUM_STATS__;
+      return { tier: p.tier, cpu: p.cpu, count: p.count, cap: p.cap, frames: p.frames, mode: s.mode, statTier: s.tier, particlesCpu: s.particlesCpu };
+    })()`, 'particles high state');
+    assert.equal(particlesHigh.tier, 'high', 'particles arm high tier');
+    assert.equal(particlesHigh.mode, 'particles', 'particles arm stats mode');
+    assert.equal(particlesHigh.count, 4096, 'particles arm requested count');
+    assert.equal(particlesHigh.cap, 65536, 'particles arm high cap');
+    assert.equal(particlesHigh.cpu, particlesHigh.particlesCpu, 'particles stats mirror cpu fallback');
+    assert.ok(particlesHigh.frames >= 1, 'particles arm rendered a frame');
+    assertNoExceptions('particles high');
+    results.push(`particles high tier count ${particlesHigh.count} <= cap ${particlesHigh.cap} (${particlesHigh.cpu ? 'CPU fallback' : 'GPU ping-pong'})`);
+
+    const particleRequests = [...new Set(requests)];
+    const particleAllowed = new Set([
+      `${base}/demo/index.html`,
+      `${base}/demo/dist/particles.js`,
+    ]);
+    const unexpectedParticles = particleRequests.filter((url) => !particleAllowed.has(url.split('?')[0]));
+    assert.deepEqual(unexpectedParticles, [], 'particles arm network request beyond the page and its bundle');
+    results.push(`particles network ${particleRequests.length} request(s): page and bundled particles arm only`);
+
+    const particleDestroy = await evaluate(`(() => {
+      const p = window.__PROSCENIUM_PARTICLES__;
+      p.destroy();
+      return { disposed: p.disposed, canvas: document.querySelectorAll('[data-stage-root] canvas').length };
+    })()`, 'particles destroy');
+    assert.ok(particleDestroy.disposed >= 1, 'particles destroy calls handle.dispose');
+    assert.equal(particleDestroy.canvas, 0, 'particles destroy removes the canvas');
+    assertNoExceptions('particles destroy');
+    results.push(`particles destroy disposed ${particleDestroy.disposed} system(s), canvas removed`);
+
+    await load('particles', false, '&tier=low&count=100000');
+    await waitFor('(() => { const s = window.__PROSCENIUM_STATS__; const p = window.__PROSCENIUM_PARTICLES__; return !!(p && s && s.framesRendered >= 1); })()', 20000, 'particles low frame');
+    const particlesLow = await evaluate(`(() => {
+      const p = window.__PROSCENIUM_PARTICLES__;
+      return { tier: p.tier, count: p.count, cap: p.cap, cpu: p.cpu };
+    })()`, 'particles low state');
+    assert.equal(particlesLow.tier, 'low', 'particles arm low tier');
+    assert.equal(particlesLow.cap, 8192, 'particles arm low cap');
+    assert.equal(particlesLow.count, 8192, 'particles arm caps a large request at 8192');
+    assertNoExceptions('particles low');
+    results.push(`particles low tier count ${particlesLow.count} capped at ${particlesLow.cap} from 100000 requested`);
   } finally {
     await close();
     server.close();
