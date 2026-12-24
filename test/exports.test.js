@@ -52,6 +52,7 @@ const MODULES = {
   './rope': 'src/rope/index.js',
   './sort': 'src/sort/index.js',
   './dataviz': 'src/dataviz/index.js',
+  './kaleido': 'src/kaleido/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -638,6 +639,23 @@ test('the dataviz subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.DATAVIZ_GLSL, 'string');
   assert.equal(typeof namespace.DATAVIZ_GLSL_SHA256, 'string');
+});
+
+test('the kaleido subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/kaleido');
+  const names = [
+    'resolveKaleidoTier',
+    'kaleidoSettings',
+    'mirrorFold',
+    'foldPoints',
+    'createKaleidoRig',
+    'kaleidoSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./kaleido`);
+  }
+  assert.equal(typeof namespace.KALEIDO_GLSL, 'string');
+  assert.equal(typeof namespace.KALEIDO_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
