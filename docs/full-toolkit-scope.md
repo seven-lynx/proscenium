@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-205). Source audit: coordinator report
+the phase plan (phases 11-220). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -123,6 +123,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | lensing | `./lensing` | <= 3 KB brotli |
 | jelly | `./jelly` | <= 3 KB brotli |
 | prism | `./prism` | <= 3 KB brotli |
+| ferrofluid | `./ferrofluid` | <= 3 KB brotli |
+| lava | `./lava` | <= 3 KB brotli |
+| fireworks | `./fireworks` | <= 3 KB brotli |
+| physarum | `./physarum` | <= 3 KB brotli |
+| lasers | `./lasers` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -364,3 +369,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 213 moth swarm and lamp orbit: opt-in `./moth` seeded orbit and flutter descriptors, lamp attraction and wing-beat controls, tier moth budgets and reduced-motion static swarm; proof `test/moth*.test.js` plus demo rows.
 - Phase 214 wheat field wind waves: opt-in `./wheat` stalk bend and gust-wave descriptors, seeded field density and sway, tier stalk budgets and reduced-motion static field; proof `test/wheat*.test.js` plus terrain rows.
 - Phase 215 fireflies and night meadow: opt-in `./firefly` blink-phase and hover-drift descriptors, seeded meadow density, tier firefly budgets and reduced-motion static glow; proof `test/firefly*.test.js` plus demo rows.
+### Phases 216-220: production toolkit XXII (owner direction, 2026-12-24)
+- Phase 216 ferrofluid magnetic spikes and crown sheen: opt-in `./ferrofluid` radial spike field, taper falloff and sheen colour ramp descriptors, tier spike, ring and resolution budgets and reduced-motion static crown; proof `test/ferrofluid*.test.js` plus pass rows.
+- Phase 217 molten lava flow and cooling basalt crust: opt-in `./lava` molten cell advection and cooling-crust descriptors, seeded glow hotspots, tier cell, step and resolution budgets and reduced-motion static flow; proof `test/lava*.test.js` plus pass rows.
+- Phase 218 firework shell bursts and trails: opt-in `./fireworks` seeded shell launch, burst trail, gravity and drag descriptors, tier shell, spark and resolution budgets and reduced-motion static bloom; proof `test/fireworks*.test.js` plus demo rows.
+- Phase 219 slime-mold transport networks: opt-in `./physarum` seeded agent trails, deposit and diffusion descriptors, tier agent, grid and resolution budgets and reduced-motion static network; proof `test/physarum*.test.js` plus pass rows.
+- Phase 220 laser fan and galvanometer beams: opt-in `./lasers` beam fan and mirror-sweep descriptors, haze-scattering falloff, tier beam and tap budgets and reduced-motion static fan; proof `test/lasers*.test.js` plus pass rows.
