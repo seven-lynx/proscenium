@@ -43,9 +43,12 @@ test('ci workflow installs, tests, builds and verifies the demo headless', () =>
   assert.match(ci, /run: npm test/);
   assert.match(ci, /run: npm run build:demo/);
   assert.match(ci, /run: node tools\/verify-demo\.mjs --check --headless/);
+  assert.match(ci, /run: node tools\/build-showcase\.mjs --check/);
+  assert.match(ci, /run: node tools\/verify-showcase\.mjs --check --headless/);
   assert.match(ci, /run: node scripts\/badges\.mjs --check/);
 });
 
 test('ci workflow never runs the local-GPU perf measure', () => {
   assert.ok(!/measure-demo/.test(ci), 'measure-demo is local GPU only, never a CI gate');
+  assert.ok(!/measure-showcase/.test(ci), 'measure-showcase is local GPU only, never a CI gate');
 });
