@@ -9,8 +9,9 @@ const flat = changelog.replace(/\s+/g, ' ');
 const readme = read('README.md');
 
 test('CHANGELOG.md records the package version with a date', () => {
-  assert.equal(pkg.version, '0.1.0');
+  assert.equal(pkg.version, '0.2.0');
   assert.match(changelog, /^# Changelog$/m);
+  assert.match(changelog, /^## \[0\.2\.0\] - 2026-12-23$/m);
   assert.match(changelog, /^## \[0\.1\.0\] - 2026-12-23$/m);
 });
 
@@ -34,6 +35,6 @@ test('CHANGELOG.md records the measured numbers without overstating the GPU', ()
 test('README links the changelog and names the current version', () => {
   assert.match(readme, /^## Release and version$/m);
   assert.match(readme, /\[CHANGELOG\.md\]\(CHANGELOG\.md\)/);
-  assert.match(readme, /`0\.1\.0`/);
+  assert.match(readme, /`0\.2\.0`/);
   assert.match(readme, /not published to npm in this slice/i);
 });

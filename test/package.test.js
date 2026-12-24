@@ -7,7 +7,7 @@ const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf
 test('package.json is the standalone MIT package with an exact three peer', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.name, '@seven-lynx/proscenium');
-  assert.equal(pkg.version, '0.1.0');
+  assert.equal(pkg.version, '0.2.0');
   assert.equal(pkg.private, true);
   assert.equal(pkg.license, 'MIT');
   assert.equal(pkg.type, 'module');
