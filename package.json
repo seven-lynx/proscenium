@@ -46,7 +46,8 @@
     "./gesture": "./src/gesture/index.js",
     "./probe": "./src/probe/index.js",
     "./budget": "./src/budget/index.js",
-    "./reaction": "./src/reaction/index.js"
+    "./reaction": "./src/reaction/index.js",
+    "./panorama": "./src/panorama/index.js"
   },
   "scripts": {
     "test": "node --test",
