@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-235). Source audit: coordinator report
+the phase plan (phases 11-240). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -143,6 +143,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | ribbon | `./ribbon` | <= 3 KB brotli |
 | coral | `./coral` | <= 3 KB brotli |
 | eclipse | `./eclipse` | <= 3 KB brotli |
+| foam | `./foam` | <= 3 KB brotli |
+| gossamer | `./gossamer` | <= 3 KB brotli |
+| wood | `./wood` | <= 3 KB brotli |
+| plasma | `./plasma` | <= 3 KB brotli |
+| clockwork | `./clockwork` | <= 3 KB brotli |
 | moth | `./moth` | <= 3 KB brotli |
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
@@ -408,3 +413,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 233 silk ribbon dance and aerial trails: opt-in `./ribbon` seeded ribbon path waves, twist and aerial-gymnast descriptors, tier ribbon, sample and resolution budgets and reduced-motion static ribbon; proof `test/ribbon*.test.js` plus demo rows.
 - Phase 234 coral reef growth and polyp fields: opt-in `./coral` seeded polyp branching, current sway and pigment descriptors, tier polyp, branch and resolution budgets and reduced-motion static reef; proof `test/coral*.test.js` plus material rows.
 - Phase 235 eclipse corona and diamond-ring flare: opt-in `./eclipse` seeded corona streamers, diamond-ring flare and sky-dimming descriptors, tier ray, streamer and resolution budgets and reduced-motion static corona; proof `test/eclipse*.test.js` plus sky rows.
+### Phases 236-240: production toolkit XXVI (owner direction, 2026-12-24)
+- Phase 236 soap foam and bubble rafts: opt-in `./foam` seeded packed bubble cells, film-thickness iridescent rim and rupture descriptors, tier cell, rim and resolution budgets and reduced-motion static raft; proof `test/foam*.test.js` plus pass rows.
+- Phase 237 spider web strands and dew beads: opt-in `./gossamer` seeded radial and spiral web strands, sag and dew-bead descriptors, tier strand, bead and resolution budgets and reduced-motion static web; proof `test/gossamer*.test.js` plus demo rows.
+- Phase 238 wood grain growth rings and knots: opt-in `./wood` seeded growth-ring field, knot-warp and pore descriptors, tier ring, pore and resolution budgets and reduced-motion static grain; proof `test/wood*.test.js` plus material rows.
+- Phase 239 plasma globe filaments: opt-in `./plasma` seeded discharge filaments, wander and flicker descriptors, tier filament, tap and resolution budgets and reduced-motion static globe; proof `test/plasma*.test.js` plus pass rows.
+- Phase 240 clockwork escapement and gear train: opt-in `./clockwork` seeded gear-train ratios, tooth phase and escapement descriptors, tier tooth, gear and resolution budgets and reduced-motion static train; proof `test/clockwork*.test.js` plus demo rows.
