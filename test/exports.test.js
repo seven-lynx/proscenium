@@ -42,6 +42,7 @@ const MODULES = {
   './depth': 'src/depth/index.js',
   './vector': 'src/vector/index.js',
   './resolution': 'src/resolution/index.js',
+  './video': 'src/video/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -463,6 +464,21 @@ test('the resolution subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./resolution`);
+  }
+});
+
+test('the video subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/video');
+  const names = [
+    'resolveVideoTier',
+    'videoSettings',
+    'posterFrame',
+    'playbackState',
+    'createVideoRig',
+    'videoSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./video`);
   }
 });
 
