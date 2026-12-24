@@ -104,6 +104,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | budget | `./budget` | <= 3 KB brotli |
 | reaction | `./reaction` | <= 3 KB brotli |
 | panorama | `./panorama` | <= 3 KB brotli |
+| type | `./type` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
