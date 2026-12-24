@@ -53,7 +53,8 @@
     "./sort": "./src/sort/index.js",
     "./dataviz": "./src/dataviz/index.js",
     "./kaleido": "./src/kaleido/index.js",
-    "./metaballs": "./src/metaballs/index.js"
+    "./metaballs": "./src/metaballs/index.js",
+    "./cursor": "./src/cursor/index.js"
   },
   "scripts": {
     "test": "node --test",
