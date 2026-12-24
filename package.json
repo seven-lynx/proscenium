@@ -50,7 +50,8 @@
     "./panorama": "./src/panorama/index.js",
     "./type": "./src/type/index.js",
     "./rope": "./src/rope/index.js",
-    "./sort": "./src/sort/index.js"
+    "./sort": "./src/sort/index.js",
+    "./dataviz": "./src/dataviz/index.js"
   },
   "scripts": {
     "test": "node --test",
