@@ -3,6 +3,37 @@
 All notable changes to Proscenium are recorded here. This slice stays private (`private: true`)
 and is not published to npm.
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- The in-repo `showcase/` page: one stage and two routes (hero, project) with a PBR hero loaded
+  through an app-side `GLTFLoader` and the environment helper, a procedural `RawShaderMaterial`
+  backdrop, post through `passesFor(tier)` (bloom, grain/vignette and grade), a passive scroll
+  timeline through `createTimelineDriver`, hover/select picking with focusable DOM proxies
+  (`aria-pressed`, keyboard Enter/Space), a GPGPU particle field on the hero route, asset
+  registry progress and tier variants, upcoming-route preload, a reduced-motion static
+  variant and a no-WebGL2 DOM fallback.
+- `tools/build-showcase.mjs` (esbuild, prints the bytes table and fails over the 250 KB
+  brotli budget), `tools/verify-showcase.mjs --check --headless` (17 correctness checks) and
+  `tools/measure-showcase.mjs --check` (local GPU only, never a CI gate).
+- [docs/showcase.md](docs/showcase.md) with the measured byte and frame tables.
+
+### Measured
+
+- Showcase shipped bytes: 167,994 B brotli total <= 250 KB (`showcase/dist/showcase.js`
+  149,871 B, `showcase/index.html` 1,949 B, `showcase/assets/hero.gltf` 16,174 B).
+- Local GPU (RTX 3060 Ti, ANGLE D3D11): 1440x900 DPR 1.75 p50 0.200 ms / p95 0.400 ms, 6 draw
+  calls and 3 passes; 390x844 DPR 1.25 p50 0.200 ms / p95 0.500 ms, 5 draw calls and 2 passes.
+  Low-end or integrated GPU frame cost is unknown.
+- `node tools/verify-showcase.mjs --check --headless` passes 17 checks; `npm test` passes.
+
+### Boundaries
+
+- Same boundaries as 0.1.0: WebGL2 only with a readable DOM fallback, exact peer
+  `three@0.188.0`, zero runtime dependencies, MIT licence, private and never imported into the
+  seven-lynx-dot-com 25 KB shell.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

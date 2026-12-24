@@ -71,6 +71,27 @@ Vendored shader source is `src/noise.js`, ashima/webgl-noise at commit
 `bf18982b8edd25218b5096cba6f7838a0508416be51acd1fd88d0ba8acb5169e` guarded by
 `test/vendor.test.js`.
 
+## Showcase
+
+`showcase/index.html` is the in-repo showcase page (version 0.2.0): two routes (hero and
+project) on one stage, a PBR hero loaded through an app-side `GLTFLoader`, the environment
+helper, a procedural shader backdrop, `passesFor(tier)` post, a passive scroll timeline,
+hover/select picking with focusable DOM proxies, a GPGPU particle field, asset progress and
+tier variants, a reduced-motion static variant and a no-WebGL2 DOM fallback.
+
+```
+node tools/build-showcase.mjs --check
+node tools/verify-showcase.mjs --check --headless   # CI correctness; SwiftShader, not perf
+node tools/measure-showcase.mjs --check             # local GPU only; never a CI gate
+```
+
+Measured in this tree: the showcase ships 167,994 B brotli <= 250 KB (`showcase/dist/showcase.js`
+149,871 B, `showcase/index.html` 1,949 B, `showcase/assets/hero.gltf` 16,174 B). On the local
+GPU (RTX 3060 Ti, ANGLE D3D11): 1440x900 DPR 1.75 p50 0.200 ms / p95 0.400 ms with 6 draw
+calls and 3 passes; 390x844 DPR 1.25 p50 0.200 ms / p95 0.500 ms with 5 draw calls and 2
+passes. Low-end or integrated GPU cost is unknown. The full row table and verify rows live in
+[docs/showcase.md](docs/showcase.md).
+
 ## Release and version
 
 The current version is `0.1.0` (MIT, `private: true`; not published to npm in this slice).

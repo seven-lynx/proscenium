@@ -120,6 +120,42 @@ runs the 2D control arm. The local GPU reference (RTX 3060 Ti) was p50 0.200 ms 
 at 1440x900 DPR 1.75 and p50 0.200 ms / p95 0.300 ms at 390x844 DPR 1.25; low-end or
 integrated GPU cost is unknown.
 
+## Modules
+
+The default import stays the lifecycle harness, CSS tokens and director. The capability
+modules ship behind opt-in subpaths, and the showcase page brings them together:
+
+- `./assets` - `createAssetRegistry` with tier variants, progress, abort and disposal.
+- `./materials` - `shaderMaterial`, `createEnvironment`, `halfFloatTargets` and `bindUniforms`.
+- `./post` - `createPost`, `passesFor(tier)`, `bloomPass`, `grainVignettePass` and `gradePass`.
+- `./timeline` - `createTimeline`, the easings and `createTimelineDriver` (scroll mode uses a
+  passive listener and never hijacks scrolling).
+- `./input` - `createPointer`, `pick`, `createIdPicker`, `bindHoverSelect` and the orbit camera
+  controller; the DOM remains the accessible control surface.
+- `./particles` - `createParticles`, float-target helpers, the spring/verlet integrators and
+  `createInstanced`.
+- `./scenes` - `createRouter`, `createCrossFade` and `createRouteHistory` for route handoff and
+  bfcache re-validation.
+
+Each opt-in module has its own budget in `docs/full-toolkit-scope.md`; the default import
+never reaches them.
+
+## Showcase
+
+`showcase/index.html` is the in-repo page that exercises every module together (version
+0.2.0): two routes with a cross-fade, PBR hero with the environment helper, procedural shader
+backdrop, post through `passesFor`, scroll timeline, picking with DOM proxies, GPGPU particles,
+asset progress and tier variants, reduced-motion static frames and the no-WebGL2 DOM fallback.
+
+```
+node tools/build-showcase.mjs --check
+node tools/verify-showcase.mjs --check --headless
+node tools/measure-showcase.mjs --check
+```
+
+The showcase ships 167,994 B brotli <= 250 KB; the local GPU (RTX 3060 Ti) frame table and the
+17 verify rows live in [docs/showcase.md](showcase.md).
+
 ## Release and boundaries
 
 The package is `@seven-lynx/proscenium` version `0.1.0`, MIT, `private: true`, not published to
