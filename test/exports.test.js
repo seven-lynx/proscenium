@@ -29,6 +29,7 @@ const MODULES = {
   './sdf': 'src/sdf/index.js',
   './fur': 'src/fur/index.js',
   './ao': 'src/ao/index.js',
+  './outline': 'src/outline/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -258,6 +259,20 @@ test('the ao subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./ao`);
+  }
+});
+
+test('the outline subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/outline');
+  const names = [
+    'resolveOutlineTier',
+    'edgeStrength',
+    'invertedHullOffset',
+    'createOutlineRig',
+    'outlineSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./outline`);
   }
 });
 

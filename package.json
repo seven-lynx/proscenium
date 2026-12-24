@@ -28,7 +28,8 @@
     "./skeleton": "./src/skeleton/index.js",
     "./sdf": "./src/sdf/index.js",
     "./fur": "./src/fur/index.js",
-    "./ao": "./src/ao/index.js"
+    "./ao": "./src/ao/index.js",
+    "./outline": "./src/outline/index.js"
   },
   "scripts": {
     "test": "node --test",
