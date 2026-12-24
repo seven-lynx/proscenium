@@ -66,6 +66,22 @@ test('each opt-in subpath resolves to its own entry file', async () => {
   }
 });
 
+test('the particles subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/particles');
+  const names = [
+    'createParticles',
+    'curl',
+    'createPingPongTargets',
+    'detectFloatTargets',
+    'createSpring',
+    'createVerlet',
+    'createInstanced',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./particles`);
+  }
+});
+
 test('the default entry and src/stage.js import no opt-in module directory', () => {
   const files = importGraph(path.join(SRC, 'index.js'));
   assert.ok(files.length > 1, 'the graph reaches the stage modules');
