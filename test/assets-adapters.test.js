@@ -62,7 +62,7 @@ test('prepareKTX2Loader sets the transcoder path, renderer support and worker li
   });
   assert.equal(result, loader);
   assert.deepEqual(calls, [['path', '/basis/'], ['renderer', renderer], ['workers', 4]]);
-  assert.throws(() => prepareKTX2Loader(null), /KTX2Loader instance/);
+  assert.throws(() => prepareKTX2Loader(null), /KTX2 loader instance/);
 });
 
 test('prepareDracoLoader sets the decoder path and worker limit', () => {
@@ -74,7 +74,7 @@ test('prepareDracoLoader sets the decoder path and worker limit', () => {
   const result = prepareDracoLoader(loader, { decoderPath: '/draco/', workerLimit: 2 });
   assert.equal(result, loader);
   assert.deepEqual(calls, [['path', '/draco/'], ['workers', 2]]);
-  assert.throws(() => prepareDracoLoader(null), /DRACOLoader instance/);
+  assert.throws(() => prepareDracoLoader(null), /Draco loader instance/);
 });
 
 test('prepareGLTFLoader wires KTX2, Draco and meshopt decoders', () => {
@@ -90,7 +90,7 @@ test('prepareGLTFLoader wires KTX2, Draco and meshopt decoders', () => {
   const result = prepareGLTFLoader(loader, { ktx2, draco, meshopt });
   assert.equal(result, loader);
   assert.deepEqual(calls, [['ktx2', ktx2], ['draco', draco], ['meshopt', meshopt]]);
-  assert.throws(() => prepareGLTFLoader(null), /GLTFLoader instance/);
+  assert.throws(() => prepareGLTFLoader(null), /glTF loader instance/);
 });
 
 test('the registry loads through a caller-supplied three loader adapter', async () => {
