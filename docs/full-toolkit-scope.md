@@ -77,6 +77,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | recipes | `./recipes` | <= 3 KB brotli |
 | shaders | `./shaders` | <= 3 KB brotli |
 | testing | `./testing` | <= 3 KB brotli |
+| camera | `./camera` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18

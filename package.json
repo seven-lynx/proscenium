@@ -20,7 +20,8 @@
     "./geometry": "./src/geometry/index.js",
     "./recipes": "./src/recipes/index.js",
     "./shaders": "./src/shaders/index.js",
-    "./testing": "./src/testing/index.js"
+    "./testing": "./src/testing/index.js",
+    "./camera": "./src/camera/index.js"
   },
   "scripts": {
     "test": "node --test",
