@@ -132,6 +132,9 @@ modules ship behind opt-in subpaths, and the showcase page brings them together:
 - `./post` - `createPost`, `passesFor(tier)`, `bloomPass`, `grainVignettePass` and `gradePass`.
 - `./timeline` - `createTimeline`, the easings and `createTimelineDriver` (scroll mode uses a
   passive listener and never hijacks scrolling).
+- `./audio` - `createAudioClock`, `createGestureUnlock`, `tierAudioState`, `applyAudioTier`
+  and `createAudioDriver`: a Web Audio clock with wall-clock fallback, one-shot gesture
+  unlock, pause/mute on a stopped tier and audio-clock-driven timeline playback.
 - `./input` - `createPointer`, `pick`, `createIdPicker`, `bindHoverSelect` and the orbit camera
   controller; the DOM remains the accessible control surface.
 - `./particles` - `createParticles`, float-target helpers, the spring/verlet integrators and

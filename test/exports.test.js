@@ -13,6 +13,7 @@ const MODULES = {
   './materials': 'src/materials/index.js',
   './post': 'src/post/index.js',
   './timeline': 'src/timeline/index.js',
+  './audio': 'src/audio/index.js',
   './input': 'src/input/index.js',
   './particles': 'src/particles/index.js',
   './scenes': 'src/scenes/index.js',
@@ -96,6 +97,20 @@ test('the geometry subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./geometry`);
+  }
+});
+
+test('the audio subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/audio');
+  const names = [
+    'createAudioClock',
+    'createGestureUnlock',
+    'tierAudioState',
+    'applyAudioTier',
+    'createAudioDriver',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./audio`);
   }
 });
 
