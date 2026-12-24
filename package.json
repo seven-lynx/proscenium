@@ -48,7 +48,8 @@
     "./budget": "./src/budget/index.js",
     "./reaction": "./src/reaction/index.js",
     "./panorama": "./src/panorama/index.js",
-    "./type": "./src/type/index.js"
+    "./type": "./src/type/index.js",
+    "./rope": "./src/rope/index.js"
   },
   "scripts": {
     "test": "node --test",

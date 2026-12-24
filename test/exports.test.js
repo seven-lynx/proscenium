@@ -49,6 +49,7 @@ const MODULES = {
   './reaction': 'src/reaction/index.js',
   './panorama': 'src/panorama/index.js',
   './type': 'src/type/index.js',
+  './rope': 'src/rope/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -582,6 +583,23 @@ test('the type subpath exports the documented helpers', async () => {
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./type`);
   }
+});
+
+test('the rope subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/rope');
+  const names = [
+    'resolveRopeTier',
+    'ropeSettings',
+    'ropeRest',
+    'stepRope',
+    'createRopeRig',
+    'ropeSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./rope`);
+  }
+  assert.equal(typeof namespace.ROPE_GLSL, 'string');
+  assert.equal(typeof namespace.ROPE_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {
