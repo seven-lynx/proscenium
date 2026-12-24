@@ -56,7 +56,8 @@
     "./metaballs": "./src/metaballs/index.js",
     "./cursor": "./src/cursor/index.js",
     "./tilt": "./src/tilt/index.js",
-    "./fire": "./src/fire/index.js"
+    "./fire": "./src/fire/index.js",
+    "./jelly": "./src/jelly/index.js"
   },
   "scripts": {
     "test": "node --test",
