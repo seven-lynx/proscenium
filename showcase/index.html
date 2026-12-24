@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Proscenium showcase</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --stage-ink: #0B1020;
+      --stage-wall: #141B33;
+      --velvet-curtain: #B23A48;
+      --brass-arch: #E0B45C;
+      --spotlight-ivory: #FFF4D6;
+      --webgl-cyan: #4CC9F0;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--stage-ink); color: var(--spotlight-ivory); }
+    body {
+      font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      padding: 20px 24px 48px;
+    }
+    main { margin: 0 auto; max-width: 1316px; }
+    .showcase-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .eyebrow { margin: 0 0 4px; color: var(--webgl-cyan); font: 600 11px/1.3 "IBM Plex Mono", Consolas, monospace; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(22px, 3vw, 34px); font-weight: 600; letter-spacing: -0.02em; }
+    .lede { margin: 8px 0 0; max-width: 72ch; color: rgba(255, 244, 214, .72); font-size: 14px; line-height: 1.5; }
+    code { font-family: "IBM Plex Mono", Consolas, monospace; color: var(--webgl-cyan); }
+    .status { margin: 0; color: var(--brass-arch); font: 500 11px/1.4 "IBM Plex Mono", Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; }
+    .routes, .controls, .proxy-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 10px; }
+    .routes span, .controls span, .proxy-controls span { color: rgba(255, 244, 214, .55); font: 500 11px/1.4 "IBM Plex Mono", Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    button {
+      border: 1px solid rgba(224, 180, 92, .55);
+      border-radius: 3px;
+      background: var(--stage-wall);
+      color: var(--spotlight-ivory);
+      font: 500 12px/1.4 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--webgl-cyan); }
+    button:focus-visible { outline: 2px solid var(--webgl-cyan); outline-offset: 2px; }
+    button[aria-pressed="true"], button[aria-current="page"] { background: var(--velvet-curtain); border-color: var(--velvet-curtain); }
+    .stage-shell { position: sticky; top: 12px; z-index: 1; }
+    .stage {
+      width: 100%;
+      height: min(64vh, 620px);
+      overflow: hidden;
+      border: 1px solid rgba(76, 201, 240, .35);
+      background: #07090b;
+    }
+    .stage canvas { display: block; width: 100%; height: 100%; }
+    .fallback {
+      margin: 14px 0 0;
+      padding: 12px 14px;
+      border: 1px solid rgba(224, 180, 92, .45);
+      color: var(--spotlight-ivory);
+      background: var(--stage-wall);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .scroll-copy { margin-top: 28px; padding-top: 8px; min-height: 140vh; color: rgba(255, 244, 214, .7); font-size: 13px; line-height: 1.6; }
+    .scroll-copy h2 { margin: 0 0 8px; color: var(--spotlight-ivory); font-size: 16px; }
+    .showcase-foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; color: rgba(255, 244, 214, .6); font-size: 12px; }
+    .showcase-foot a { color: var(--webgl-cyan); }
+  </style>
+</head>
+<body>
+  <main class="showcase">
+    <header class="showcase-head">
+      <div>
+        <p class="eyebrow">Proscenium showcase</p>
+        <h1>One stage, two routes</h1>
+        <p class="lede">
+          A PBR hero object with environment lighting, a procedural shader backdrop, bloom,
+          grain and grade, a scroll timeline, picking with DOM proxies and a particle field.
+        </p>
+      </div>
+      <p class="status" data-showcase-status>Showcase / hero</p>
+    </header>
+
+    <nav class="routes" aria-label="Showcase routes">
+      <span>Route</span>
+      <button type="button" data-route="hero" aria-pressed="true">Hero</button>
+      <button type="button" data-route="project" aria-pressed="false">Project</button>
+      <span data-route-label>Hero</span>
+    </nav>
+
+    <div class="controls" role="group" aria-label="Showcase controls">
+      <button type="button" data-stage-pause aria-pressed="false">Freeze stage</button>
+      <span>Pose</span>
+      <button type="button" data-select="next">Next pose</button>
+    </div>
+
+    <p class="status" data-assets-progress aria-live="polite">Hero assets: loading</p>
+
+    <div class="stage-shell">
+      <div class="stage" data-stage-root aria-label="Proscenium showcase stage"></div>
+    </div>
+
+    <div class="proxy-controls" role="group" aria-label="Hero highlight proxies">
+      <span>Highlight</span>
+      <button type="button" data-pick-id="hero-body" aria-pressed="false">Hero body</button>
+      <button type="button" data-pick-id="hero-backdrop" aria-pressed="false">Backdrop</button>
+    </div>
+
+    <p class="fallback" data-showcase-fallback hidden>
+      WebGL2 is unavailable — the readable DOM fallback stays here, with the routes and
+      project notes below still available without a canvas.
+    </p>
+
+    <section class="scroll-copy" aria-label="Project notes">
+      <h2>Scroll timeline</h2>
+      <p>
+        Scrolling this page drives the camera and scene parameters through the timeline
+        driver. The stage stays pinned while the scroll progress moves from the hero pose
+        toward the project reveal.
+      </p>
+      <p>
+        The timeline seeks to the document scroll progress, samples camera and scene params,
+        and feeds them to the scene without hijacking the scroll.
+      </p>
+      <p>
+        The project route swaps the hero scene for the project form through the render-target
+        cross-fade. The DOM stays the source of truth for text, links and focus.
+      </p>
+      <p>
+        Reduced motion paints one static frame at mount and one per selection; without
+        WebGL2 the canvas is absent and this DOM remains readable.
+      </p>
+      <p>
+        The hero asset streams through an app-side GLTFLoader and the environment helper
+        builds the PMREM environment. The particle field caps its count per tier.
+      </p>
+    </section>
+
+    <footer class="showcase-foot">
+      <span>Showcase / v0.2.0</span>
+      <span><a href="../demo/index.html">Demo bench</a> / <a href="../docs/user-guide.md">User guide</a></span>
+    </footer>
+  </main>
+  <script type="module" src="./dist/showcase.js"></script>
+</body>
+</html>
