@@ -144,6 +144,7 @@ modules ship behind opt-in subpaths, and the showcase page brings them together:
 - `./geometry` - `createCurve`, `createTube`, `createRibbon`, `createDisplacedPlane` and `disposeGeometry` with tier detail caps.
 - `./recipes` - `listRecipes`, `getRecipe` and `resolveRecipePose`: frozen plain scene descriptors with tier hints and reduced-motion poses, never a scene-graph wrapper.
 - `./shaders` - `listShaders`, `getShader` and `resolveShaderDefaults`: frozen project-authored MIT GLSL granules (2D signed-distance shapes, caustics, grain, gradient) with MIT headers, pinned SHA-256 hashes and tier defaults.
+- `./testing` - `createSeededRandom`, `createFixedClock`, `createFakeCanvas`, `createFakeRenderer` and `checkStageStats`: deterministic PRNG and clock, lifecycle-recording fake canvas/renderer seams and pure structural stats rows for headless scene tests.
 
 Each opt-in module has its own budget in `docs/full-toolkit-scope.md`; the default import
 never reaches them.

@@ -65,6 +65,18 @@ test('the plan doc lists the next toolkit phases 36-40 with delivery and proof',
   assert.match(text, /Phase 40 custom element embed.*proof `test\/element\*\.test\.js`/);
 });
 
+test('the plan doc lists the next toolkit phases 41-45 with delivery and proof', () => {
+  const text = plan();
+  for (let phase = 41; phase <= 45; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 41 scene test kit.*proof `test\/testing\*\.test\.js`/);
+  assert.match(text, /Phase 42 camera rig and paths.*proof `test\/camera\*\.test\.js`/);
+  assert.match(text, /Phase 43 color and contrast.*proof `test\/color\*\.test\.js`/);
+  assert.match(text, /Phase 44 shader precompile.*proof `test\/precompile\*\.test\.js`/);
+  assert.match(text, /Phase 45 docs cookbook.*proof `test\/docs\*\.test\.js`/);
+});
+
 test('the plan doc keeps its required sections', () => {
   const headings = plan().replace(/\r\n|\r/g, '\n').split('\n');
   for (const name of ['Non-goals', 'Data', 'Interfaces', 'Risks', 'Done', 'Verification', 'First slice']) {
