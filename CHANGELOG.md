@@ -18,8 +18,16 @@ and is not published to npm.
   brotli budget), `tools/verify-showcase.mjs --check --headless` (17 correctness checks) and
   `tools/measure-showcase.mjs --check` (local GPU only, never a CI gate).
 - [docs/showcase.md](docs/showcase.md) with the measured byte and frame tables.
+- The opt-in capability modules (`./assets`, `./materials`, `./post`, `./timeline`, `./input`,
+  `./particles`, `./scenes`) and their demo bench arms: `?arm=assets` with an app-side
+  `GLTFLoader` and the asset registry, `?arm=post` through `passesFor(tier)`, and
+  `?arm=particles` through `createParticles`.
 
 ### Measured
+
+- Demo bench built bytes: WebGL 120,416 B, 2D 2,679 B (total 123,095 B brotli <= 150 KB), glue
+  3,530 B brotli <= 4.5 KB, assets 135,289 B, post 123,099 B, particles 119,766 B.
+  `node tools/verify-demo.mjs --check --headless` passes 24 checks.
 
 - Showcase shipped bytes: 167,994 B brotli total <= 250 KB (`showcase/dist/showcase.js`
   149,871 B, `showcase/index.html` 1,949 B, `showcase/assets/hero.gltf` 16,174 B).
