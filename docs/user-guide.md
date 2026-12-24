@@ -137,6 +137,7 @@ modules ship behind opt-in subpaths, and the showcase page brings them together:
 - `./particles` - `createParticles`, float-target helpers, the spring/verlet integrators and
   `createInstanced`.
 - `./scenes` - `createRouter`, `createCrossFade` and `createRouteHistory` for route handoff and
+- `./geometry` - `createCurve`, `createTube`, `createRibbon`, `createDisplacedPlane` and `disposeGeometry` with tier detail caps.
   bfcache re-validation.
 
 Each opt-in module has its own budget in `docs/full-toolkit-scope.md`; the default import

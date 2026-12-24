@@ -16,6 +16,7 @@ const MODULES = {
   './input': 'src/input/index.js',
   './particles': 'src/particles/index.js',
   './scenes': 'src/scenes/index.js',
+  './geometry': 'src/geometry/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -79,6 +80,20 @@ test('the particles subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./particles`);
+  }
+});
+
+test('the geometry subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/geometry');
+  const names = [
+    'createCurve',
+    'createTube',
+    'createRibbon',
+    'createDisplacedPlane',
+    'disposeGeometry',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./geometry`);
   }
 });
 
