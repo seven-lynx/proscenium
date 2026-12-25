@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-262). Source audit: coordinator report
+the phase plan (phases 11-267). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -485,3 +485,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 ### Phases 261-262: production toolkit XXXII (owner delegated ruling, 2026-12-24)
 - Phase 261 celtic knotwork and interlace braids: opt-in `./knot` seeded over-under strand crossings, braid twist and ribbon shading descriptors, tier strand, crossing and resolution budgets and reduced-motion static knot; proof `test/knot*.test.js` plus demo rows.
 - Phase 262 shibori tie-dye and bound-resist folds: opt-in `./shibori` seeded fold-binding placements, dye diffusion and resist-ring descriptors, tier band, ring and resolution budgets and reduced-motion static resist; proof `test/shibori*.test.js` plus material rows.
+
+### Phases 263-267: production toolkit XXXIII (research briefs, 2026-12-25)
+- Phase 263 viewport-aware DOM sync: opt-in `./bridge` size-gated rect reads, visualViewport-aware resize and sticky/fixed anchor tracking descriptors, tier sync and resolution budgets and reduced-motion static sync; proof `test/viewport*.test.js` plus bridge rows.
+- Phase 264 decorative text mirror handoff: opt-in `./text` missing-glyph skip diagnostics, shared-clock DOM and mirror crossfade and reduced-motion and low-tier fallback ladder descriptors, tier glyph budgets and reduced-motion static mirror; proof `test/mirror*.test.js` plus text rows.
+- Phase 265 transition overlay and focus handoff: opt-in `./transitions` render-to-texture last-frame overlay canvas, shared eased clock, destination focus and aria-live handoff descriptors, tier layer budgets and reduced-motion instant cut; proof `test/overlay*.test.js` plus transitions rows.
+- Phase 266 input capture and deterministic replay: opt-in `./testing` timestamped pointer, wheel and key event log, seeded replay through input and director and tier sample budgets with reduced-motion static state; proof `test/record*.test.js` plus input rows.
+- Phase 267 live motion and memory governor: opt-in `./budget` and `./resolution` texture memory ledger, reduced-motion media-query change hook, hysteresis and thermal guard descriptors, tier memory budgets and reduced-motion locked scale; proof `test/governor*.test.js` plus budget rows.

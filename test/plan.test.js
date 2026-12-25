@@ -691,3 +691,15 @@ test('the roadmap doc lists the next toolkit phases 261-262 with delivery and pr
   assert.match(text, /Phase 261 celtic knotwork and interlace braids.*proof `test\/knot\*\.test\.js`/);
   assert.match(text, /Phase 262 shibori tie-dye and bound-resist folds.*proof `test\/shibori\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 263-267 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 263; phase <= 267; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 263 viewport-aware DOM sync.*proof `test\/viewport\*\.test\.js`/);
+  assert.match(text, /Phase 264 decorative text mirror handoff.*proof `test\/mirror\*\.test\.js`/);
+  assert.match(text, /Phase 265 transition overlay and focus handoff.*proof `test\/overlay\*\.test\.js`/);
+  assert.match(text, /Phase 266 input capture and deterministic replay.*proof `test\/record\*\.test\.js`/);
+  assert.match(text, /Phase 267 live motion and memory governor.*proof `test\/governor\*\.test\.js`/);
+});

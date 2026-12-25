@@ -81,7 +81,7 @@ Paused state per scene is kept in `sessionStorage` only (tab lifetime). Consumer
 ## First slice
 One standalone repository (`seven-lynx/proscenium`, package `@seven-lynx/proscenium`, MIT) with the lifecycle harness and the smallest demo: `mountStage` + `readCssTokens`, one procedural point-field scene and a 2D canvas control arm on the same DOM, an esbuild build, and one verification script that proves the budgets and accessibility rows. Walking skeleton, not the finished library.
 ## Roadmap
-Phases 11-262 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md). Phases 1-2 (first slice): lifecycle harness (`src/stage.js`, `src/tokens.js`, vendored `src/noise.js`, `docs/branding/` art baseline) and demo bench (`demo/bench.js`, `demo/bench-2d.js`, `tools/build-demo.mjs`, `tools/verify-demo.mjs`, `tools/measure-demo.mjs`).
+Phases 11-267 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md). Phases 1-2 (first slice): lifecycle harness (`src/stage.js`, `src/tokens.js`, vendored `src/noise.js`, `docs/branding/` art baseline) and demo bench (`demo/bench.js`, `demo/bench-2d.js`, `tools/build-demo.mjs`, `tools/verify-demo.mjs`, `tools/measure-demo.mjs`).
 Roadmap cap (owner delegated 2026-12-24): the plan runs at most 20 phases ahead of the built modules.
 Ahead is counted as the highest phase number named in [docs/full-toolkit-scope.md](full-toolkit-scope.md) minus the highest phase number whose opt-in subpath exports a built module in `package.json`; an extend-plan step stops when the plan is 20 phases ahead.
 Research update and release note (2026-12-23): Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add: WebGL2 only; renderer dispose order (req-11); downgrade-only tiers with hysteresis, `MAX_TEXTURE_SIZE` and `pageshow` (req-12); headless CI verify vs local GPU measure;
@@ -89,6 +89,7 @@ v0.2 route handoff with dispose-on-route and RT cross-fade, never an empty-body 
 Release note: new MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer three only); no effect on any existing repo or the seven-lynx-dot-com shell.
 Phase 260 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) adds dust motes and sunbeam drift to the toolkit.
 Phases 261-262 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add celtic knotwork and interlace braids, and shibori tie-dye and bound-resist folds to the toolkit.
+Phases 263-267 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add viewport-aware DOM sync, decorative text mirror handoff, transition overlay and focus handoff, input capture and deterministic replay, and a live motion and memory governor to the toolkit.
 
 ## Site-grade build order
 Decided by the owner 2026-12-24: extend-plan steps and new effect phases are paused until every listed phase is built.
