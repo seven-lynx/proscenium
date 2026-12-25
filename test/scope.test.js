@@ -83,6 +83,27 @@ test('the module map holds every module budget target', () => {
   }
 });
 
+function boundaries(text) {
+  const start = text.indexOf('## Boundaries that stay');
+  assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
+  const rest = text.slice(start);
+  const next = rest.indexOf('\n## ', 1);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+test('the boundaries allow a decorative GL mirror of DOM content', () => {
+  const section = boundaries(doc()).replace(/\s+/g, ' ');
+  assert.match(section, /DOM stays the source of truth for text, UI, focus and links/, 'the DOM stays the source of truth');
+  assert.match(section, /owner 2026-12-24/, 'the boundary records the owner ruling date');
+  assert.match(section, /no focus or link hijacking/, 'the boundary still names no focus or link hijacking');
+  assert.doesNotMatch(section, /no WebGL text, UI or focus hijacking/, 'the blanket WebGL text ban is replaced');
+  assert.match(section, /decorative mirror of DOM content \(image planes, MSDF text replicas\)/, 'the GL layer may draw a decorative mirror of DOM content');
+  assert.match(section, /aria-hidden/, 'the mirror is aria-hidden');
+  assert.match(section, /never takes focus or pointer events from the DOM element/, 'the mirror never takes focus or pointer events');
+  assert.match(section, /leaves the DOM text real and selectable/, 'the DOM text stays real and selectable');
+  assert.match(section, /falls back to the plain DOM on low tiers and under reduced motion/, 'the mirror falls back on low tiers and under reduced motion');
+});
+
 test('the scope doc lists phases 11-18', () => {
   const text = doc();
   for (const phase of PHASES) {

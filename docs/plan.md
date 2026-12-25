@@ -89,3 +89,19 @@ v0.2 route handoff with dispose-on-route and RT cross-fade, never an empty-body 
 Release note: new MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer three only); no effect on any existing repo or the seven-lynx-dot-com shell.
 Phase 260 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) adds dust motes and sunbeam drift to the toolkit.
 Phases 261-262 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add celtic knotwork and interlace braids, and shibori tie-dye and bound-resist folds to the toolkit.
+
+## Site-grade build order
+Decided by the owner 2026-12-24: extend-plan steps and new effect phases are paused until every listed phase is built.
+A lane builds the lowest-numbered unbuilt phase on the list before any phase not on it:
+- Phase 21 bridge: proof `test/bridge*.test.js`.
+- Phase 24 text: proof `test/text*.test.js`.
+- Phase 33 transitions: proof `test/transitions*.test.js`.
+- Phase 197 intro: proof `test/intro*.test.js`.
+- Phase 44 precompile: proof `test/precompile*.test.js`.
+- Phase 28 caps: proof `test/caps*.test.js`.
+- Phase 43 color: proof `test/color*.test.js`.
+- Phase 25 a11y: proof `test/a11y*.test.js`.
+- Phase 22 devtools: proof `test/devtools*.test.js`.
+- Phase 34 golden: proof `test/golden*.test.js`.
+- Phase 178 framing: proof `test/framing*.test.js`.
+- Phase 32 workers: proof `test/workers*.test.js`.

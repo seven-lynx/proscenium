@@ -37,7 +37,11 @@ the phase plan (phases 11-262). Source audit: coordinator report
 
 ## Boundaries that stay
 
-- DOM owns text, UI and focus; no WebGL text, UI or focus hijacking.
+- DOM stays the source of truth for text, UI, focus and links; no focus or link hijacking. Ruled by
+  the owner 2026-12-24: the GL layer may draw a decorative mirror of DOM content (image planes,
+  MSDF text replicas) that is aria-hidden, never takes focus or pointer events from the DOM
+  element, leaves the DOM text real and selectable, and falls back to the plain DOM on low tiers
+  and under reduced motion.
 - WebGL2 only; without WebGL2 there is no canvas and the DOM stays readable.
 - Exact peer `three@0.188.0`, zero runtime dependencies, and no `three/addons/*` imports in
   `src/`.
