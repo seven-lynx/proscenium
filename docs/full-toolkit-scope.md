@@ -162,6 +162,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | caps | `./caps` | <= 3 KB brotli |
 | devtools | `./devtools` | <= 3 KB brotli |
 | a11y | `./a11y` | <= 3 KB brotli |
+| workers | `./workers` | <= 3 KB brotli |
 | crackle | `./crackle` | <= 3 KB brotli |
 | plumage | `./plumage` | <= 3 KB brotli |
 | leadlight | `./leadlight` | <= 3 KB brotli |
