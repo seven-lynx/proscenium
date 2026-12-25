@@ -78,6 +78,7 @@ const MODULES = {
   './a11y': 'src/a11y/index.js',
   './workers': 'src/workers/index.js',
   './golden': 'src/golden/index.js',
+  './color': 'src/color/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1143,5 +1144,34 @@ test('the golden subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.GOLDEN_CHANNELS));
   assert.ok(Object.isFrozen(namespace.GOLDEN_CHANNELS));
+});
+
+test('the color subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/color');
+  const names = [
+    'resolveColorTier',
+    'colorSettings',
+    'srgbToLinear',
+    'linearToSrgb',
+    'srgbColorToLinear',
+    'linearColorToSrgb',
+    'parseCssColor',
+    'colorOf',
+    'colorToHex',
+    'mergePalette',
+    'exposureDescriptor',
+    'toneMap',
+    'relativeLuminance',
+    'contrastRatio',
+    'contrastRow',
+    'contrastRows',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./color`);
+  }
+  assert.ok(Array.isArray(namespace.COLOR_SPACES));
+  assert.ok(Object.isFrozen(namespace.COLOR_SPACES));
+  assert.ok(Array.isArray(namespace.TONE_MAPPINGS));
+  assert.ok(Object.isFrozen(namespace.TONE_MAPPINGS));
 });
 
