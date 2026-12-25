@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-267). Source audit: coordinator report
+the phase plan (phases 11-272). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -188,6 +188,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | motes | `./motes` | <= 3 KB brotli |
 | knot | `./knot` | <= 3 KB brotli |
 | shibori | `./shibori` | <= 3 KB brotli |
+| spring | `./spring` | <= 3 KB brotli |
+| scrollpath | `./scrollpath` | <= 3 KB brotli |
+| authoring | `./authoring` | <= 3 KB brotli |
+| degrade | `./degrade` | <= 3 KB brotli |
+| streak | `./streak` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -497,3 +502,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 265 transition overlay and focus handoff: opt-in `./transitions` render-to-texture last-frame overlay canvas, shared eased clock, destination focus and aria-live handoff descriptors, tier layer budgets and reduced-motion instant cut; proof `test/overlay*.test.js` plus transitions rows.
 - Phase 266 input capture and deterministic replay: opt-in `./testing` timestamped pointer, wheel and key event log, seeded replay through input and director and tier sample budgets with reduced-motion static state; proof `test/record*.test.js` plus input rows.
 - Phase 267 live motion and memory governor: opt-in `./budget` and `./resolution` texture memory ledger, reduced-motion media-query change hook, hysteresis and thermal guard descriptors, tier memory budgets and reduced-motion locked scale; proof `test/governor*.test.js` plus budget rows.
+
+### Phases 268-272: production toolkit XXXIV (research briefs, 2026-12-25)
+- Phase 268 critically damped interaction springs: opt-in `./spring` framerate-independent critically damped spring integrator, settle-time stiffness and damping knobs, cursor and scroll follow descriptors, tier step budgets and reduced-motion snap; proof `test/spring*.test.js` plus input rows.
+- Phase 269 scroll-to-camera path and wheel inertia: opt-in `./scrollpath` ordered camera target segments, normalized progress smoothstep edge easing, per-section lerp speed, wheel normalization multipliers and inertia decay descriptors, tier segment budgets and reduced-motion static framing; proof `test/scrollpath*.test.js` plus camera rows.
+- Phase 270 authoring overlay and shader hot-reload: opt-in `./authoring` dev-only tweak-panel descriptors, shader source hot-swap and timeline scrub over seek with zero production bytes, tier dev budgets and reduced-motion paused scrub; proof `test/authoring*.test.js` plus docs rows.
+- Phase 271 software-GL downgrade and canvas reserve: opt-in `./degrade` failIfMajorPerformanceCaveat probe, DPR cap ladder, CSS canvas-box reserve descriptors and readable DOM fallback without eject, tier caps and reduced-motion static reserve; proof `test/degrade*.test.js` plus verify rows.
+- Phase 272 multi-mip bloom and anamorphic streak: opt-in `./streak` threshold/downsample/upsample bloom chain and anamorphic lens streak post at reduced scale, tier tap budgets and reduced-motion static glow; proof `test/streak*.test.js` plus post rows.
