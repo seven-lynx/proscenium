@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-287). Source audit: coordinator report
+the phase plan (phases 11-292). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -208,6 +208,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | recorder | `./recorder` | <= 3 KB brotli |
 | consent | `./consent` | <= 3 KB brotli |
 | sharecard | `./sharecard` | <= 3 KB brotli |
+| seek | `./seek` | <= 3 KB brotli |
+| magnetic | `./magnetic` | <= 3 KB brotli |
+| warmup | `./warmup` | <= 3 KB brotli |
+| vitals | `./vitals` | <= 3 KB brotli |
+| panes | `./panes` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -545,3 +550,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 285 gesture-gated canvas clip recording: opt-in `./recorder` MediaRecorder codec negotiation, chunk and duration caps, gesture unlock, visibility pause and reduced-motion poster fallback descriptors, tier clip and byte budgets and reduced-motion static poster; proof `test/recorder*.test.js` plus capture rows.
 - Phase 286 media and sensor consent gate: opt-in `./consent` per-capability permission state, gesture-gated ask and remember, denied and unavailable fallback descriptors, no auto-ask before interaction, tier request and storage budgets and reduced-motion static gate; proof `test/consent*.test.js` plus audio/caps rows.
 - Phase 287 deterministic share-card composition: opt-in `./sharecard` aspect presets, safe margins, title and logo slot validation and deterministic poster render descriptors, tier fill and resolution budgets and reduced-motion static card; proof `test/sharecard*.test.js` plus golden/capture rows.
+### Phases 288-292: production toolkit XXXVIII (art direction gap 4 and research briefs, 2026-12-25)
+- Phase 288 continuous seek contract: opt-in `./seek` native scroll sampling, chapter range mapping, anchor seeking, critically damped spring progress, interruption and idle cancellation descriptors, tier sample, chapter and anchor budgets and reduced-motion static seek; proof `test/seek*.test.js` plus timeline/camera rows.
+- Phase 289 cursor magnetic pull and spring follow: opt-in `./magnetic` DOM target hover and focus reading, 18 px magnet pull inside a 64 px radius, critically damped follow state, coarse-pointer drop and focus return descriptors, tier target and step budgets and reduced-motion static pose; proof `test/magnetic*.test.js` plus cursor/input rows.
+- Phase 290 hero shader warm-up and time-to-first-frame: opt-in `./warmup` hero program list compile, parallel shader compile poll with timeout, synchronous fallback and timeToFirstFrame sampling descriptors, tier program and step budgets and reduced-motion one static frame; proof `test/warmup*.test.js` plus precompile/stage rows.
+- Phase 291 canvas box reserve and Core Web Vitals: opt-in `./vitals` pre-paint canvas box reserve, hero-text LCP, layout-shift and long-task descriptors, tier element and sample budgets and reduced-motion static reserve; proof `test/vitals*.test.js` plus measure/a11y rows.
+- Phase 292 link pane spiral orbit: opt-in `./panes` spiral pane placement around the core, DOM link authority, aria-hidden, pointer-events none and 44 px target descriptors, tier pane and step budgets and reduced-motion static pane; proof `test/panes*.test.js` plus bridge/text rows.
