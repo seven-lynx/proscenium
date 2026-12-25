@@ -71,6 +71,7 @@ const MODULES = {
   './bridge': 'src/bridge/index.js',
   './text': 'src/text/index.js',
   './transitions': 'src/transitions/index.js',
+  './intro': 'src/intro/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1022,5 +1023,18 @@ test('the transitions subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./transitions`);
+  }
+});
+
+test('the intro subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/intro');
+  const names = [
+    'createIntro',
+    'arcDescriptor',
+    'curtainDescriptor',
+    'domHandoff',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./intro`);
   }
 });
