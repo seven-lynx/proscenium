@@ -727,3 +727,15 @@ test('the roadmap doc lists the next toolkit phases 273-277 with delivery and pr
   assert.match(text, /Phase 276 transient render-target pool and mip chain budget.*proof `test\/targets\*\.test\.js`/);
   assert.match(text, /Phase 277 per-route performance probe and budget gate.*proof `test\/perf\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 278-282 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 278; phase <= 282; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 278 hero-first staged loading and idle stream.*proof `test\/staged\*\.test\.js`/);
+  assert.match(text, /Phase 279 camera-journey scene data contract.*proof `test\/journey\*\.test\.js`/);
+  assert.match(text, /Phase 280 always-on ambient life.*proof `test\/ambient\*\.test\.js`/);
+  assert.match(text, /Phase 281 texture-held particle state.*proof `test\/gpustate\*\.test\.js`/);
+  assert.match(text, /Phase 282 refresh-rate normalized pacing.*proof `test\/pacing\*\.test\.js`/);
+});
