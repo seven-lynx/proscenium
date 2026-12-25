@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Proscenium showcase</title>
+  <title>Proscenium mini-site showcase</title>
   <style>
     :root {
       color-scheme: dark;
@@ -16,6 +16,7 @@
       --webgl-cyan: #4CC9F0;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body { margin: 0; min-height: 100%; background: var(--stage-ink); color: var(--spotlight-ivory); }
     body {
       font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
@@ -52,6 +53,91 @@
       background: #07090b;
     }
     .stage canvas { display: block; width: 100%; height: 100%; }
+    .route-overlay {
+      position: absolute;
+      inset: 12px 12px auto 12px;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .route-panel {
+      pointer-events: auto;
+      max-width: min(46%, 420px);
+      padding: 10px 12px;
+      border: 1px solid rgba(76, 201, 240, .32);
+      border-radius: 4px;
+      background: rgba(11, 16, 32, .78);
+      color: var(--spotlight-ivory);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .route-panel h2 { margin: 0 0 4px; font-size: 16px; }
+    .route-panel p { margin: 0 0 6px; color: rgba(255, 244, 214, .75); }
+    .gl-cards, .work-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .gl-card, .work-card, .deck-art {
+      display: block;
+      margin: 0;
+      padding: 8px 10px;
+      min-width: 108px;
+      border: 1px solid rgba(224, 180, 92, .45);
+      border-radius: 3px;
+      background: rgba(20, 27, 51, .82);
+      color: var(--spotlight-ivory);
+      font: 500 11px/1.35 "IBM Plex Mono", Consolas, monospace;
+    }
+    .gl-card span, .work-card span { display: block; color: var(--webgl-cyan); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+    .gl-card figcaption, .work-card p { margin: 4px 0 0; color: rgba(255, 244, 214, .8); font: 400 12px/1.4 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+    .work-card h3 { margin: 2px 0 0; font-size: 13px; }
+    [data-shared="project-hero"] { border-color: var(--webgl-cyan); }
+    .intro-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .intro-curtain[hidden] { display: none; }
+    .intro-curtain-panel {
+      flex: 1;
+      background: linear-gradient(180deg, #141B33, #0B1020);
+      border-right: 1px solid rgba(224, 180, 92, .28);
+      pointer-events: none;
+      will-change: transform;
+    }
+    .intro-curtain-panel:last-child { border-right: 0; }
+    .cursor-spot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 2;
+      width: 150px;
+      height: 150px;
+      margin: -75px 0 0 -75px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(76, 201, 240, .32), rgba(76, 201, 240, 0) 70%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .intro-arc {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 5;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 244, 214, .18);
+      border-top-color: var(--webgl-cyan);
+      background: conic-gradient(var(--webgl-cyan) calc(var(--arc-progress, 0) * 1turn), transparent 0);
+      mask: radial-gradient(circle, transparent 54%, #000 56%);
+      -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%);
+      pointer-events: none;
+    }
     .proxy-controls {
       position: absolute;
       left: 10px;
@@ -71,37 +157,61 @@
       font-size: 13px;
       line-height: 1.5;
     }
+    .route-deck {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+    .route-deck-panel {
+      padding: 14px;
+      border: 1px solid rgba(76, 201, 240, .22);
+      border-radius: 4px;
+      background: rgba(20, 27, 51, .55);
+    }
+    .route-deck-panel h2 { margin: 0 0 6px; font-size: 16px; }
+    .route-deck-panel p { margin: 0 0 10px; color: rgba(255, 244, 214, .72); font-size: 13px; line-height: 1.5; }
+    .deck-art { min-height: 96px; }
     .scroll-copy { margin-top: 28px; padding-top: 8px; min-height: 140vh; color: rgba(255, 244, 214, .7); font-size: 13px; line-height: 1.6; }
     .scroll-copy h2 { margin: 0 0 8px; color: var(--spotlight-ivory); font-size: 16px; }
     .showcase-foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; color: rgba(255, 244, 214, .6); font-size: 12px; }
     .showcase-foot a { color: var(--webgl-cyan); }
+    @media (max-width: 720px) {
+      .route-overlay { flex-direction: column; }
+      .route-panel { max-width: 100%; }
+      .route-deck { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <main class="showcase">
     <header class="showcase-head">
       <div>
-        <p class="eyebrow">Proscenium showcase</p>
-        <h1>One stage, two routes</h1>
+        <p class="eyebrow">Proscenium mini-site</p>
+        <h1 data-home-headline>One stage, four routes</h1>
         <p class="lede">
-          A PBR hero object with environment lighting, a procedural shader backdrop, bloom,
-          grain and grade, a scroll timeline, picking with DOM proxies and a particle field.
+          A four-route mini-site behind readable DOM: home, work, project and about, with
+          PBR hero lighting, a procedural shader backdrop, bloom, grain and grade, a scroll
+          timeline, picking with DOM proxies, bridged planes, mirrored text and an intro curtain.
         </p>
       </div>
-      <p class="status" data-showcase-status>Showcase / hero</p>
+      <p class="status" data-showcase-status>Showcase / home</p>
     </header>
 
     <nav class="routes" aria-label="Showcase routes">
       <span>Route</span>
-      <button type="button" data-route="hero" aria-pressed="true">Hero</button>
+      <button type="button" data-route="home" aria-pressed="true">Home</button>
+      <button type="button" data-route="work" aria-pressed="false">Work</button>
       <button type="button" data-route="project" aria-pressed="false">Project</button>
-      <span data-route-label>Hero</span>
+      <button type="button" data-route="about" aria-pressed="false">About</button>
+      <span data-route-label>Home</span>
     </nav>
 
     <div class="controls" role="group" aria-label="Showcase controls">
       <button type="button" data-stage-pause aria-pressed="false">Freeze stage</button>
       <span>Pose</span>
       <button type="button" data-select="next">Next pose</button>
+      <button type="button" data-intro-skip>Skip intro</button>
     </div>
 
     <p class="status" data-assets-progress aria-live="polite">Hero assets: loading</p>
@@ -109,6 +219,67 @@
     <div class="stage-shell">
       <div class="interactive" data-showcase-interactive>
         <div class="stage" data-stage-root aria-label="Proscenium showcase stage"></div>
+        <div class="route-overlay" data-route-overlay>
+          <section class="route-panel" data-route-panel="home" aria-labelledby="home-panel-title">
+            <h2 id="home-panel-title">Home</h2>
+            <p>The PBR hero, procedural backdrop and post chain stay behind this readable panel.</p>
+            <div class="gl-cards">
+              <figure class="gl-card" data-gl="home-card-1" data-gl-route="home">
+                <span>Stage / 01</span>
+                <figcaption>PBR hero</figcaption>
+              </figure>
+              <figure class="gl-card" data-gl="home-card-2" data-gl-route="home">
+                <span>Post / 02</span>
+                <figcaption>Bloom to grade</figcaption>
+              </figure>
+            </div>
+          </section>
+          <section class="route-panel" data-route-panel="work" aria-labelledby="work-panel-title" hidden>
+            <h2 id="work-panel-title">Work</h2>
+            <p>A grid of selected pieces; the first card shares its frame with the project hero.</p>
+            <div class="work-grid">
+              <article class="work-card" data-gl="work-card-1" data-gl-route="work" data-shared="project-hero">
+                <span>01 / Hero</span>
+                <h3>Night stage</h3>
+                <p>Live visual layer</p>
+              </article>
+              <article class="work-card" data-gl="work-card-2" data-gl-route="work">
+                <span>02 / Dossier</span>
+                <h3>Field notes</h3>
+                <p>Scroll timeline</p>
+              </article>
+            </div>
+          </section>
+          <section class="route-panel" data-route-panel="project" aria-labelledby="project-panel-title" hidden>
+            <h2 id="project-panel-title" data-project-hero data-shared="project-hero">Project</h2>
+            <p>The project route cross-fades into an ice-blue form with a shared hero frame.</p>
+            <div class="gl-cards">
+              <figure class="gl-card" data-gl="project-card-1" data-gl-route="project">
+                <span>Project / 01</span>
+                <figcaption>Ice form</figcaption>
+              </figure>
+            </div>
+          </section>
+          <section class="route-panel" data-route-panel="about" aria-labelledby="about-panel-title" hidden>
+            <h2 id="about-panel-title">About</h2>
+            <p>A calmer about scene that keeps every line of DOM text selectable and readable.</p>
+            <div class="gl-cards">
+              <figure class="gl-card" data-gl="about-card-1" data-gl-route="about">
+                <span>About / 01</span>
+                <figcaption>Studio</figcaption>
+              </figure>
+            </div>
+          </section>
+        </div>
+        <div class="cursor-spot" data-cursor-spot aria-hidden="true"></div>
+        <div class="intro-curtain" data-intro-curtain aria-hidden="true">
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+        </div>
+        <div class="intro-arc" data-intro-arc aria-hidden="true" data-progress="0"></div>
         <div class="proxy-controls" role="group" aria-label="Hero highlight proxies">
           <span>Highlight</span>
           <button type="button" data-pick-id="hero-body" aria-pressed="false">Hero body</button>
@@ -118,15 +289,46 @@
     </div>
 
     <p class="fallback" data-showcase-fallback hidden>
-      WebGL2 is unavailable — the readable DOM fallback stays here, with the routes and
-      project notes below still available without a canvas.
+      WebGL2 is unavailable — the readable DOM fallback stays here, with the four routes,
+      work grid, project notes and about copy still available without a canvas.
     </p>
+
+    <section class="route-deck" data-route-deck aria-label="Route notes">
+      <article class="route-deck-panel" data-route-deck-panel="home">
+        <h2>Home deck</h2>
+        <p>The home route composes the hero, scroll timeline, particles and DOM-mirrored cards.</p>
+        <figure class="deck-art" data-gl="home-deck" data-gl-route="home">
+          <span>Deck card / scroll tracked</span>
+        </figure>
+      </article>
+      <article class="route-deck-panel" data-route-deck-panel="work" hidden>
+        <h2>Work deck</h2>
+        <p>Work cards use the bridge, the cursor magnet and the shared project hero frame.</p>
+        <figure class="deck-art" data-gl="work-deck" data-gl-route="work">
+          <span>Work card / scroll tracked</span>
+        </figure>
+      </article>
+      <article class="route-deck-panel" data-route-deck-panel="project" hidden>
+        <h2>Project deck</h2>
+        <p>The project route receives the shared-element handoff from the work grid.</p>
+        <figure class="deck-art" data-gl="project-deck" data-gl-route="project">
+          <span>Project card / scroll tracked</span>
+        </figure>
+      </article>
+      <article class="route-deck-panel" data-route-deck-panel="about" hidden>
+        <h2>About deck</h2>
+        <p>About keeps the DOM readable at every tier and under reduced motion.</p>
+        <figure class="deck-art" data-gl="about-deck" data-gl-route="about">
+          <span>About card / scroll tracked</span>
+        </figure>
+      </article>
+    </section>
 
     <section class="scroll-copy" aria-label="Project notes">
       <h2>Scroll timeline</h2>
       <p>
         Scrolling this page drives the camera and scene parameters through the timeline
-        driver. The stage stays pinned while the scroll progress moves from the hero pose
+        driver. The stage stays pinned while the scroll progress moves from the home pose
         toward the project reveal.
       </p>
       <p>
@@ -134,7 +336,7 @@
         and feeds them to the scene without hijacking the scroll.
       </p>
       <p>
-        The project route swaps the hero scene for the project form through the render-target
+        The project route swaps the home scene for the project form through the render-target
         cross-fade. The DOM stays the source of truth for text, links and focus.
       </p>
       <p>

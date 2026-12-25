@@ -356,6 +356,15 @@ async function main() {
       particlesCpu: api.particlesCpu,
       timelineProgress: api.timelineProgress,
       pose: api.pose,
+      bridgeState: api.bridgeState,
+      intro: api.intro,
+      handoff: api.handoff,
+      precompile: api.precompile,
+      transitionState: api.transitionState,
+      lastRouteTransition: api.lastRouteTransition,
+      textMirror: api.textMirror,
+      textSnippet: api.textSnippet,
+      cursor: api.cursor,
       stats: stats ? JSON.parse(JSON.stringify(stats)) : null,
       fallback: (() => {
         const node = document.querySelector('[data-showcase-fallback]');
@@ -384,25 +393,117 @@ async function main() {
     });
     requests.length = 0;
 
-    // Hero route: PBR hero loaded through the app-side GLTFLoader, environment helper called,
-    // procedural backdrop present and the high-tier post chain through passesFor.
-    await load('?route=hero&tier=high', false);
+    // Home route: PBR hero loaded through the app-side GLTFLoader, environment helper called,
+    // procedural backdrop present, the high-tier post chain through passesFor and readable DOM.
+    await load('?route=home&tier=high', false);
     await waitFor('window.__PROSCENIUM_SHOWCASE__.heroLoaded === true', 15000, 'hero gltf loaded');
-    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 2', 20000, 'hero frames');
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 2', 20000, 'home route frames');
     await sleep(300);
-    const heroState = await showcase();
-    assert.equal(heroState.route, 'hero', 'hero route');
-    assert.equal(heroState.heroLoaded, true, 'hero PBR gltf loaded');
-    assert.equal(heroState.envHelperCalled, true, 'environment helper called');
-    assert.equal(heroState.backdrop, true, 'procedural shader backdrop');
-    assert.deepEqual(heroState.passNames, ['bloom', 'grain', 'grade'], 'high tier passesFor order');
-    assert.ok(heroState.frames >= 2, 'hero rendered frames');
-    assert.ok(heroState.drawCalls >= 1, 'hero draw calls');
-    assertNoErrors('hero');
-    results.push(`hero route PBR gltf loaded, environment helper called (applied ${heroState.envApplied}), backdrop shader, passes ${heroState.passNames.join(' -> ')}`);
+    const homeState = await showcase();
+    assert.equal(homeState.route, 'home', 'home route');
+    assert.equal(homeState.heroLoaded, true, 'hero PBR gltf loaded');
+    assert.equal(homeState.envHelperCalled, true, 'environment helper called');
+    assert.equal(homeState.backdrop, true, 'procedural shader backdrop');
+    assert.deepEqual(homeState.passNames, ['bloom', 'grain', 'grade'], 'high tier passesFor order');
+    assert.ok(homeState.frames >= 2, 'home rendered frames');
+    assert.ok(homeState.drawCalls >= 1, 'home draw calls');
+    assert.equal(await evaluate('document.querySelector(\'[data-route-panel="home"]\').hidden', 'home panel'), false, 'home DOM panel visible');
+    assert.ok(homeState.bridgeState && homeState.bridgeState.planes.length >= 1, 'home has bridged planes');
+    assert.ok(homeState.bridgeState.planes.some((plane) => plane.id === 'home-card-1'), 'home-card-1 bridged');
+    assertNoErrors('home');
+    results.push(`route home: PBR gltf loaded, environment helper called (applied ${homeState.envApplied}), backdrop shader, passes ${homeState.passNames.join(' -> ')}, bridge planes ${homeState.bridgeState.planes.length}`);
+
+    // Intro curtain reveal: weighted loading tasks (hero asset and precompile warm-up), a
+    // minimum display time, curtain and arc descriptors, and a handoff that never traps focus.
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.intro?.state === "done"', 12000, 'intro reveal');
+    const introDone = await evaluate(`(() => {
+      const api = window.__PROSCENIUM_SHOWCASE__;
+      const curtain = document.querySelector('[data-intro-curtain]');
+      const skip = document.querySelector('[data-intro-skip]');
+      const root = document.querySelector('[data-stage-root]');
+      const panel = document.querySelector('[data-route-panel="home"]');
+      const focusables = curtain ? curtain.querySelectorAll('a, button, input, select, textarea, [tabindex]').length : 0;
+      return {
+        intro: api.intro,
+        handoff: api.handoff,
+        precompile: api.precompile,
+        curtainHidden: curtain ? !!curtain.hidden : true,
+        curtainAria: curtain ? curtain.getAttribute('aria-hidden') : null,
+        curtainPointer: curtain ? getComputedStyle(curtain).pointerEvents : null,
+        curtainFocusables: focusables,
+        skipHidden: skip ? !!skip.hidden : true,
+        skipDisabled: skip ? !!skip.disabled : true,
+        ariaBusy: root ? root.getAttribute('aria-busy') : null,
+        homePanelHidden: panel ? !!panel.hidden : true,
+        arcProgress: document.querySelector('[data-intro-arc]')?.dataset.progress ?? null,
+      };
+    })()`, 'intro reveal state');
+    assert.equal(introDone.intro.state, 'done', 'intro done');
+    assert.equal(introDone.intro.reveal, 1, 'intro reveal finished');
+    assert.equal(introDone.intro.skipped, false, 'intro not skipped on reveal');
+    assert.equal(introDone.intro.timedOut, false, 'intro revealed before timeout');
+    assert.equal(introDone.intro.progress, 1, 'intro progress complete');
+    assert.equal(introDone.intro.tasks.every((task) => task.done), true, 'both intro tasks complete');
+    assert.equal(introDone.handoff.ariaBusy, false, 'DOM handoff not busy');
+    assert.equal(introDone.handoff.inert, false, 'DOM handoff not inert');
+    assert.equal(introDone.curtainHidden, true, 'curtain hidden after reveal');
+    assert.equal(introDone.curtainAria, 'true', 'curtain aria-hidden');
+    assert.equal(introDone.curtainPointer, 'none', 'curtain never takes pointer events');
+    assert.equal(introDone.curtainFocusables, 0, 'curtain traps no focus');
+    assert.equal(introDone.skipHidden, true, 'skip hidden after reveal');
+    assert.equal(introDone.skipDisabled, true, 'skip disabled after reveal');
+    assert.equal(introDone.ariaBusy, 'false', 'stage aria-busy false after reveal');
+    assert.equal(introDone.homePanelHidden, false, 'home DOM readable after reveal');
+    assert.equal(introDone.arcProgress, '1.000', 'arc descriptor reached full progress');
+    assert.ok(introDone.precompile.manifest.length >= 8, 'precompile manifest covers every route shader');
+    assert.ok(introDone.precompile.warm && typeof introDone.precompile.warm.done === 'boolean', 'precompile warm-up result recorded');
+    results.push(`intro reveal: state done, weighted progress 1, reveal 1, curtain hidden aria-hidden with 0 focusables, DOM handoff aria-busy false, warm-up done ${introDone.precompile.warm.done} timedOut ${introDone.precompile.warm.timedOut}, manifest ${introDone.precompile.manifest.length} rows`);
+
+    // Home headline mirror through ./text: decorative glyph planes over real selectable DOM text.
+    const textInfo = await evaluate(`(() => {
+      const api = window.__PROSCENIUM_SHOWCASE__;
+      const heading = document.querySelector('[data-home-headline]');
+      const style = heading ? getComputedStyle(heading) : null;
+      const rect = heading ? heading.getBoundingClientRect() : null;
+      return {
+        textMirror: api.textMirror,
+        textSnippet: api.textSnippet,
+        headingText: heading ? heading.textContent : '',
+        headingHidden: heading ? !!heading.hidden : true,
+        headingAriaHidden: heading ? heading.getAttribute('aria-hidden') : null,
+        headingDisplay: style ? style.display : null,
+        headingVisibility: style ? style.visibility : null,
+        headingUserSelect: style ? style.userSelect : null,
+        headingPointerEvents: style ? style.pointerEvents : null,
+        headingRect: rect ? { width: rect.width, height: rect.height } : null,
+        duplicateDom: !!document.querySelector('[data-text-mirror]'),
+      };
+    })()`, 'text mirror state');
+    assert.ok(textInfo.textMirror, 'text mirror descriptor present');
+    assert.equal(textInfo.textMirror.ariaHidden, true, 'mirror aria-hidden');
+    assert.equal(textInfo.textMirror.pointerEvents, 'none', 'mirror pointer-events none');
+    assert.equal(textInfo.textMirror.domTextKept, true, 'mirror leaves DOM text');
+    assert.ok(textInfo.textMirror.glyphCount > 0, 'mirror laid out glyphs');
+    assert.equal(textInfo.textMirror.planeCount, textInfo.textMirror.glyphCount, 'mirror planes match glyphs');
+    assert.equal(textInfo.textMirror.fallback, 'mirror', 'high tier mirrors text');
+    assert.equal(textInfo.textMirror.tier, 'high', 'mirror tier high');
+    assert.ok(textInfo.textMirror.text.includes('One stage, four routes'), 'mirror text is the home headline');
+    assert.ok(textInfo.textSnippet && textInfo.textSnippet.sha256.length === 64, 'msdf snippet pinned');
+    assert.equal(textInfo.textSnippet.defines.TEXT_MAX_GLYPHS, 4096, 'snippet tier define');
+    results.push(`text mirror: ${textInfo.textMirror.glyphCount} mirrored glyph quads over the home headline, aria-hidden, pointer-events none, tier ${textInfo.textMirror.tier} fallback ${textInfo.textMirror.fallback}`);
+    assert.equal(textInfo.headingText.trim(), 'One stage, four routes', 'DOM text stays real');
+    assert.equal(textInfo.headingHidden, false, 'heading visible');
+    assert.equal(textInfo.headingAriaHidden, null, 'heading not aria-hidden');
+    assert.ok(textInfo.headingRect && textInfo.headingRect.width > 0, 'heading has a selectable box');
+    assert.notEqual(textInfo.headingUserSelect, 'none', 'heading remains selectable');
+    assert.notEqual(textInfo.headingPointerEvents, 'none', 'heading keeps pointer events');
+    assert.equal(textInfo.headingDisplay, 'block', 'heading stays in flow');
+    assert.notEqual(textInfo.headingVisibility, 'hidden', 'heading stays visible');
+    assert.equal(textInfo.duplicateDom, false, 'no DOM text duplicate for the mirror');
+    results.push(`text dom kept: heading text "${textInfo.headingText.trim()}", visible ${textInfo.headingRect.width.toFixed(0)}x${textInfo.headingRect.height.toFixed(0)}, user-select ${textInfo.headingUserSelect || 'auto'}, mirror aria-hidden`);
 
     // Loader progress: asset registry events, the progress DOM line and tier variant request.
-    const progressState = await showcase();
+    const progressState = homeState;
     const events = progressState.progressEvents;
     assert.ok(Array.isArray(events) && events.length >= 3, 'asset registry reports progress events');
     assert.equal(events[0].loaded, 0, 'progress starts at 0 loaded');
@@ -426,22 +527,91 @@ async function main() {
     results.push(`network ${[...new Set(requests)].length} local request(s): page, showcase bundle and committed hero.gltf`);
 
     await waitFor('window.__PROSCENIUM_SHOWCASE__.preloaded.project === true', 8000, 'upcoming route preload');
-    results.push('upcoming-route preload built the project route during idle');
+    results.push('upcoming-route preload built the work, project and about routes during idle');
 
-    // Both routes render, and the cross-fade returns to hero without console errors.
-    await evaluate('document.querySelector(\'[data-route="project"]\').click(); true', 'route project click');
-    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "project"', 4000, 'route project');
-    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 3', 15000, 'project route frames');
+    // Bridge planes track a scrolling DOM element and follow a viewport resize.
+    await evaluate('window.scrollTo(0, 0); true', 'bridge scroll top');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.some((p) => p.id === "home-deck")', 6000, 'home-deck bridge plane');
+    const deckBefore = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck before');
+    assert.ok(deckBefore && deckBefore.w > 0, 'home-deck plane projected');
+    await evaluate('window.scrollTo(0, 200); true', 'bridge scroll down');
+    await waitFor(`(() => { const p = window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((each) => each.id === "home-deck"); return !!p && Math.abs(p.cy - ${deckBefore.cy}) > 40; })()`, 6000, 'bridge plane follows scroll');
+    const deckScrolled = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck scrolled');
+    assert.ok(Math.abs(deckScrolled.cy - deckBefore.cy) > 40, 'bridge plane cy tracks scroll');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 960, height: 700, deviceScaleFactor: 1, mobile: false });
+    await waitFor(`(() => { const p = window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((each) => each.id === "home-deck"); return !!p && Math.abs(p.w - ${deckBefore.w}) > 30; })()`, 8000, 'bridge plane follows resize');
+    const deckResized = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck resized');
+    assert.ok(Math.abs(deckResized.w - deckBefore.w) > 30, 'bridge plane w tracks resize');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evaluate('window.scrollTo(0, 0); true', 'reset scroll after bridge check');
+    await sleep(300);
+    assertNoErrors('bridge tracking');
+    results.push(`bridge planes track scroll and resize (home-deck cy ${deckBefore.cy.toFixed(1)} -> ${deckScrolled.cy.toFixed(1)}, w ${deckBefore.w.toFixed(1)} -> ${deckResized.w.toFixed(1)})`);
+
+    // Four hash routes each render a scene behind a readable DOM panel, with bridged planes:
+    // route home, route work, route project and route about rows are printed below.
+    for (const [id, planeId] of [
+      ['work', 'work-card-1'],
+      ['project', 'project-card-1'],
+      ['about', 'about-card-1'],
+    ]) {
+      const before = await showcase();
+      await evaluate(`document.querySelector('[data-route="${id}"]').click(); true`, `route ${id} click`);
+      await waitFor(`window.__PROSCENIUM_SHOWCASE__.route === "${id}"`, 4000, `route ${id}`);
+      await waitFor(`window.__PROSCENIUM_STATS__.framesRendered > ${before.stats.framesRendered}`, 15000, `route ${id} frames`);
+      await sleep(450);
+      const current = await showcase();
+      assert.equal(current.route, id, `route ${id} state`);
+      assert.equal(await evaluate(`document.querySelector('[data-route-panel="${id}"]').hidden`, `${id} panel`), false, `route ${id} panel visible`);
+      assert.equal(await evaluate(`document.querySelector('[data-route-deck-panel="${id}"]').hidden`, `${id} deck panel`), false, `route ${id} deck visible`);
+      assert.ok(current.bridgeState.planes.some((plane) => plane.id === planeId), `route ${id} bridges ${planeId}`);
+      if (id === 'work') {
+        const center = await evaluate(`(() => {
+          const card = document.querySelector('[data-route-panel="work"] .work-card');
+          const rect = card.getBoundingClientRect();
+          return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        })()`, 'work card center');
+        await evaluate(`document.dispatchEvent(new PointerEvent('pointermove', { clientX: ${center.x}, clientY: ${center.y}, bubbles: true, pointerId: 1 })); true`, 'cursor pointermove');
+        await waitFor('window.__PROSCENIUM_SHOWCASE__.cursor && window.__PROSCENIUM_SHOWCASE__.cursor.active === true && window.__PROSCENIUM_SHOWCASE__.cursor.magnet === "work-card-1"', 5000, 'cursor magnet');
+        const cursor = await evaluate('window.__PROSCENIUM_SHOWCASE__.cursor', 'cursor state');
+        assert.equal(cursor.active, true, 'cursor magnet active');
+        assert.equal(cursor.magnet, 'work-card-1', 'cursor magnet picks work card');
+        assert.ok(Number.isFinite(cursor.influence) && Number.isFinite(cursor.pullX) && Number.isFinite(cursor.pullY), 'cursor pull vector finite');
+        const spot = await evaluate(`(() => {
+          const el = document.querySelector('[data-cursor-spot]');
+          return el ? { opacity: getComputedStyle(el).opacity, magnet: el.dataset.magnet, active: el.dataset.active } : null;
+        })()`, 'cursor spot');
+        assert.equal(spot.magnet, 'work-card-1', 'spotlight names magnet card');
+        assert.equal(spot.active, 'true', 'spotlight active');
+        assert.equal(spot.opacity, '1', 'spotlight visible');
+        assertNoErrors('cursor magnet');
+        results.push(`cursor magnet: work-card-1 pulled by the pointer with influence ${Number(cursor.influence).toFixed(2)} and spotlight visible`);
+      }
+      if (id === 'project') {
+        await waitFor('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition && window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.to === "project" && !!window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.mode', 5000, 'transition shared record');
+        const transition = await evaluate('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition', 'transition shared');
+        const sharedPair = transition.pairs.find((pair) => pair.id === 'project-hero');
+        assert.ok(sharedPair, 'shared project-hero pair between work grid and project hero');
+        assert.ok(sharedPair.from.width > 0 && sharedPair.to.width > 0, 'shared pair carries from and to rects');
+        assert.equal(transition.state, 'idle', 'transition machine idle after shared handoff');
+        assert.ok(transition.mode === 'view-transition' || transition.mode === 'cut', 'transition mode recorded');
+        results.push(`transition shared: work grid card to project hero pair ${sharedPair.id} (${Math.round(sharedPair.from.width)}x${Math.round(sharedPair.from.height)} -> ${Math.round(sharedPair.to.width)}x${Math.round(sharedPair.to.height)}), mode ${transition.mode}`);
+      }
+      assertNoErrors(`route ${id}`);
+      results.push(`route ${id}: rendered frames ${current.stats.framesRendered}, DOM panel and deck readable, bridge planes ${current.bridgeState.planes.length} (${planeId} tracked)`);
+    }
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await evaluate('document.querySelector(\'[data-route="home"]\').click(); true', 'transition cut click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "home"', 4000, 'transition cut route');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition && window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.to === "home" && !!window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.mode', 5000, 'transition cut record');
+    const cutTransition = await evaluate('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition', 'transition cut');
+    assert.equal(cutTransition.mode, 'cut', 'reduced motion uses the cut path');
+    assert.equal(cutTransition.state, 'idle', 'transition machine idle after cut');
+    results.push('transition cut: reduced-motion route change used the cut path and completed to idle');
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await sleep(700);
-    assertNoErrors('project route');
-    await evaluate('document.querySelector(\'[data-route="hero"]\').click(); true', 'route hero click');
-    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "hero"', 4000, 'route hero');
-    await sleep(250);
-    assertNoErrors('route return');
-    results.push('project route renders through the cross-fade and returns to hero with no console errors');
-
-    // No console errors across a normal run (exceptions and console.error).
-    results.push('console no uncaught exceptions or console errors on the hero route');
+    assertNoErrors('route return home');
+    results.push('console no uncaught exceptions or console errors across the four routes');
 
     // Picking: hover the hero mesh, select by clicking the canvas and by the focusable DOM
     // proxies (click, keyboard Enter and Space), with mirrored aria-pressed state.
@@ -516,6 +686,35 @@ async function main() {
     assertNoErrors('timeline');
     results.push(`timeline seek progress ${before.timelineProgress.toFixed(3)} -> ${after.timelineProgress.toFixed(3)}, cameraZ ${before.pose.cameraZ.toFixed(2)} -> ${after.pose.cameraZ.toFixed(2)}`);
 
+    // Native scrolling: wheel and touch gestures still move the document through passive listeners.
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native reset');
+    await sleep(150);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 700, y: 500, deltaX: 0, deltaY: 420 });
+    await waitFor('window.scrollY > 50', 5000, 'wheel moves document');
+    const wheelY = await evaluate('window.scrollY', 'wheel scrollY');
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native reset 2');
+    await sleep(150);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native touch reset');
+    await sleep(200);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 680, id: 1 }] });
+    for (const y of [580, 480, 380, 280]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y, id: 1 }] });
+      await sleep(30);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await waitFor('window.scrollY > 50', 5000, 'touch moves document');
+    const touchY = await evaluate('window.scrollY', 'touch scrollY');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native reset 3');
+    await sleep(250);
+    const passiveScrollCount = await evaluate('(window.__SCROLL_LISTENERS__ ?? []).filter((entry) => entry.passive === true).length', 'passive scroll count');
+    assert.ok(passiveScrollCount >= 1, 'scroll listeners stay passive');
+    assertNoErrors('scroll native');
+    results.push(`scroll native: wheel moved document to ${Math.round(wheelY)}px and touch gesture to ${Math.round(touchY)}px with ${passiveScrollCount} passive scroll listener(s)`);
+
     // Particles: GPGPU field on the hero route with a tier cap.
     const particlesHigh = await showcase();
     assert.equal(particlesHigh.particlesCap, 65536, 'high tier particle cap');
@@ -559,6 +758,50 @@ async function main() {
     assert.ok(Math.abs(selectedPose.cameraZ - idlePose.cameraZ) > 0.01, 'static pose advances on selection');
     assertNoErrors('reduced-motion select');
     results.push(`reduced-motion 1 idle, 2 after one select (static pose cameraZ ${idlePose.cameraZ.toFixed(2)} -> ${selectedPose.cameraZ.toFixed(2)})`);
+
+    // Intro skip: a skipped intro reveals the DOM at once and the curtain never traps focus.
+    await load('?route=home', false);
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.intro?.state === "loading"', 5000, 'intro loading for skip');
+    const skipBefore = await evaluate(`(() => {
+      const curtain = document.querySelector('[data-intro-curtain]');
+      const skip = document.querySelector('[data-intro-skip]');
+      return {
+        curtainHidden: curtain ? !!curtain.hidden : true,
+        curtainAria: curtain ? curtain.getAttribute('aria-hidden') : null,
+        curtainPointer: curtain ? getComputedStyle(curtain).pointerEvents : null,
+        curtainFocusables: curtain ? curtain.querySelectorAll('a, button, input, select, textarea, [tabindex]').length : 0,
+        skipHidden: skip ? !!skip.hidden : true,
+        skipDisabled: skip ? !!skip.disabled : true,
+      };
+    })()`, 'intro skip before');
+    assert.equal(skipBefore.curtainHidden, false, 'curtain visible while loading');
+    assert.equal(skipBefore.curtainAria, 'true', 'loading curtain aria-hidden');
+    assert.equal(skipBefore.curtainPointer, 'none', 'loading curtain ignores pointer events');
+    assert.equal(skipBefore.curtainFocusables, 0, 'loading curtain has no focusable children');
+    assert.equal(skipBefore.skipHidden, false, 'skip control visible while loading');
+    assert.equal(skipBefore.skipDisabled, false, 'skip control enabled while loading');
+    await evaluate('document.querySelector("[data-intro-skip]").click(); true', 'intro skip click');
+    const skipAfter = await evaluate(`(() => {
+      const api = window.__PROSCENIUM_SHOWCASE__;
+      const curtain = document.querySelector('[data-intro-curtain]');
+      const panel = document.querySelector('[data-route-panel="home"]');
+      return {
+        intro: api.intro,
+        handoff: api.handoff,
+        curtainHidden: curtain ? !!curtain.hidden : true,
+        homePanelHidden: panel ? !!panel.hidden : true,
+        activeInsideCurtain: !!(curtain && curtain.contains(document.activeElement)),
+      };
+    })()`, 'intro skip after');
+    assert.equal(skipAfter.intro.state, 'done', 'skipped intro done at once');
+    assert.equal(skipAfter.intro.skipped, true, 'skip flag recorded');
+    assert.equal(skipAfter.intro.reveal, 1, 'skipped intro fully revealed');
+    assert.equal(skipAfter.curtainHidden, true, 'skipped curtain hidden at once');
+    assert.equal(skipAfter.handoff.ariaBusy, false, 'skipped DOM handoff not busy');
+    assert.equal(skipAfter.homePanelHidden, false, 'skipped DOM readable at once');
+    assert.equal(skipAfter.activeInsideCurtain, false, 'focus is never inside the curtain');
+    assertNoErrors('intro skip');
+    results.push('intro skip: skipped true, reveal 1, curtain hidden at once, DOM panel readable and focus not trapped');
 
     // No-WebGL2 fallback: force context creation failure, canvas absent, DOM line visible.
     const fallbackScript = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {

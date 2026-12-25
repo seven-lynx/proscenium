@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Measure the showcase on the local GPU: 300 frames per viewport with gl.finish() inside the
-// timed region, printing work p50/p95, draw calls, passes and the shipped bytes table. This
-// is never a CI gate; a software renderer is refused. `--check` is accepted for symmetry and
-// still only runs on the local GPU.
+// Measure the four-route mini-site showcase on the local GPU: 300 frames per viewport with
+// gl.finish() inside the timed region, printing the home route work p50/p95, draw calls,
+// passes and the shipped bytes table. This is never a CI gate; a software renderer is
+// refused. `--check` is accepted for symmetry and still only runs on the local GPU.
 //
 // Viewports: 1440x900 @ DPR 1.75 and 390x844 @ DPR 1.25.
 
@@ -257,7 +257,7 @@ async function main() {
       await cdp.send('Emulation.setEmulatedMedia', {
         features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
       });
-      await cdp.send('Page.navigate', { url: `${base}/showcase/index.html?route=hero&measure=${viewport.name}` });
+      await cdp.send('Page.navigate', { url: `${base}/showcase/index.html?route=home&measure=${viewport.name}` });
       await waitFor('document.readyState === "complete"', 15000, `${viewport.name} document`);
       await waitFor('!!(window.__PROSCENIUM_SHOWCASE__ && window.__PROSCENIUM_STATS__)', 15000, `${viewport.name} api`);
       await waitFor('window.__PROSCENIUM_SHOWCASE__.heroLoaded === true', 15000, `${viewport.name} hero loaded`);
@@ -289,7 +289,7 @@ async function main() {
     const p95 = result.workMs.p95.toFixed(3);
     const max = result.workMs.max.toFixed(3);
     console.log(
-      `ok   ${viewport.name.padEnd(7)} ${viewport.width}x${viewport.height} DPR ${viewport.dpr}`
+      `ok   ${viewport.name.padEnd(7)} route ${result.route ?? 'home'} ${viewport.width}x${viewport.height} DPR ${viewport.dpr}`
       + `  canvas ${result.canvas?.[0]}x${result.canvas?.[1]}  work p50 ${p50} ms / p95 ${p95} ms / max ${max} ms`
       + `  drawCalls ${result.drawCalls}  passes ${result.passes} (${(result.passNames ?? []).join(' -> ')})  tier ${result.tier}`,
     );
