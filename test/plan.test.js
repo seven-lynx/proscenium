@@ -787,3 +787,15 @@ test('the roadmap doc lists the next toolkit phases 298-302 with delivery and pr
   assert.match(text, /Phase 301 low-tier performance sample and long-session soak.*proof `test\/lowperf\*\.test\.js`/);
   assert.match(text, /Phase 302 cursor ring press and trail contract.*proof `test\/ring\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 303-307 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 303; phase <= 307; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 303 scroll-velocity transition warp.*proof `test\/warp\*\.test\.js`/);
+  assert.match(text, /Phase 304 self-hosted font subset manifest.*proof `test\/fonts\*\.test\.js`/);
+  assert.match(text, /Phase 305 DOM chapter progress rail.*proof `test\/rail\*\.test\.js`/);
+  assert.match(text, /Phase 306 native details disclosure mirror sync.*proof `test\/disclosure\*\.test\.js`/);
+  assert.match(text, /Phase 307 no-WebGL2 static CSS backdrop.*proof `test\/backdrop\*\.test\.js`/);
+});

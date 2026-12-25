@@ -85,6 +85,7 @@ const MODULES = {
   './prefs': 'src/prefs/index.js',
   './seek': 'src/seek/index.js',
   './seam': 'src/seam/index.js',
+  './warp': 'src/warp/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1314,4 +1315,21 @@ test('the afterimage subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.AFTERIMAGE_CHAPTERS));
   assert.ok(Object.isFrozen(namespace.AFTERIMAGE_CHAPTERS));
+});
+
+test('the warp subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/warp');
+  const names = [
+    'resolveWarpTier',
+    'warpSettings',
+    'warpProgress',
+    'warpTransition',
+    'warpOffset',
+    'createWarp',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./warp`);
+  }
+  assert.ok(Array.isArray(namespace.WARP_CHAPTERS));
+  assert.ok(Object.isFrozen(namespace.WARP_CHAPTERS));
 });

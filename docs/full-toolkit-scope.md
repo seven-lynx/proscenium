@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-302). Source audit: coordinator report
+the phase plan (phases 11-307). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -223,6 +223,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | routecheck | `./routecheck` | <= 3 KB brotli |
 | lowperf | `./lowperf` | <= 3 KB brotli |
 | ring | `./ring` | <= 3 KB brotli |
+| warp | `./warp` | <= 3 KB brotli |
+| fonts | `./fonts` | <= 3 KB brotli |
+| rail | `./rail` | <= 3 KB brotli |
+| disclosure | `./disclosure` | <= 3 KB brotli |
+| backdrop | `./backdrop` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -578,3 +583,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 300 route-by-route verification assertions: opt-in `./routecheck` per-route preload, keyboard selection, passive scroll, reduced-motion, fallback and zero-console-error assertions with tier assertion budgets; proof `test/routecheck*.test.js` plus verify rows.
 - Phase 301 low-tier performance sample and long-session soak: opt-in `./lowperf` low-tier representative-hardware sample, warm-up discard, p50/p95 acceptance, long-session drift and memory-ledger descriptors, tier sample budgets and reduced-motion zero-idle report; proof `test/lowperf*.test.js` plus measure rows.
 - Phase 302 cursor ring press and trail contract: opt-in `./ring` 8 px point with 1 px ring, 32 px actionable expansion, 24 px press contraction, 70 ms trail lag, coarse-pointer drop and persistent focus ring descriptors, tier step budgets and reduced-motion static point; proof `test/ring*.test.js` plus cursor rows.
+### Phases 303-307: production toolkit XLI (art direction gaps and research briefs, 2026-12-25)
+- Phase 303 scroll-velocity transition warp: opt-in `./warp` two-scene render-target chapter cross-fade driven by transition progress with clamped velocity magnitude, direction angle, source-to-destination aspect ratio and normal-map distortion strength, tier pass and resolution budgets and an instant reduced-motion cut; proof `test/warp*.test.js` plus transitions/scrollpath rows.
+- Phase 304 self-hosted font subset manifest: opt-in `./fonts` validated family, weight, unicode-range and byte-size descriptors, display-strategy and fallback-metric overrides for zero layout shift, missing-glyph coverage diagnostics, no network font dependency, tier byte budgets and reduced-motion static text; proof `test/fonts*.test.js` plus text/contract rows.
+- Phase 305 DOM chapter progress rail: opt-in `./rail` sticky reading-progress fill, chapter markers, active aria-current chapter, percent aria-valuenow, 44 px marker link targets, pointer-events none on the decorative fill and a static reduced-motion fill; proof `test/rail*.test.js` plus chapters/a11y rows.
+- Phase 306 native details disclosure mirror sync: opt-in `./disclosure` DOM details and summary authoritative open state, toggle and focus events, mirrored panel cross-fade on the same clock, aria-expanded parity, focus return and an instant reduced-motion open; proof `test/disclosure*.test.js` plus text/transitions rows.
+- Phase 307 no-WebGL2 static CSS backdrop: opt-in `./backdrop` deterministic CSS gradient and grain rule from shared colour tokens, palette contrast compliance, zero canvas bytes when WebGL2 is unavailable, tier stop budgets and reduced-motion static rule; proof `test/backdrop*.test.js` plus a11y/color rows.

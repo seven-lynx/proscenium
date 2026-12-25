@@ -245,6 +245,15 @@ test('the module map carries the phase 298 afterimage budget row and export', ()
   assert.equal(pkg.exports?.['./afterimage'], './src/afterimage/index.js', 'package.json exports ./afterimage to the afterimage module');
 });
 
+test('the module map carries the phase 303 warp budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./warp`'));
+  assert.ok(row, 'the module map has a ./warp row');
+  assert.match(row, /^\|\s*warp\s*\|\s*`\.\/warp`\s*\|/, 'the warp row is named warp and uses ./warp');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the warp row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./warp'], './src/warp/index.js', 'package.json exports ./warp to the warp module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
