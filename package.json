@@ -17,6 +17,7 @@
     "./intro": "./src/intro/index.js",
     "./precompile": "./src/precompile/index.js",
     "./caps": "./src/caps/index.js",
+    "./devtools": "./src/devtools/index.js",
     "./assets": "./src/assets/index.js",
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",

@@ -74,6 +74,7 @@ const MODULES = {
   './intro': 'src/intro/index.js',
   './precompile': 'src/precompile/index.js',
   './caps': 'src/caps/index.js',
+  './devtools': 'src/devtools/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1069,4 +1070,20 @@ test('the caps subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.CAP_EXTENSIONS, 'object');
   assert.ok(Object.isFrozen(namespace.CAP_EXTENSIONS));
+});
+
+test('the devtools subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/devtools');
+  const names = [
+    'resolveDevtoolsTier',
+    'devtoolsSettings',
+    'statsSnapshot',
+    'hudDescriptor',
+    'createErrorWatch',
+    'gpuTimerDiagnostics',
+    'createDevtoolsRig',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./devtools`);
+  }
 });
