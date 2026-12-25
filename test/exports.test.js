@@ -75,6 +75,7 @@ const MODULES = {
   './precompile': 'src/precompile/index.js',
   './caps': 'src/caps/index.js',
   './devtools': 'src/devtools/index.js',
+  './a11y': 'src/a11y/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1086,4 +1087,21 @@ test('the devtools subpath exports the documented helpers', async () => {
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./devtools`);
   }
+});
+
+test('the a11y subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/a11y');
+  const names = [
+    'resolveA11yTier',
+    'a11ySettings',
+    'posterSize',
+    'posterDescriptor',
+    'focusAudit',
+    'pauseAudit',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./a11y`);
+  }
+  assert.equal(typeof namespace.POSTER_FORMATS, 'object');
+  assert.ok(Object.isFrozen(namespace.POSTER_FORMATS));
 });
