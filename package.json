@@ -14,6 +14,7 @@
     "./bridge": "./src/bridge/index.js",
     "./text": "./src/text/index.js",
     "./transitions": "./src/transitions/index.js",
+    "./intro": "./src/intro/index.js",
     "./assets": "./src/assets/index.js",
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",
