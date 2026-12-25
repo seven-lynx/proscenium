@@ -1,11 +1,17 @@
-// The showcase page: one stage, two routes (hero and project), a PBR hero loaded through an
-// app-side GLTFLoader, the environment helper, a procedural shader backdrop and the post
-// chain through passesFor(tier). Teardown follows the stage lifecycle.
+// The showcase mini-site: four hash routes (home, work, project, about) on one stage,
+// a PBR hero loaded through an app-side GLTFLoader, the environment helper, a procedural
+// shader backdrop and the post chain through passesFor(tier). Readable DOM panels sit over
+// the stage and elements marked data-gl are tracked through ./bridge and drawn as planes
+// behind them. Teardown follows the stage lifecycle.
 
 import {
   DataTexture,
   EquirectangularReflectionMapping,
+  Group,
   LinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
   RGBAFormat,
   Raycaster,
   SRGBColorSpace,
@@ -23,7 +29,14 @@ import { bindHoverSelect, pick } from '../src/input/pick.js';
 import { createTimeline } from '../src/timeline/index.js';
 import { createTimelineDriver } from '../src/timeline/driver.js';
 import { createParticles } from '../src/particles/particles.js';
-import { createHeroScene, createProjectScene, ROUTES } from './scenes.js';
+import { createBridge } from '../src/bridge/index.js';
+import {
+  ROUTES,
+  createAboutScene,
+  createHeroScene,
+  createProjectScene,
+  createWorkScene,
+} from './scenes.js';
 
 const win = window;
 const doc = document;
@@ -36,11 +49,31 @@ const search = new URLSearchParams(location.search);
 const forcedTier = ['high', 'medium', 'low'].includes(search.get('tier')) ? search.get('tier') : null;
 const requestedCount = Number(search.get('count')) > 0 ? Math.floor(Number(search.get('count'))) : 4096;
 
+const ROUTE_LABELS = {
+  home: 'Home',
+  work: 'Work',
+  project: 'Project',
+  about: 'About',
+};
+const normalizeRoute = (id) => {
+  const value = String(id ?? '').trim();
+  if (ROUTES.includes(value)) return value;
+  if (value === 'hero') return 'home';
+  return null;
+};
 const routeFromLocation = () => {
   const hash = String(location.hash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
-  if (ROUTES.includes(hash)) return hash;
-  const fromQuery = new URLSearchParams(location.search).get('route');
-  return fromQuery && ROUTES.includes(fromQuery) ? fromQuery : 'hero';
+  const fromHash = normalizeRoute(hash);
+  if (fromHash) return fromHash;
+  const fromQuery = normalizeRoute(new URLSearchParams(location.search).get('route'));
+  return fromQuery ?? 'home';
+};
+
+const factories = {
+  home: createHeroScene,
+  work: createWorkScene,
+  project: createProjectScene,
+  about: createAboutScene,
 };
 
 const state = {
@@ -55,7 +88,7 @@ const state = {
   progressEvents: [],
   assetDone: false,
   assetTier: null,
-  preloaded: { project: false },
+  preloaded: { home: false, work: false, project: false, about: false },
   heroLoaded: false,
   envHelperCalled: false,
   envApplied: false,
@@ -67,10 +100,10 @@ const state = {
   pose: { cameraX: 0, cameraY: 0.18, cameraZ: 4.2, modelYaw: 0, backdropShift: 0 },
 };
 
-let hero = createHeroScene();
-let project = state.route === 'project' ? createProjectScene() : null;
+const scenes = {};
 let stageHandle = null;
 let ctx = null;
+let bridge = null;
 let envRef = null;
 let envTexture = null;
 
@@ -115,8 +148,35 @@ const assetEntry = {
   },
 };
 
-const currentRoute = () => (state.route === 'project' ? (project ?? (project = createProjectScene())) : hero);
-const routeScenes = () => ({ hero, project });
+function ensureScene(id) {
+  const route = normalizeRoute(id) ?? 'home';
+  if (scenes[route]) return scenes[route];
+  const scene = factories[route]();
+  scenes[route] = scene;
+  if (envRef?.texture) scene.scene.environment = envRef.texture;
+  if (ctx) scene.resize?.(ctx.width, ctx.height);
+  state.preloaded[route] = true;
+  return scene;
+}
+
+function currentRoute() {
+  return ensureScene(state.route);
+}
+
+function preloadRoutes() {
+  const build = () => {
+    for (const id of ROUTES) {
+      if (!scenes[id]) ensureScene(id);
+    }
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(build, { timeout: 600 });
+  } else {
+    win.setTimeout(build, 60);
+  }
+}
+
+ensureScene(state.route);
 
 function createHeroTimeline() {
   return createTimeline({
@@ -200,13 +260,20 @@ function syncRouteDom() {
     button.setAttribute('aria-current', active ? 'page' : 'false');
     button.setAttribute('aria-pressed', String(active));
   }
+  for (const panel of doc.querySelectorAll('[data-route-panel]')) {
+    panel.hidden = panel.dataset.routePanel !== state.route;
+  }
+  for (const panel of doc.querySelectorAll('[data-route-deck-panel]')) {
+    panel.hidden = panel.dataset.routeDeckPanel !== state.route;
+  }
   const label = doc.querySelector('[data-route-label]');
-  if (label) label.textContent = state.route === 'hero' ? 'Hero' : 'Project';
+  if (label) label.textContent = ROUTE_LABELS[state.route] ?? state.route;
   if (statusEl) {
     statusEl.textContent = state.effectiveTier === 'unavailable'
       ? 'Showcase / WebGL2 unavailable'
       : `Showcase / ${state.route} / ${state.effectiveTier} / ${state.passNames.length} passes`;
   }
+  if (root) root.dataset.route = state.route;
 }
 
 function syncSelectDom() {
@@ -216,31 +283,8 @@ function syncSelectDom() {
   }
 }
 
-function ensureProject() {
-  if (!project) project = createProjectScene();
-  if (ctx) {
-    if (envRef?.texture) project.scene.environment = envRef.texture;
-    project.resize(ctx.width, ctx.height);
-  }
-  return project;
-}
-
-function preloadProject() {
-  if (state.preloaded.project) return;
-  const build = () => {
-    if (state.preloaded.project) return;
-    ensureProject();
-    state.preloaded.project = true;
-  };
-  if (typeof win.requestIdleCallback === 'function') {
-    win.requestIdleCallback(build, { timeout: 600 });
-  } else {
-    win.setTimeout(build, 60);
-  }
-}
-
 function applyRoute(id, { immediate = false } = {}) {
-  const nextId = ROUTES.includes(id) ? id : 'hero';
+  const nextId = normalizeRoute(id) ?? 'home';
   if (nextId === state.route && ctx) {
     syncRouteDom();
     return;
@@ -248,19 +292,23 @@ function applyRoute(id, { immediate = false } = {}) {
   const previous = state.route;
   const previousScene = currentRoute();
   state.route = nextId;
-  if (nextId === 'project') ensureProject();
+  ensureScene(nextId);
   syncRouteDom();
-  if (!ctx) return;
   const nextScene = currentRoute();
+  if (!ctx) {
+    return;
+  }
   if (ctx.isStatic || immediate || previous === nextId) {
     ctx.fade = null;
     ctx.crossFade?.reset?.();
     ctx.syncStageRoute();
     if (ctx.isStatic) root?.dispatchEvent(new CustomEvent('ns:select', { bubbles: true }));
-    return;
+  } else {
+    ctx.fade = { from: previousScene, to: nextScene };
+    ctx.crossFade?.reset?.();
   }
-  ctx.fade = { from: previousScene, to: nextScene };
-  ctx.crossFade?.reset?.();
+  ctx.syncBridge(nextScene);
+  preloadRoutes();
 }
 
 function showFallback() {
@@ -275,6 +323,7 @@ function showFallback() {
 
 const api = {
   get route() { return state.route; },
+  get routes() { return [...ROUTES]; },
   get tier() { return state.effectiveTier; },
   get passNames() { return [...state.passNames]; },
   get passCount() { return state.passNames.length; },
@@ -297,16 +346,24 @@ const api = {
   get particlesCpu() { return state.particles.cpu; },
   get timelineProgress() { return state.timelineProgress; },
   get pose() { return { ...state.pose }; },
+  get bridgeState() {
+    const snap = bridge?.snapshot();
+    if (!snap) return null;
+    return { ...snap, planes: snap.planes.map((plane) => ({ ...plane })) };
+  },
+  get bridgePlanes() {
+    return bridge?.snapshot().planes?.map((plane) => ({ ...plane })) ?? [];
+  },
   stats,
   setRoute(id) {
-    if (ROUTES.includes(id)) {
-      try {
-        if (location.hash !== `#/${id}`) location.hash = `#/${id}`;
-      } catch {
-        // A history write failing still switches the route in memory.
-      }
-      applyRoute(id);
+    const nextId = normalizeRoute(id);
+    if (!nextId) return;
+    try {
+      if (location.hash !== `#/${nextId}`) location.hash = `#/${nextId}`;
+    } catch {
+      // A history write failing still switches the route in memory.
     }
+    applyRoute(nextId);
   },
   destroy() {
     stageHandle?.destroy?.();
@@ -361,22 +418,24 @@ win.__SHOWCASE_MEASURE__ = (frames = 300, warmup = 30) => new Promise((resolve) 
   win.__SHOWCASE_MEASURE_INNER__(frames, warmup).then(resolve);
 });
 
+function goRoute(id) {
+  const nextId = normalizeRoute(id);
+  if (!nextId) return;
+  try {
+    if (location.hash !== `#/${nextId}`) location.hash = `#/${nextId}`;
+  } catch {
+    // The route still switches below.
+  }
+  applyRoute(nextId);
+}
+
 for (const button of doc.querySelectorAll('[data-route]')) {
   button.addEventListener('click', () => {
-    const id = button.dataset?.route;
-    if (ROUTES.includes(id)) {
-      try {
-        if (location.hash !== `#/${id}`) location.hash = `#/${id}`;
-      } catch {
-        // The route still switches below.
-      }
-      applyRoute(id);
-    }
+    goRoute(button.dataset?.route);
   });
 }
 win.addEventListener('hashchange', () => {
-  const id = routeFromLocation();
-  applyRoute(id);
+  applyRoute(routeFromLocation());
 });
 for (const button of doc.querySelectorAll('[data-select]')) {
   button.addEventListener('click', () => {
@@ -422,6 +481,9 @@ if (root) {
       const debugInfo = gl?.getExtension?.('WEBGL_debug_renderer_info');
       const gpu = debugInfo && gl ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)) : 'WebGL2';
 
+      const initialRect = root.getBoundingClientRect?.() ?? { width: 800, height: 450 };
+      let width = Math.max(1, Math.round(initialRect.width || 800));
+      let height = Math.max(1, Math.round(initialRect.height || Math.round((width * 9) / 16)));
       const post = createPost({ renderer, tier: { quality, dpr: 1 }, passes, width: 1, height: 1 });
       const crossFade = createCrossFade({ renderer, duration: 0.55, tier: quality });
       envTexture = makeEnvironmentTexture();
@@ -433,22 +495,104 @@ if (root) {
         }
         if (!env) return;
         envRef = env;
-        hero.scene.environment = env.texture;
-        if (project) project.scene.environment = env.texture;
+        for (const scene of Object.values(scenes)) scene.scene.environment = env.texture;
         state.envApplied = true;
       }).catch((error) => {
         state.loadError = String(error?.message ?? error);
       });
 
-      state.backdrop = Boolean(hero.backdropMaterial);
-      let width = 1;
-      let height = 1;
+      state.backdrop = Boolean(ensureScene('home').backdropMaterial);
       let pixelRatio = 1;
       let disposed = false;
       let time = 0;
       let lastDelta = 0;
       let measure = null;
       let fade = null;
+
+      const bridgeGroup = new Group();
+      const bridgeMeshes = new Map();
+      const planeGeometry = new PlaneGeometry(1, 1);
+      const bridgeColors = [0x4cc9f0, 0xe0b45c, 0xb23a48, 0xc8b6ff];
+      let trackedIds = new Set();
+      let bridgeScene = null;
+
+      const windowViewport = () => ({
+        width: Math.max(1, Number(win.innerWidth) || width),
+        height: Math.max(1, Number(win.innerHeight) || height),
+      });
+      bridge = createBridge({
+        viewport: windowViewport(),
+        tier: quality,
+        readRect: (el) => el.getBoundingClientRect?.() ?? { left: 0, top: 0, width: 0, height: 0 },
+      });
+
+      function clearBridgeMeshes() {
+        for (const mesh of bridgeMeshes.values()) {
+          bridgeGroup.remove(mesh);
+          mesh.material?.dispose?.();
+        }
+        bridgeMeshes.clear();
+      }
+
+      function syncBridgeTracks() {
+        const elements = [...doc.querySelectorAll(`[data-gl-route="${state.route}"]`)];
+        const nextIds = new Set();
+        for (const element of elements) {
+          const id = element.dataset?.gl;
+          if (typeof id === 'string' && id !== '') nextIds.add(id);
+        }
+        for (const id of trackedIds) {
+          if (!nextIds.has(id)) bridge.untrack(id);
+        }
+        for (const element of elements) {
+          const id = element.dataset?.gl;
+          if (typeof id === 'string' && id !== '' && !trackedIds.has(id)) {
+            bridge.track(id, element);
+          }
+        }
+        trackedIds = nextIds;
+      }
+
+      function applyBridgePlanes(sceneDesc, planes) {
+        const camera = sceneDesc.camera;
+        const zDistance = Math.max(0.1, Math.abs(camera?.position?.z ?? 4));
+        const fov = ((camera?.fov ?? 45) * Math.PI) / 180;
+        const worldPerPx = (2 * zDistance * Math.tan(fov / 2)) / Math.max(1, Number(win.innerHeight) || height);
+        const visible = new Set();
+        for (const [index, plane] of planes.entries()) {
+          visible.add(plane.id);
+          let mesh = bridgeMeshes.get(plane.id);
+          if (!mesh) {
+            mesh = new Mesh(planeGeometry, new MeshBasicMaterial({
+              color: bridgeColors[index % bridgeColors.length],
+              transparent: true,
+              opacity: 0.42,
+              depthWrite: false,
+            }));
+            bridgeMeshes.set(plane.id, mesh);
+            bridgeGroup.add(mesh);
+          }
+          mesh.visible = true;
+          mesh.position.set(plane.cx * worldPerPx, plane.cy * worldPerPx, -0.8);
+          mesh.scale.set(Math.max(0.001, plane.w * worldPerPx), Math.max(0.001, plane.h * worldPerPx), 1);
+        }
+        for (const [id, mesh] of bridgeMeshes) {
+          if (!visible.has(id)) mesh.visible = false;
+        }
+      }
+
+      function syncBridge(sceneDesc = currentRoute()) {
+        if (!bridge || disposed) return;
+        if (bridgeScene !== sceneDesc) {
+          if (bridgeGroup.parent) bridgeGroup.parent.remove(bridgeGroup);
+          sceneDesc.scene.add(bridgeGroup);
+          clearBridgeMeshes();
+          bridgeScene = sceneDesc;
+        }
+        syncBridgeTracks();
+        const planes = bridge.sync();
+        applyBridgePlanes(sceneDesc, planes);
+      }
 
       ctx = {
         get isStatic() { return isStatic; },
@@ -458,8 +602,9 @@ if (root) {
         get fade() { return fade; },
         set fade(value) { fade = value; },
         syncStageRoute() {
-          if (state.route === 'project') ensureProject();
+          if (state.route === 'project') ensureScene('project');
         },
+        syncBridge,
       };
 
       const timeline = createHeroTimeline();
@@ -482,23 +627,24 @@ if (root) {
       });
       particles.uniforms.uSize.value = 0.036;
       particles.uniforms.uColor.value.set(0.78, 0.86, 1.0);
-      hero.scene.add(particles.points);
+      const home = ensureScene('home');
+      home.scene.add(particles.points);
       state.particles = { count: particles.count, cap: particles.cap, cpu: particles.cpu };
 
       const raycaster = new Raycaster();
       const pickTargets = () => {
-        const list = [hero.backdrop.mesh];
-        if (hero.model) list.push(hero.model);
+        const list = [home.backdrop.mesh];
+        if (home.model) list.push(home.model);
         return list;
       };
       const picker = {
         pick(point) {
-          if (state.route !== 'hero') return null;
+          if (state.route !== 'home') return null;
           return pick({
             raycaster,
             targets: pickTargets(),
             pointer: point,
-            camera: hero.camera,
+            camera: home.camera,
           });
         },
       };
@@ -536,7 +682,7 @@ if (root) {
         if (disposed) return;
         const handle = loaded.hero;
         if (handle?.gltf) {
-          const model = hero.setModel(handle.gltf.scene);
+          const model = home.setModel(handle.gltf.scene);
           model.scale?.setScalar?.(0.92);
           model.position?.set?.(0, 0.02, 0);
           state.heroLoaded = true;
@@ -562,11 +708,16 @@ if (root) {
         renderer.setSize(width, height, false);
         post.setTier({ quality, dpr });
         post.setSize(width, height);
-        for (const scene of Object.values(routeScenes())) {
+        for (const scene of Object.values(scenes)) {
           if (scene) scene.resize(width, height);
         }
         particles.uniforms.uHeight.value = renderer.domElement?.height || Math.round(height * dpr);
+        if (bridge) {
+          bridge.resize(windowViewport());
+          bridge.setTier(quality);
+        }
         syncRouteDom();
+        syncBridge();
       };
       resize();
       win.addEventListener?.('resize', resize);
@@ -589,16 +740,17 @@ if (root) {
           const pose = timeline.sample();
           state.timelineProgress = at;
           state.pose = { ...state.pose, ...pose };
-          hero.applyPose(pose);
+          if (typeof home.applyPose === 'function') home.applyPose(pose);
         } else {
           const pose = timelineDriver.update(step);
           state.timelineProgress = timelineDriver.progress;
           state.pose = { ...state.pose, ...pose };
-          hero.applyPose(pose);
+          if (typeof home.applyPose === 'function') home.applyPose(pose);
         }
         const active = currentRoute();
         active.update(step);
-        if (state.route === 'hero') particles.update(step);
+        if (state.route === 'home') particles.update(step);
+        syncBridge(active);
       };
 
       const render = () => {
@@ -611,7 +763,7 @@ if (root) {
           if (progress >= 1) fade = null;
         } else {
           post.render(active.scene, active.camera, lastDelta, {
-            strength: 0.55 + Math.max(0, 0.15 - hero.pose.backdropShift * 0.1),
+            strength: 0.55 + Math.max(0, 0.15 - (home.pose?.backdropShift ?? 0) * 0.1),
             grain: 0.06,
             vignette: 0.3,
           });
@@ -654,11 +806,15 @@ if (root) {
         hoverSelect.destroy();
         pointer.destroy();
         particles.dispose();
-        hero.scene.remove(particles.points);
+        home.scene.remove(particles.points);
+        clearBridgeMeshes();
+        planeGeometry.dispose();
+        if (bridgeGroup.parent) bridgeGroup.parent.remove(bridgeGroup);
+        bridge?.destroy();
+        bridge = null;
         crossFade.dispose();
         post.dispose();
-        hero.dispose();
-        project?.dispose?.();
+        for (const scene of Object.values(scenes)) scene.dispose?.();
         envRef?.dispose?.();
         if (!envRef) envTexture?.dispose?.();
         envRef = null;
@@ -673,6 +829,6 @@ if (root) {
     showFallback();
   } else {
     syncRouteDom();
-    preloadProject();
+    preloadRoutes();
   }
 }

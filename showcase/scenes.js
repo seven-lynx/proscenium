@@ -13,11 +13,12 @@ import {
   PlaneGeometry,
   RawShaderMaterial,
   Scene,
+  TorusGeometry,
   Vector2,
 } from 'three';
 import { NOISE_GLSL } from '../src/noise.js';
 
-export const ROUTES = ['hero', 'project'];
+export const ROUTES = ['home', 'work', 'project', 'about'];
 
 const BACKDROP_VERTEX = `precision highp float;
 uniform mat4 modelViewMatrix;
@@ -168,6 +169,75 @@ export function createHeroScene() {
   };
 }
 
+export function createWorkScene() {
+  const scene = new Scene();
+  scene.name = 'work';
+  const camera = new PerspectiveCamera(40, 1, 0.1, 60);
+  camera.position.set(0, 0.25, 4.5);
+  camera.lookAt(0, 0, 0);
+
+  const backdrop = makeBackdrop({
+    deep: [0.03, 0.06, 0.08],
+    mid: [0.10, 0.22, 0.24],
+    glow: [0.95, 0.72, 0.36],
+  });
+  scene.add(backdrop.mesh);
+
+  const colors = [0xe0b45c, 0x4cc9f0, 0xc97b9b];
+  const forms = [-1.15, 0, 1.15].map((x, index) => {
+    const geometry = new IcosahedronGeometry(0.34, 0);
+    const material = new MeshStandardMaterial({
+      name: `work-form-${index}`,
+      color: colors[index],
+      metalness: 0.55,
+      roughness: 0.35,
+      flatShading: true,
+    });
+    const mesh = new Mesh(geometry, material);
+    mesh.name = `work-form-${index}`;
+    mesh.position.set(x, index === 1 ? 0.16 : -0.08, 0);
+    mesh.userData.pickId = `work-form-${index}`;
+    scene.add(mesh);
+    return { mesh, geometry, material, phase: index * 1.7 };
+  });
+  const lights = addLights(scene);
+  let time = 0;
+
+  return {
+    name: 'work',
+    scene,
+    camera,
+    backdrop,
+    backdropMaterial: backdrop.material,
+    backdropUniforms: backdrop.uniforms,
+    forms,
+    lights,
+    update(dt = 0) {
+      const step = Number.isFinite(Number(dt)) ? Number(dt) : 0;
+      time += step;
+      for (const form of forms) {
+        form.mesh.rotation.y = time * 0.4 + form.phase;
+        form.mesh.position.y = (form.phase === 0 ? -0.08 : 0.16)
+          + Math.sin(time * 0.8 + form.phase) * 0.08;
+      }
+      backdrop.uniforms.uTime.value = time;
+    },
+    resize(width, height) {
+      camera.aspect = width > 0 && height > 0 ? width / height : 1;
+      camera.updateProjectionMatrix();
+      backdrop.uniforms.uRes.value.set(width, height);
+    },
+    dispose() {
+      backdrop.geometry.dispose();
+      backdrop.material.dispose();
+      for (const form of forms) {
+        form.geometry.dispose();
+        form.material.dispose();
+      }
+    },
+  };
+}
+
 export function createProjectScene() {
   const scene = new Scene();
   scene.name = 'project';
@@ -211,6 +281,65 @@ export function createProjectScene() {
       time += step;
       mesh.rotation.y = time * 0.24;
       mesh.rotation.x = Math.sin(time * 0.22) * 0.25;
+      backdrop.uniforms.uTime.value = time;
+    },
+    resize(width, height) {
+      camera.aspect = width > 0 && height > 0 ? width / height : 1;
+      camera.updateProjectionMatrix();
+      backdrop.uniforms.uRes.value.set(width, height);
+    },
+    dispose() {
+      backdrop.geometry.dispose();
+      backdrop.material.dispose();
+      geometry.dispose();
+      material.dispose();
+    },
+  };
+}
+
+export function createAboutScene() {
+  const scene = new Scene();
+  scene.name = 'about';
+  const camera = new PerspectiveCamera(40, 1, 0.1, 60);
+  camera.position.set(0, 0.15, 4.1);
+  camera.lookAt(0, 0, 0);
+
+  const backdrop = makeBackdrop({
+    deep: [0.04, 0.04, 0.09],
+    mid: [0.22, 0.16, 0.30],
+    glow: [0.78, 0.64, 0.92],
+  });
+  scene.add(backdrop.mesh);
+
+  const geometry = new TorusGeometry(0.7, 0.24, 24, 64);
+  const material = new MeshStandardMaterial({
+    name: 'about-form',
+    color: 0xc8b6ff,
+    metalness: 0.45,
+    roughness: 0.3,
+  });
+  const mesh = new Mesh(geometry, material);
+  mesh.name = 'about-form';
+  mesh.rotation.x = 0.55;
+  mesh.userData.pickId = 'about-form';
+  scene.add(mesh);
+  const lights = addLights(scene);
+  let time = 0;
+
+  return {
+    name: 'about',
+    scene,
+    camera,
+    backdrop,
+    backdropMaterial: backdrop.material,
+    backdropUniforms: backdrop.uniforms,
+    mesh,
+    lights,
+    update(dt = 0) {
+      const step = Number.isFinite(Number(dt)) ? Number(dt) : 0;
+      time += step;
+      mesh.rotation.y = time * 0.32;
+      mesh.rotation.z = Math.sin(time * 0.25) * 0.18;
       backdrop.uniforms.uTime.value = time;
     },
     resize(width, height) {

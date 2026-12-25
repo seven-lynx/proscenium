@@ -356,6 +356,7 @@ async function main() {
       particlesCpu: api.particlesCpu,
       timelineProgress: api.timelineProgress,
       pose: api.pose,
+      bridgeState: api.bridgeState,
       stats: stats ? JSON.parse(JSON.stringify(stats)) : null,
       fallback: (() => {
         const node = document.querySelector('[data-showcase-fallback]');
@@ -384,25 +385,28 @@ async function main() {
     });
     requests.length = 0;
 
-    // Hero route: PBR hero loaded through the app-side GLTFLoader, environment helper called,
-    // procedural backdrop present and the high-tier post chain through passesFor.
-    await load('?route=hero&tier=high', false);
+    // Home route: PBR hero loaded through the app-side GLTFLoader, environment helper called,
+    // procedural backdrop present, the high-tier post chain through passesFor and readable DOM.
+    await load('?route=home&tier=high', false);
     await waitFor('window.__PROSCENIUM_SHOWCASE__.heroLoaded === true', 15000, 'hero gltf loaded');
-    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 2', 20000, 'hero frames');
+    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 2', 20000, 'home route frames');
     await sleep(300);
-    const heroState = await showcase();
-    assert.equal(heroState.route, 'hero', 'hero route');
-    assert.equal(heroState.heroLoaded, true, 'hero PBR gltf loaded');
-    assert.equal(heroState.envHelperCalled, true, 'environment helper called');
-    assert.equal(heroState.backdrop, true, 'procedural shader backdrop');
-    assert.deepEqual(heroState.passNames, ['bloom', 'grain', 'grade'], 'high tier passesFor order');
-    assert.ok(heroState.frames >= 2, 'hero rendered frames');
-    assert.ok(heroState.drawCalls >= 1, 'hero draw calls');
-    assertNoErrors('hero');
-    results.push(`hero route PBR gltf loaded, environment helper called (applied ${heroState.envApplied}), backdrop shader, passes ${heroState.passNames.join(' -> ')}`);
+    const homeState = await showcase();
+    assert.equal(homeState.route, 'home', 'home route');
+    assert.equal(homeState.heroLoaded, true, 'hero PBR gltf loaded');
+    assert.equal(homeState.envHelperCalled, true, 'environment helper called');
+    assert.equal(homeState.backdrop, true, 'procedural shader backdrop');
+    assert.deepEqual(homeState.passNames, ['bloom', 'grain', 'grade'], 'high tier passesFor order');
+    assert.ok(homeState.frames >= 2, 'home rendered frames');
+    assert.ok(homeState.drawCalls >= 1, 'home draw calls');
+    assert.equal(await evaluate('document.querySelector(\'[data-route-panel="home"]\').hidden', 'home panel'), false, 'home DOM panel visible');
+    assert.ok(homeState.bridgeState && homeState.bridgeState.planes.length >= 1, 'home has bridged planes');
+    assert.ok(homeState.bridgeState.planes.some((plane) => plane.id === 'home-card-1'), 'home-card-1 bridged');
+    assertNoErrors('home');
+    results.push(`route home: PBR gltf loaded, environment helper called (applied ${homeState.envApplied}), backdrop shader, passes ${homeState.passNames.join(' -> ')}, bridge planes ${homeState.bridgeState.planes.length}`);
 
     // Loader progress: asset registry events, the progress DOM line and tier variant request.
-    const progressState = await showcase();
+    const progressState = homeState;
     const events = progressState.progressEvents;
     assert.ok(Array.isArray(events) && events.length >= 3, 'asset registry reports progress events');
     assert.equal(events[0].loaded, 0, 'progress starts at 0 loaded');
@@ -426,22 +430,52 @@ async function main() {
     results.push(`network ${[...new Set(requests)].length} local request(s): page, showcase bundle and committed hero.gltf`);
 
     await waitFor('window.__PROSCENIUM_SHOWCASE__.preloaded.project === true', 8000, 'upcoming route preload');
-    results.push('upcoming-route preload built the project route during idle');
+    results.push('upcoming-route preload built the work, project and about routes during idle');
 
-    // Both routes render, and the cross-fade returns to hero without console errors.
-    await evaluate('document.querySelector(\'[data-route="project"]\').click(); true', 'route project click');
-    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "project"', 4000, 'route project');
-    await waitFor('window.__PROSCENIUM_STATS__.framesRendered >= 3', 15000, 'project route frames');
+    // Bridge planes track a scrolling DOM element and follow a viewport resize.
+    await evaluate('window.scrollTo(0, 0); true', 'bridge scroll top');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.some((p) => p.id === "home-deck")', 6000, 'home-deck bridge plane');
+    const deckBefore = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck before');
+    assert.ok(deckBefore && deckBefore.w > 0, 'home-deck plane projected');
+    await evaluate('window.scrollTo(0, 200); true', 'bridge scroll down');
+    await waitFor(`(() => { const p = window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((each) => each.id === "home-deck"); return !!p && Math.abs(p.cy - ${deckBefore.cy}) > 40; })()`, 6000, 'bridge plane follows scroll');
+    const deckScrolled = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck scrolled');
+    assert.ok(Math.abs(deckScrolled.cy - deckBefore.cy) > 40, 'bridge plane cy tracks scroll');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 960, height: 700, deviceScaleFactor: 1, mobile: false });
+    await waitFor(`(() => { const p = window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((each) => each.id === "home-deck"); return !!p && Math.abs(p.w - ${deckBefore.w}) > 30; })()`, 8000, 'bridge plane follows resize');
+    const deckResized = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck resized');
+    assert.ok(Math.abs(deckResized.w - deckBefore.w) > 30, 'bridge plane w tracks resize');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await evaluate('window.scrollTo(0, 0); true', 'reset scroll after bridge check');
+    await sleep(300);
+    assertNoErrors('bridge tracking');
+    results.push(`bridge planes track scroll and resize (home-deck cy ${deckBefore.cy.toFixed(1)} -> ${deckScrolled.cy.toFixed(1)}, w ${deckBefore.w.toFixed(1)} -> ${deckResized.w.toFixed(1)})`);
+
+    // Four hash routes each render a scene behind a readable DOM panel, with bridged planes:
+    // route home, route work, route project and route about rows are printed below.
+    for (const [id, planeId] of [
+      ['work', 'work-card-1'],
+      ['project', 'project-card-1'],
+      ['about', 'about-card-1'],
+    ]) {
+      const before = await showcase();
+      await evaluate(`document.querySelector('[data-route="${id}"]').click(); true`, `route ${id} click`);
+      await waitFor(`window.__PROSCENIUM_SHOWCASE__.route === "${id}"`, 4000, `route ${id}`);
+      await waitFor(`window.__PROSCENIUM_STATS__.framesRendered > ${before.stats.framesRendered}`, 15000, `route ${id} frames`);
+      await sleep(450);
+      const current = await showcase();
+      assert.equal(current.route, id, `route ${id} state`);
+      assert.equal(await evaluate(`document.querySelector('[data-route-panel="${id}"]').hidden`, `${id} panel`), false, `route ${id} panel visible`);
+      assert.equal(await evaluate(`document.querySelector('[data-route-deck-panel="${id}"]').hidden`, `${id} deck panel`), false, `route ${id} deck visible`);
+      assert.ok(current.bridgeState.planes.some((plane) => plane.id === planeId), `route ${id} bridges ${planeId}`);
+      assertNoErrors(`route ${id}`);
+      results.push(`route ${id}: rendered frames ${current.stats.framesRendered}, DOM panel and deck readable, bridge planes ${current.bridgeState.planes.length} (${planeId} tracked)`);
+    }
+    await evaluate('document.querySelector(\'[data-route="home"]\').click(); true', 'route home return');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "home"', 4000, 'route home return');
     await sleep(700);
-    assertNoErrors('project route');
-    await evaluate('document.querySelector(\'[data-route="hero"]\').click(); true', 'route hero click');
-    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "hero"', 4000, 'route hero');
-    await sleep(250);
-    assertNoErrors('route return');
-    results.push('project route renders through the cross-fade and returns to hero with no console errors');
-
-    // No console errors across a normal run (exceptions and console.error).
-    results.push('console no uncaught exceptions or console errors on the hero route');
+    assertNoErrors('route return home');
+    results.push('console no uncaught exceptions or console errors across the four routes');
 
     // Picking: hover the hero mesh, select by clicking the canvas and by the focusable DOM
     // proxies (click, keyboard Enter and Space), with mirrored aria-pressed state.
