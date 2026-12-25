@@ -703,3 +703,15 @@ test('the roadmap doc lists the next toolkit phases 263-267 with delivery and pr
   assert.match(text, /Phase 266 input capture and deterministic replay.*proof `test\/record\*\.test\.js`/);
   assert.match(text, /Phase 267 live motion and memory governor.*proof `test\/governor\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 268-272 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 268; phase <= 272; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 268 critically damped interaction springs.*proof `test\/spring\*\.test\.js`/);
+  assert.match(text, /Phase 269 scroll-to-camera path and wheel inertia.*proof `test\/scrollpath\*\.test\.js`/);
+  assert.match(text, /Phase 270 authoring overlay and shader hot-reload.*proof `test\/authoring\*\.test\.js`/);
+  assert.match(text, /Phase 271 software-GL downgrade and canvas reserve.*proof `test\/degrade\*\.test\.js`/);
+  assert.match(text, /Phase 272 multi-mip bloom and anamorphic streak.*proof `test\/streak\*\.test\.js`/);
+});
