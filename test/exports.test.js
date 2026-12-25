@@ -83,6 +83,7 @@ const MODULES = {
   './contract': 'src/contract/index.js',
   './staged': 'src/staged/index.js',
   './prefs': 'src/prefs/index.js',
+  './seek': 'src/seek/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1255,4 +1256,23 @@ test('the prefs subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.PREF_KEYS));
   assert.ok(Object.isFrozen(namespace.PREF_KEYS));
+});
+
+test('the seek subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/seek');
+  const names = [
+    'resolveSeekTier',
+    'seekSettings',
+    'chapterRanges',
+    'seekProgress',
+    'seekChapters',
+    'seekAnchor',
+    'seekStep',
+    'createSeek',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./seek`);
+  }
+  assert.ok(Array.isArray(namespace.SEEK_SOURCES));
+  assert.ok(Object.isFrozen(namespace.SEEK_SOURCES));
 });
