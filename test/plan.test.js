@@ -641,3 +641,9 @@ test('the plan doc keeps its required sections', () => {
     );
   }
 });
+
+test('the roadmap doc lists the next toolkit phase 260 with delivery and proof', () => {
+  const text = scope();
+  assert.match(text, /^### Phase 260: /m, 'the plan names phase 260');
+  assert.match(text, /Phase 260 dust motes and sunbeam drift.*proof `test\/motes\*\.test\.js`/);
+});

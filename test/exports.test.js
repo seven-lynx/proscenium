@@ -938,3 +938,21 @@ test('the default entry and src/stage.js import no opt-in module directory', () 
     }
   }
 });
+
+test('the sequin subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/sequin');
+  const names = [
+    'resolveSequinTier',
+    'sequinSettings',
+    'pailletteGrid',
+    'glintField',
+    'sequinRamp',
+    'createSequinRig',
+    'sequinSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./sequin`);
+  }
+  assert.equal(typeof namespace.SEQUIN_GLSL, 'string');
+  assert.equal(typeof namespace.SEQUIN_GLSL_SHA256, 'string');
+});
