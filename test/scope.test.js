@@ -101,6 +101,15 @@ test('the module map carries the phase 24 text budget row and export', () => {
   assert.equal(pkg.exports?.['./text'], './src/text/index.js', 'package.json exports ./text to the text module');
 });
 
+test('the module map carries the phase 33 transitions budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./transitions`'));
+  assert.ok(row, 'the module map has a ./transitions row');
+  assert.match(row, /^\|\s*transitions\s*\|\s*`\.\/transitions`\s*\|/, 'the transitions row is named transitions and uses ./transitions');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the transitions row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./transitions'], './src/transitions/index.js', 'package.json exports ./transitions to the transitions module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
