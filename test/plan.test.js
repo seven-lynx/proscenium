@@ -739,3 +739,15 @@ test('the roadmap doc lists the next toolkit phases 278-282 with delivery and pr
   assert.match(text, /Phase 281 texture-held particle state.*proof `test\/gpustate\*\.test\.js`/);
   assert.match(text, /Phase 282 refresh-rate normalized pacing.*proof `test\/pacing\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 283-287 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 283; phase <= 287; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 283 user-preference and device-environment matrix.*proof `test\/prefs\*\.test\.js`/);
+  assert.match(text, /Phase 284 bidi and ligature-aware text mirror layout.*proof `test\/bidi\*\.test\.js`/);
+  assert.match(text, /Phase 285 gesture-gated canvas clip recording.*proof `test\/recorder\*\.test\.js`/);
+  assert.match(text, /Phase 286 media and sensor consent gate.*proof `test\/consent\*\.test\.js`/);
+  assert.match(text, /Phase 287 deterministic share-card composition.*proof `test\/sharecard\*\.test\.js`/);
+});

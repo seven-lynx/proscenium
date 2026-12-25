@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-282). Source audit: coordinator report
+the phase plan (phases 11-287). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -203,6 +203,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | ambient | `./ambient` | <= 3 KB brotli |
 | gpustate | `./gpustate` | <= 3 KB brotli |
 | pacing | `./pacing` | <= 3 KB brotli |
+| prefs | `./prefs` | <= 3 KB brotli |
+| bidi | `./bidi` | <= 3 KB brotli |
+| recorder | `./recorder` | <= 3 KB brotli |
+| consent | `./consent` | <= 3 KB brotli |
+| sharecard | `./sharecard` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -533,3 +538,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 280 always-on ambient life: opt-in `./ambient` time-driven camera wobble, pointer-velocity roll, curl-noise flow bias and looping creature drift descriptors, tier wobble and particle budgets, hidden/offscreen pause and reduced-motion still frame; proof `test/ambient*.test.js` plus camera/particles rows.
 - Phase 281 texture-held particle state: opt-in `./gpustate` spawn, velocity and life state texture descriptors, deterministic seeded initial state, spawn and recycle lifecycle policy, tier texel and particle budgets and reduced-motion poster state; proof `test/gpustate*.test.js` plus particles rows.
 - Phase 282 refresh-rate normalized pacing: opt-in `./pacing` refresh-rate estimate, frame-rate-normalized lerp, fixed-step accumulator, hitch and catch-up caps, tier step budgets and reduced-motion zero idle steps; proof `test/pacing*.test.js` plus clockwork rows.
+
+### Phases 283-287: production toolkit XXXVII (research briefs and gap audit, 2026-12-25)
+- Phase 283 user-preference and device-environment matrix: opt-in `./prefs` validated reduced-motion, reduced-transparency, contrast, forced-colors, save-data, memory, cores, battery and connection descriptors read from plain injected sources, downgrade-only preference tier hints, change subscriptions and reduced-motion static pose; proof `test/prefs*.test.js` plus tier/prefs rows.
+- Phase 284 bidi and ligature-aware text mirror layout: opt-in `./bidi` paragraph direction detection, bidi run splitting, ligature fallback and missing-glyph skip descriptors that keep DOM text authoritative, tier run and glyph budgets and reduced-motion static mirror; proof `test/bidi*.test.js` plus text rows.
+- Phase 285 gesture-gated canvas clip recording: opt-in `./recorder` MediaRecorder codec negotiation, chunk and duration caps, gesture unlock, visibility pause and reduced-motion poster fallback descriptors, tier clip and byte budgets and reduced-motion static poster; proof `test/recorder*.test.js` plus capture rows.
+- Phase 286 media and sensor consent gate: opt-in `./consent` per-capability permission state, gesture-gated ask and remember, denied and unavailable fallback descriptors, no auto-ask before interaction, tier request and storage budgets and reduced-motion static gate; proof `test/consent*.test.js` plus audio/caps rows.
+- Phase 287 deterministic share-card composition: opt-in `./sharecard` aspect presets, safe margins, title and logo slot validation and deterministic poster render descriptors, tier fill and resolution budgets and reduced-motion static card; proof `test/sharecard*.test.js` plus golden/capture rows.
