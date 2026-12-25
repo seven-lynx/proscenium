@@ -93,7 +93,8 @@
     "./passive": "./src/passive/index.js",
     "./packer": "./src/packer/index.js",
     "./spring": "./src/spring/index.js",
-    "./scrollpath": "./src/scrollpath/index.js"
+    "./scrollpath": "./src/scrollpath/index.js",
+    "./authoring": "./src/authoring/index.js"
   },
   "scripts": {
     "test": "node --test",

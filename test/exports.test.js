@@ -92,6 +92,7 @@ const MODULES = {
   './packer': 'src/packer/index.js',
   './spring': 'src/spring/index.js',
   './scrollpath': 'src/scrollpath/index.js',
+  './authoring': 'src/authoring/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1439,5 +1440,24 @@ test('the scrollpath subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./scrollpath`);
+  }
+});
+
+test('the authoring subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/authoring');
+  const names = [
+    'resolveAuthoringTier',
+    'authoringSettings',
+    'panelDescriptor',
+    'shaderHotSwap',
+    'scrubOverSeek',
+    'createAuthoring',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./authoring`);
+  }
+  const entry = await import('../src/index.js');
+  for (const name of names) {
+    assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
   }
 });
