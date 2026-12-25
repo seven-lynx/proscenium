@@ -647,3 +647,12 @@ test('the roadmap doc lists the next toolkit phase 260 with delivery and proof',
   assert.match(text, /^### Phase 260: /m, 'the plan names phase 260');
   assert.match(text, /Phase 260 dust motes and sunbeam drift.*proof `test\/motes\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 261-262 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 261; phase <= 262; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 261 celtic knotwork and interlace braids.*proof `test\/knot\*\.test\.js`/);
+  assert.match(text, /Phase 262 shibori tie-dye and bound-resist folds.*proof `test\/shibori\*\.test\.js`/);
+});

@@ -10,6 +10,7 @@
     ".": "./src/index.js",
     "./noise": "./src/noise.js",
     "./sequin": "./src/sequin/index.js",
+    "./mycelium": "./src/mycelium/index.js",
     "./assets": "./src/assets/index.js",
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",
