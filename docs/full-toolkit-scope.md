@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-307). Source audit: coordinator report
+the phase plan (phases 11-312). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -228,6 +228,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | rail | `./rail` | <= 3 KB brotli |
 | disclosure | `./disclosure` | <= 3 KB brotli |
 | backdrop | `./backdrop` | <= 3 KB brotli |
+| viewname | `./viewname` | <= 3 KB brotli |
+| restore | `./restore` | <= 3 KB brotli |
+| spline | `./spline` | <= 3 KB brotli |
+| track | `./track` | <= 3 KB brotli |
+| contain | `./contain` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -589,3 +594,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 305 DOM chapter progress rail: opt-in `./rail` sticky reading-progress fill, chapter markers, active aria-current chapter, percent aria-valuenow, 44 px marker link targets, pointer-events none on the decorative fill and a static reduced-motion fill; proof `test/rail*.test.js` plus chapters/a11y rows.
 - Phase 306 native details disclosure mirror sync: opt-in `./disclosure` DOM details and summary authoritative open state, toggle and focus events, mirrored panel cross-fade on the same clock, aria-expanded parity, focus return and an instant reduced-motion open; proof `test/disclosure*.test.js` plus text/transitions rows.
 - Phase 307 no-WebGL2 static CSS backdrop: opt-in `./backdrop` deterministic CSS gradient and grain rule from shared colour tokens, palette contrast compliance, zero canvas bytes when WebGL2 is unavailable, tier stop budgets and reduced-motion static rule; proof `test/backdrop*.test.js` plus a11y/color rows.
+### Phases 308-312: production toolkit XLII (art direction gaps and research briefs, 2026-12-25)
+- Phase 308 DOM view-transition name registry: opt-in `./viewname` validated and sanitized `view-transition-name` assignment, unique name and `view-transition-class` plus `view-transition-scope` descriptor registry, shared-element pair mapping and ownership conflict resolution, cleanup on dispose, tier entry budgets and an instant reduced-motion cut; proof `test/viewname*.test.js` plus transitions/bridge rows.
+- Phase 309 WebGL context restore and renderer rebuild: opt-in `./restore` ordered `webglcontextrestored` rebuild plan for renderer, program cache, textures and render targets, tier revalidation, deterministic first frame, DOM-readable fallback when restore fails and a reduced-motion static frame; proof `test/restore*.test.js` plus stage/caps rows.
+- Phase 310 looping ambient creature splines: opt-in `./spline` deterministic looping spline paths for one or two ambient creatures, enter and leave envelopes, bell and tentacle pulse weights, pointer-velocity bias, hidden and offscreen pause, tier path and sample budgets and a reduced-motion still pose; proof `test/spline*.test.js` plus ambient/panes rows.
+- Phase 311 sticky scroll-track chapter geometry: opt-in `./track` tall native scroll-track layout descriptors, sticky full-viewport canvas box, chapter section offsets and anchor targets, overlapping progress mapping, resize and visualViewport recompute and reduced-motion static framing; proof `test/track*.test.js` plus seek/rail rows.
+- Phase 312 CSS containment and content-visibility guards: opt-in `./contain` per-chapter `contain` and `content-visibility` policy descriptors, IntersectionObserver activation, layout-scope and scroll-anchor stability, offscreen deactivation, tier element budgets and a reduced-motion static policy; proof `test/contain*.test.js` plus bridge/vitals rows.
