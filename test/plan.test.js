@@ -823,3 +823,15 @@ test('the roadmap doc lists the next toolkit phases 313-317 with delivery and pr
   assert.match(text, /Phase 316 long-task and shader-compile hitch telemetry.*proof `test\/hitch\*\.test\.js`/);
   assert.match(text, /Phase 317 scene setup error boundary and readable DOM retry.*proof `test\/boundary\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 318-322 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 318; phase <= 322; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 318 passive-only input contract and coarse-pointer audit.*proof `test\/passive\*\.test\.js`/);
+  assert.match(text, /Phase 319 context-limit tier gates and renderer-hint policy.*proof `test\/limits\*\.test\.js`/);
+  assert.match(text, /Phase 320 hero-subset readiness registry.*proof `test\/readiness\*\.test\.js`/);
+  assert.match(text, /Phase 321 codec deferral and loader-boundary manifest.*proof `test\/codecs\*\.test\.js`/);
+  assert.match(text, /Phase 322 fixed-screen and native-scroll chapter mode contract.*proof `test\/screenmode\*\.test\.js`/);
+});

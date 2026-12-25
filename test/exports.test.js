@@ -88,6 +88,7 @@ const MODULES = {
   './warp': 'src/warp/index.js',
   './viewname': 'src/viewname/index.js',
   './workerrender': 'src/workerrender/index.js',
+  './passive': 'src/passive/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1370,4 +1371,24 @@ test('the workerrender subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.WORKERRENDER_MESSAGES));
   assert.ok(Object.isFrozen(namespace.WORKERRENDER_MESSAGES));
+});
+
+test('the passive subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/passive');
+  const names = [
+    'resolvePassiveTier',
+    'passiveSettings',
+    'passiveListener',
+    'passiveAudit',
+    'passivePointer',
+    'passiveIntent',
+    'createPassive',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./passive`);
+  }
+  assert.ok(Array.isArray(namespace.PASSIVE_EVENTS));
+  assert.ok(Object.isFrozen(namespace.PASSIVE_EVENTS));
+  assert.ok(Array.isArray(namespace.PASSIVE_VIOLATIONS));
+  assert.ok(Object.isFrozen(namespace.PASSIVE_VIOLATIONS));
 });
