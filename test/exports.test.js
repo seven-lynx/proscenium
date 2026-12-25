@@ -81,6 +81,7 @@ const MODULES = {
   './color': 'src/color/index.js',
   './framing': 'src/framing/index.js',
   './contract': 'src/contract/index.js',
+  './staged': 'src/staged/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1219,3 +1220,22 @@ test('the contract subpath exports the documented helpers', async () => {
   assert.ok(Object.isFrozen(namespace.CONTRACT_CHECKS));
 });
 
+
+
+test('the staged subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/staged');
+  const names = [
+    'resolveStagedTier',
+    'stagedSettings',
+    'planStagedTasks',
+    'stagedReadiness',
+    'stagedMilestones',
+    'createStagedLoader',
+    'createIdleQueue',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./staged`);
+  }
+  assert.ok(Array.isArray(namespace.STAGED_PHASES));
+  assert.ok(Object.isFrozen(namespace.STAGED_PHASES));
+});
