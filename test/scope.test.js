@@ -208,6 +208,16 @@ test('the module map carries the phase 278 staged budget row and export', () => 
   assert.ok(row.includes('<= 3 KB brotli'), 'the staged row carries its <= 3 KB brotli budget');
   assert.equal(pkg.exports?.['./staged'], './src/staged/index.js', 'package.json exports ./staged to the staged module');
 });
+
+test('the module map carries the phase 283 prefs budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./prefs`'));
+  assert.ok(row, 'the module map has a ./prefs row');
+  assert.match(row, /^\|\s*prefs\s*\|\s*`\.\/prefs`\s*\|/, 'the prefs row is named prefs and uses ./prefs');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the prefs row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./prefs'], './src/prefs/index.js', 'package.json exports ./prefs to the prefs module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');

@@ -82,6 +82,7 @@ const MODULES = {
   './framing': 'src/framing/index.js',
   './contract': 'src/contract/index.js',
   './staged': 'src/staged/index.js',
+  './prefs': 'src/prefs/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1238,4 +1239,20 @@ test('the staged subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.STAGED_PHASES));
   assert.ok(Object.isFrozen(namespace.STAGED_PHASES));
+});
+
+test('the prefs subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/prefs');
+  const names = [
+    'resolvePrefsTier',
+    'prefsSettings',
+    'readPrefs',
+    'prefsSignals',
+    'createPrefsWatcher',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./prefs`);
+  }
+  assert.ok(Array.isArray(namespace.PREF_KEYS));
+  assert.ok(Object.isFrozen(namespace.PREF_KEYS));
 });
