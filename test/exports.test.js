@@ -87,6 +87,7 @@ const MODULES = {
   './seam': 'src/seam/index.js',
   './warp': 'src/warp/index.js',
   './viewname': 'src/viewname/index.js',
+  './workerrender': 'src/workerrender/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1350,4 +1351,23 @@ test('the viewname subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.VIEWNAME_SCOPES));
   assert.ok(Object.isFrozen(namespace.VIEWNAME_SCOPES));
+});
+
+test('the workerrender subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/workerrender');
+  const names = [
+    'resolveWorkerRenderTier',
+    'workerrenderSettings',
+    'workerrenderSize',
+    'workerrenderPlan',
+    'workerrenderMessage',
+    'workerrenderMirror',
+    'workerrenderFallback',
+    'createWorkerRender',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./workerrender`);
+  }
+  assert.ok(Array.isArray(namespace.WORKERRENDER_MESSAGES));
+  assert.ok(Object.isFrozen(namespace.WORKERRENDER_MESSAGES));
 });
