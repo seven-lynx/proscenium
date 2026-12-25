@@ -84,6 +84,7 @@ const MODULES = {
   './staged': 'src/staged/index.js',
   './prefs': 'src/prefs/index.js',
   './seek': 'src/seek/index.js',
+  './seam': 'src/seam/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1275,4 +1276,24 @@ test('the seek subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.SEEK_SOURCES));
   assert.ok(Object.isFrozen(namespace.SEEK_SOURCES));
+});
+
+test('the seam subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/seam');
+  const names = [
+    'resolveSeamTier',
+    'seamSettings',
+    'seamBeats',
+    'seamProgress',
+    'seamHold',
+    'seamFailure',
+    'createSeam',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./seam`);
+  }
+  assert.ok(Array.isArray(namespace.SEAM_BEATS));
+  assert.ok(Object.isFrozen(namespace.SEAM_BEATS));
+  assert.equal(typeof namespace.SEAM_LOADING_COPY, 'string');
+  assert.equal(typeof namespace.SEAM_FAIL_COPY, 'string');
 });
