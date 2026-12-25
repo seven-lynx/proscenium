@@ -70,6 +70,7 @@ const MODULES = {
   './mycelium': 'src/mycelium/index.js',
   './bridge': 'src/bridge/index.js',
   './text': 'src/text/index.js',
+  './transitions': 'src/transitions/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1008,4 +1009,18 @@ test('the text subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.TEXT_GLSL, 'string');
   assert.equal(typeof namespace.TEXT_GLSL_SHA256, 'string');
+});
+
+test('the transitions subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/transitions');
+  const names = [
+    'supportsViewTransitions',
+    'createTransitionMachine',
+    'runViewTransition',
+    'sharedElementPairs',
+    'createTransitionRouter',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./transitions`);
+  }
 });
