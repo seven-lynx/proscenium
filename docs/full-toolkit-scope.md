@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-322). Source audit: coordinator report
+the phase plan (phases 11-327). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -243,6 +243,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | readiness | `./readiness` | <= 3 KB brotli |
 | codecs | `./codecs` | <= 3 KB brotli |
 | screenmode | `./screenmode` | <= 3 KB brotli |
+| packer | `./packer` | <= 3 KB brotli |
+| trim | `./trim` | <= 3 KB brotli |
+| ladder | `./ladder` | <= 3 KB brotli |
+| cast | `./cast` | <= 3 KB brotli |
+| crossdoc | `./crossdoc` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -622,3 +627,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 320 hero-subset readiness registry: opt-in `./readiness` per-resource readiness 0..1, weighted hero and secondary progress, minimum-viable release threshold, first-frame ready flag, timeout and failure states, milestone-only status, tier resource and sample budgets and a reduced-motion instant ready; proof `test/readiness*.test.js` plus staged/assets rows.
 - Phase 321 codec deferral and loader-boundary manifest: opt-in `./codecs` build-time codec manifest with meshopt-over-Draco rationale, KTX2/Basis transcode flags, decoder byte budget, banned `three/addons/*` loader import audit, tier decoder budgets and a reduced-motion static manifest; proof `test/codecs*.test.js` plus assets/payload rows.
 - Phase 322 fixed-screen and native-scroll chapter mode contract: opt-in `./screenmode` per-page fixed single-screen or native-scroll mode selection, chapter moment boundaries, scroll-synced decorative param mapping without hijack, intent chapter jumps, hash parity, resize and visualViewport recompute, tier element budgets and a reduced-motion static mode; proof `test/screenmode*.test.js` plus track/seek rows.
+### Phases 323-327: production toolkit XLV (research briefs and art direction, 2026-12-25)
+- Phase 323 build-time texture atlas packing and content-hash manifest: opt-in `./packer` shelf-packed atlas descriptors with cell size, padding, bleed, power-of-two and rotation, deterministic content-hash manifest rows, orphan and unlisted-asset audit, zero runtime bytes, tier page, asset and byte budgets and a reduced-motion static manifest; proof `test/packer*.test.js` plus codecs/payload rows.
+- Phase 324 idle GPU resource trim and wake rehydration: opt-in `./trim` hidden and offscreen idle grace descriptors, byte-cost ordered trim candidates, release and rehydrate plan, warm hysteresis across short absences, tier idle and byte budgets and a reduced-motion immediate trim; proof `test/trim*.test.js` plus budget/boundary rows.
+- Phase 325 cheapest-lever-first tier degradation ladder: opt-in `./ladder` ordered DPR, particle and instance count, post-effect and 30 fps lever descriptors, one-way hysteretic step, cooldown and thermal guard handoff, tier lever budgets and a reduced-motion static tier; proof `test/ladder*.test.js` plus resolution/tier rows.
+- Phase 326 deterministic ambient cast schedule: opt-in `./cast` per-chapter cast windows for one or two autonomous creatures, enter and leave envelopes, max concurrent cast per tier, hidden and offscreen pause and a reduced-motion still pose; proof `test/cast*.test.js` plus spline/ambient rows.
+- Phase 327 cross-document view-transition manifest: opt-in `./crossdoc` `@view-transition { navigation: auto }` descriptor generator, route-pair `view-transition-name` parity audit, persisted-pageshow reset and reduced-motion instant cut, no GL seam across documents, tier bytes and a reduced-motion static route; proof `test/crossdoc*.test.js` plus viewname/transitions rows.

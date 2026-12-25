@@ -835,3 +835,15 @@ test('the roadmap doc lists the next toolkit phases 318-322 with delivery and pr
   assert.match(text, /Phase 321 codec deferral and loader-boundary manifest.*proof `test\/codecs\*\.test\.js`/);
   assert.match(text, /Phase 322 fixed-screen and native-scroll chapter mode contract.*proof `test\/screenmode\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 323-327 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 323; phase <= 327; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 323 build-time texture atlas packing and content-hash manifest.*proof `test\/packer\*\.test\.js`/);
+  assert.match(text, /Phase 324 idle GPU resource trim and wake rehydration.*proof `test\/trim\*\.test\.js`/);
+  assert.match(text, /Phase 325 cheapest-lever-first tier degradation ladder.*proof `test\/ladder\*\.test\.js`/);
+  assert.match(text, /Phase 326 deterministic ambient cast schedule.*proof `test\/cast\*\.test\.js`/);
+  assert.match(text, /Phase 327 cross-document view-transition manifest.*proof `test\/crossdoc\*\.test\.js`/);
+});
