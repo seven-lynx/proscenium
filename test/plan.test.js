@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const plan = () => readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
@@ -629,6 +629,41 @@ test('the plan runs at most 20 phases ahead of the built modules', () => {
   assert.ok(
     named - built <= 20,
     `the roadmap names phase ${named} while the newest built module is phase ${built}: ${named - built} phases ahead, cap 20`,
+  );
+});
+
+function siteGradeSection() {
+  const text = plan().replace(/\r\n|\r/g, '\n');
+  const start = text.indexOf('## Site-grade build order');
+  assert.notEqual(start, -1, 'docs/plan.md keeps the ## Site-grade build order section');
+  const rest = text.slice(start);
+  const next = rest.indexOf('\n## ', 1);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+test('the plan builds site-grade phases before effect phases', () => {
+  const section = siteGradeSection();
+  assert.match(section, /owner 2026-12-24/, 'the section records the owner decision date');
+  assert.match(section, /extend-plan steps and new effect phases are paused/, 'the section pauses new phases');
+  assert.match(section, /lowest-numbered unbuilt phase on the list before any phase not on it/, 'the section states the lane order');
+  const listed = [...section.matchAll(/^- Phase (\d+) [^\n]*proof `test\/([a-z0-9-]+)\*\.test\.js`/gm)]
+    .map(([, phase, key]) => ({ phase: Number(phase), key }));
+  assert.equal(listed.length, 12, 'the section lists twelve site-grade phases with proof keys');
+  const expected = [21, 24, 33, 197, 44, 28, 43, 25, 22, 34, 178, 32];
+  for (const phase of expected) {
+    assert.ok(listed.some((entry) => entry.phase === phase), `the section lists phase ${phase}`);
+  }
+  const files = readdirSync(new URL('../test', import.meta.url));
+  const hasProof = (key) => files.some((name) => new RegExp(`^${key}[^/]*\\.test\\.js$`).test(name));
+  const listedPhases = new Set(listed.map((entry) => entry.phase));
+  const unlistedBuilt = [...scope().matchAll(/^- Phase (\d+)\b[^\n]*proof `test\/([a-z0-9-]+)\*\.test\.js`/gm)]
+    .map(([, phase, key]) => ({ phase: Number(phase), key }))
+    .filter((entry) => entry.phase > 242 && !listedPhases.has(entry.phase) && hasProof(entry.key));
+  const missingListed = listed.filter((entry) => !hasProof(entry.key));
+  assert.ok(
+    unlistedBuilt.length === 0 || missingListed.length === 0,
+    `effect phase(s) ${unlistedBuilt.map((entry) => entry.phase).join(', ')} are built while site-grade phase(s) `
+      + `${missingListed.map((entry) => entry.phase).join(', ')} lack their proof test`,
   );
 });
 
