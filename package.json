@@ -89,7 +89,8 @@
     "./wood": "./src/wood/index.js",
     "./plasma": "./src/plasma/index.js",
     "./clockwork": "./src/clockwork/index.js",
-    "./workerrender": "./src/workerrender/index.js"
+    "./workerrender": "./src/workerrender/index.js",
+    "./passive": "./src/passive/index.js"
   },
   "scripts": {
     "test": "node --test",
