@@ -90,6 +90,7 @@ const MODULES = {
   './workerrender': 'src/workerrender/index.js',
   './passive': 'src/passive/index.js',
   './packer': 'src/packer/index.js',
+  './spring': 'src/spring/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1407,5 +1408,20 @@ test('the packer subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./packer`);
+  }
+});
+
+test('the spring subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/spring');
+  const names = [
+    'resolveSpringTier',
+    'springSettings',
+    'stepSpring',
+    'settleTime',
+    'followDescriptor',
+    'createSpring',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./spring`);
   }
 });

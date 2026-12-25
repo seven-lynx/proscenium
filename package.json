@@ -91,7 +91,8 @@
     "./clockwork": "./src/clockwork/index.js",
     "./workerrender": "./src/workerrender/index.js",
     "./passive": "./src/passive/index.js",
-    "./packer": "./src/packer/index.js"
+    "./packer": "./src/packer/index.js",
+    "./spring": "./src/spring/index.js"
   },
   "scripts": {
     "test": "node --test",
