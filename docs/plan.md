@@ -81,7 +81,7 @@ Paused state per scene is kept in `sessionStorage` only (tab lifetime). Consumer
 ## First slice
 One standalone repository (`seven-lynx/proscenium`, package `@seven-lynx/proscenium`, MIT) with the lifecycle harness and the smallest demo: `mountStage` + `readCssTokens`, one procedural point-field scene and a 2D canvas control arm on the same DOM, an esbuild build, and one verification script that proves the budgets and accessibility rows. Walking skeleton, not the finished library.
 ## Roadmap
-Phases 11-302 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md). Phases 1-2 (first slice): lifecycle harness (`src/stage.js`, `src/tokens.js`, vendored `src/noise.js`, `docs/branding/` art baseline) and demo bench (`demo/bench.js`, `demo/bench-2d.js`, `tools/build-demo.mjs`, `tools/verify-demo.mjs`, `tools/measure-demo.mjs`).
+Phases 11-307 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md). Phases 1-2 (first slice): lifecycle harness (`src/stage.js`, `src/tokens.js`, vendored `src/noise.js`, `docs/branding/` art baseline) and demo bench (`demo/bench.js`, `demo/bench-2d.js`, `tools/build-demo.mjs`, `tools/verify-demo.mjs`, `tools/measure-demo.mjs`).
 Roadmap cap (owner delegated 2026-12-24): the plan runs at most 20 phases ahead of the built modules.
 Ahead is counted as the highest phase number named in [docs/full-toolkit-scope.md](full-toolkit-scope.md) minus the highest phase number whose opt-in subpath exports a built module in `package.json`; an extend-plan step stops when the plan is 20 phases ahead.
 Research update and release note (2026-12-23): Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add: WebGL2 only; renderer dispose order (req-11); downgrade-only tiers with hysteresis, `MAX_TEXTURE_SIZE` and `pageshow` (req-12); headless CI verify vs local GPU measure;
@@ -97,6 +97,7 @@ Phases 283-287 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add a user
 Phases 288-292 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add a continuous seek contract, cursor magnetic pull and spring follow, hero shader warm-up and time-to-first-frame, canvas box reserve and Core Web Vitals, and link pane spiral orbit to the toolkit.
 Phases 293-297 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add route seam hold and DOM-only recovery, per-chapter idle vignettes, motion-token choreography beats, intentional chapter navigation and focus sync, and a procedural-first payload ceiling gate to the toolkit.
 Phases 298-302 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add afterimage core morph and strand condensation, a chapter golden-frame matrix, route-by-route verification assertions, a low-tier performance sample and long-session soak, and a cursor ring press and trail contract to the toolkit.
+Phases 303-307 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add scroll-velocity transition warp, self-hosted font subset manifest and fallback metrics, a DOM chapter progress rail, native details disclosure mirror sync, and a no-WebGL2 static CSS backdrop to the toolkit.
 
 ## Site-grade build order
 Decided by the owner 2026-12-24: extend-plan steps and new effect phases are paused until every listed phase is built.
