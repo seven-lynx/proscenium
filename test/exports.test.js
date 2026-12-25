@@ -66,6 +66,7 @@ const MODULES = {
   './gossamer': 'src/gossamer/index.js',
   './wood': 'src/wood/index.js',
   './plasma': 'src/plasma/index.js',
+  './clockwork': 'src/clockwork/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -900,6 +901,24 @@ test('the plasma subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.PLASMA_GLSL, 'string');
   assert.equal(typeof namespace.PLASMA_GLSL_SHA256, 'string');
+});
+
+test('the clockwork subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/clockwork');
+  const names = [
+    'resolveClockworkTier',
+    'clockworkSettings',
+    'gearTrain',
+    'escapementTicks',
+    'clockworkRamp',
+    'createClockworkRig',
+    'clockworkSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./clockwork`);
+  }
+  assert.equal(typeof namespace.CLOCKWORK_GLSL, 'string');
+  assert.equal(typeof namespace.CLOCKWORK_GLSL_SHA256, 'string');
 });
 
 test('the default entry and src/stage.js import no opt-in module directory', () => {

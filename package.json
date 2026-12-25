@@ -65,7 +65,8 @@
     "./foam": "./src/foam/index.js",
     "./gossamer": "./src/gossamer/index.js",
     "./wood": "./src/wood/index.js",
-    "./plasma": "./src/plasma/index.js"
+    "./plasma": "./src/plasma/index.js",
+    "./clockwork": "./src/clockwork/index.js"
   },
   "scripts": {
     "test": "node --test",
