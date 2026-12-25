@@ -775,3 +775,15 @@ test('the roadmap doc lists the next toolkit phases 293-297 with delivery and pr
   assert.match(text, /Phase 296 intentional chapter navigation and focus sync.*proof `test\/chapters\*\.test\.js`/);
   assert.match(text, /Phase 297 procedural-first payload ceiling gate.*proof `test\/payload\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 298-302 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 298; phase <= 302; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 298 afterimage core morph and strand condensation.*proof `test\/afterimage\*\.test\.js`/);
+  assert.match(text, /Phase 299 chapter golden-frame matrix.*proof `test\/framemap\*\.test\.js`/);
+  assert.match(text, /Phase 300 route-by-route verification assertions.*proof `test\/routecheck\*\.test\.js`/);
+  assert.match(text, /Phase 301 low-tier performance sample and long-session soak.*proof `test\/lowperf\*\.test\.js`/);
+  assert.match(text, /Phase 302 cursor ring press and trail contract.*proof `test\/ring\*\.test\.js`/);
+});

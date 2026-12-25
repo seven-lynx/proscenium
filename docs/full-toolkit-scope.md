@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-297). Source audit: coordinator report
+the phase plan (phases 11-302). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -218,6 +218,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | choreo | `./choreo` | <= 3 KB brotli |
 | chapters | `./chapters` | <= 3 KB brotli |
 | payload | `./payload` | <= 3 KB brotli |
+| afterimage | `./afterimage` | <= 3 KB brotli |
+| framemap | `./framemap` | <= 3 KB brotli |
+| routecheck | `./routecheck` | <= 3 KB brotli |
+| lowperf | `./lowperf` | <= 3 KB brotli |
+| ring | `./ring` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -567,3 +572,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 295 motion-token choreography beats: opt-in `./choreo` validated fast, control, route, settle, seam and staged motion tokens from injected values, intent to settle beat timeline, shared eased progress and a 120 ms opacity-only reduced-motion collapse descriptors, tier beat and token budgets and reduced-motion static cut; proof `test/choreo*.test.js` plus transitions rows.
 - Phase 296 intentional chapter navigation and focus sync: opt-in `./chapters` hash, anchor, keyboard and click intent classification, native chapter seek without scroll hijack, heading focus only for intentional navigation, ordinary-scroll focus silence and focus return on failed seek descriptors, tier intent and step budgets and reduced-motion static chapter; proof `test/chapters*.test.js` plus focus/seek rows.
 - Phase 297 procedural-first payload ceiling gate: opt-in `./payload` per-subpath brotli byte manifest, pinned ceiling under the measured reference floor, texture, audio and WASM absence checks, per-tier byte budgets and a release report descriptors, tier byte budgets and reduced-motion static gate; proof `test/payload*.test.js` plus budget/release rows.
+### Phases 298-302: production toolkit XL (art direction gaps and research briefs, 2026-12-25)
+- Phase 298 afterimage core morph and strand condensation: opt-in `./afterimage` one afterimage core morphing between a threaded spindle and a luminous cloud with chapter progress, deterministic golden-angle strand offsets and twist, a residual afterimage echo, tier strand, particle and resolution budgets and a static reduced-motion core; proof `test/afterimage*.test.js` plus particles/geometry/echo rows.
+- Phase 299 chapter golden-frame matrix: opt-in `./framemap` one golden frame per chapter at desktop and narrow widths, reduced-motion and DOM-fallback frame pairs, per-pixel diff tolerance and a tier frame budget; proof `test/framemap*.test.js` plus golden rows.
+- Phase 300 route-by-route verification assertions: opt-in `./routecheck` per-route preload, keyboard selection, passive scroll, reduced-motion, fallback and zero-console-error assertions with tier assertion budgets; proof `test/routecheck*.test.js` plus verify rows.
+- Phase 301 low-tier performance sample and long-session soak: opt-in `./lowperf` low-tier representative-hardware sample, warm-up discard, p50/p95 acceptance, long-session drift and memory-ledger descriptors, tier sample budgets and reduced-motion zero-idle report; proof `test/lowperf*.test.js` plus measure rows.
+- Phase 302 cursor ring press and trail contract: opt-in `./ring` 8 px point with 1 px ring, 32 px actionable expansion, 24 px press contraction, 70 ms trail lag, coarse-pointer drop and persistent focus ring descriptors, tier step budgets and reduced-motion static point; proof `test/ring*.test.js` plus cursor rows.

@@ -1297,3 +1297,21 @@ test('the seam subpath exports the documented helpers', async () => {
   assert.equal(typeof namespace.SEAM_LOADING_COPY, 'string');
   assert.equal(typeof namespace.SEAM_FAIL_COPY, 'string');
 });
+
+test('the afterimage subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/afterimage');
+  const names = [
+    'resolveAfterimageTier',
+    'afterimageSettings',
+    'afterimagePose',
+    'afterimageCore',
+    'afterimageStrands',
+    'afterimageEcho',
+    'createAfterimage',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./afterimage`);
+  }
+  assert.ok(Array.isArray(namespace.AFTERIMAGE_CHAPTERS));
+  assert.ok(Object.isFrozen(namespace.AFTERIMAGE_CHAPTERS));
+});
