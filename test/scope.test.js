@@ -281,6 +281,15 @@ test('the module map carries the phase 318 passive budget row and export', () =>
   assert.equal(pkg.exports?.['./passive'], './src/passive/index.js', 'package.json exports ./passive to the passive module');
 });
 
+test('the module map carries the phase 323 packer budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./packer`'));
+  assert.ok(row, 'the module map has a ./packer row');
+  assert.match(row, /^\|\s*packer\s*\|\s*`\.\/packer`\s*\|/, 'the packer row is named packer and uses ./packer');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the packer row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./packer'], './src/packer/index.js', 'package.json exports ./packer to the packer module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');

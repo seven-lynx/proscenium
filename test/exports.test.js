@@ -89,6 +89,7 @@ const MODULES = {
   './viewname': 'src/viewname/index.js',
   './workerrender': 'src/workerrender/index.js',
   './passive': 'src/passive/index.js',
+  './packer': 'src/packer/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1391,4 +1392,20 @@ test('the passive subpath exports the documented helpers', async () => {
   assert.ok(Object.isFrozen(namespace.PASSIVE_EVENTS));
   assert.ok(Array.isArray(namespace.PASSIVE_VIOLATIONS));
   assert.ok(Object.isFrozen(namespace.PASSIVE_VIOLATIONS));
+});
+
+test('the packer subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/packer');
+  const names = [
+    'resolvePackerTier',
+    'packerSettings',
+    'packAtlas',
+    'contentHash',
+    'packerManifest',
+    'packerAudit',
+    'createPacker',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./packer`);
+  }
 });
