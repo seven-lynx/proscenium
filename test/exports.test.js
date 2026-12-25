@@ -76,6 +76,7 @@ const MODULES = {
   './caps': 'src/caps/index.js',
   './devtools': 'src/devtools/index.js',
   './a11y': 'src/a11y/index.js',
+  './workers': 'src/workers/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1104,4 +1105,24 @@ test('the a11y subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.POSTER_FORMATS, 'object');
   assert.ok(Object.isFrozen(namespace.POSTER_FORMATS));
+});
+
+test('the workers subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/workers');
+  const names = [
+    'resolveWorkersTier',
+    'workersSettings',
+    'transferList',
+    'decodeJob',
+    'simulationJob',
+    'decodePixels',
+    'simulateSteps',
+    'serveWorker',
+    'createWorkerPool',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./workers`);
+  }
+  assert.ok(Object.isFrozen(namespace.WORKER_KINDS));
+  assert.ok(Object.isFrozen(namespace.DECODE_FORMATS));
 });
