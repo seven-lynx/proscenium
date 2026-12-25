@@ -26,6 +26,7 @@
     "./contract": "./src/contract/index.js",
     "./staged": "./src/staged/index.js",
     "./prefs": "./src/prefs/index.js",
+    "./seek": "./src/seek/index.js",
     "./assets": "./src/assets/index.js",
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",

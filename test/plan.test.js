@@ -751,3 +751,15 @@ test('the roadmap doc lists the next toolkit phases 283-287 with delivery and pr
   assert.match(text, /Phase 286 media and sensor consent gate.*proof `test\/consent\*\.test\.js`/);
   assert.match(text, /Phase 287 deterministic share-card composition.*proof `test\/sharecard\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 288-292 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 288; phase <= 292; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 288 continuous seek contract.*proof `test\/seek\*\.test\.js`/);
+  assert.match(text, /Phase 289 cursor magnetic pull and spring follow.*proof `test\/magnetic\*\.test\.js`/);
+  assert.match(text, /Phase 290 hero shader warm-up and time-to-first-frame.*proof `test\/warmup\*\.test\.js`/);
+  assert.match(text, /Phase 291 canvas box reserve and Core Web Vitals.*proof `test\/vitals\*\.test\.js`/);
+  assert.match(text, /Phase 292 link pane spiral orbit.*proof `test\/panes\*\.test\.js`/);
+});
