@@ -69,6 +69,7 @@ const MODULES = {
   './clockwork': 'src/clockwork/index.js',
   './mycelium': 'src/mycelium/index.js',
   './bridge': 'src/bridge/index.js',
+  './text': 'src/text/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -990,4 +991,21 @@ test('the bridge subpath exports the documented helpers', async () => {
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./bridge`);
   }
+});
+
+test('the text subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/text');
+  const names = [
+    'resolveTextTier',
+    'parseAtlas',
+    'layoutText',
+    'mirrorText',
+    'textFallback',
+    'msdfSnippet',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./text`);
+  }
+  assert.equal(typeof namespace.TEXT_GLSL, 'string');
+  assert.equal(typeof namespace.TEXT_GLSL_SHA256, 'string');
 });
