@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-312). Source audit: coordinator report
+the phase plan (phases 11-317). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -233,6 +233,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | spline | `./spline` | <= 3 KB brotli |
 | track | `./track` | <= 3 KB brotli |
 | contain | `./contain` | <= 3 KB brotli |
+| workerrender | `./workerrender` | <= 3 KB brotli |
+| prefetch | `./prefetch` | <= 3 KB brotli |
+| contrast | `./contrast` | <= 3 KB brotli |
+| hitch | `./hitch` | <= 3 KB brotli |
+| boundary | `./boundary` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -600,3 +605,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 310 looping ambient creature splines: opt-in `./spline` deterministic looping spline paths for one or two ambient creatures, enter and leave envelopes, bell and tentacle pulse weights, pointer-velocity bias, hidden and offscreen pause, tier path and sample budgets and a reduced-motion still pose; proof `test/spline*.test.js` plus ambient/panes rows.
 - Phase 311 sticky scroll-track chapter geometry: opt-in `./track` tall native scroll-track layout descriptors, sticky full-viewport canvas box, chapter section offsets and anchor targets, overlapping progress mapping, resize and visualViewport recompute and reduced-motion static framing; proof `test/track*.test.js` plus seek/rail rows.
 - Phase 312 CSS containment and content-visibility guards: opt-in `./contain` per-chapter `contain` and `content-visibility` policy descriptors, IntersectionObserver activation, layout-scope and scroll-anchor stability, offscreen deactivation, tier element budgets and a reduced-motion static policy; proof `test/contain*.test.js` plus bridge/vitals rows.
+### Phases 313-317: production toolkit XLIII (research briefs, 2026-12-25)
+- Phase 313 offscreen canvas worker render handoff: opt-in `./workerrender` OffscreenCanvas transfer and DPR-scaled size descriptors, worker render-loop lease, main-thread stats mirror and pause/resume messages, context-loss fallback to the main-thread canvas, tier worker, size and message budgets and a reduced-motion static first frame; proof `test/workerrender*.test.js` plus workers/verify rows.
+- Phase 314 route-intent prefetch and request priority: opt-in `./prefetch` hover and focus intent preload, urgent hero and secondary queues, in-flight dedupe, leave and intent-change cancellation, save-data skip and timeout fallback, tier request and intent budgets and a reduced-motion static schedule; proof `test/prefetch*.test.js` plus staged/assets rows.
+- Phase 315 contrast and forced-colors canvas adaptation: opt-in `./contrast` CSS-token contrast audit, prefers-contrast palette boost and forced-colors poster swap descriptors, shader uniform palette remap, no-WebGL2 readable rule, tier palette and remap budgets and a reduced-motion static palette; proof `test/contrast*.test.js` plus color/prefs rows.
+- Phase 316 long-task and shader-compile hitch telemetry: opt-in `./hitch` long-task attribution, per-program compile and link duration rows, frame-overrun classification, warm-up versus steady-state split, tier sample budgets and a reduced-motion zero-idle report; proof `test/hitch*.test.js` plus precompile/perf rows.
+- Phase 317 scene setup error boundary and readable DOM retry: opt-in `./boundary` setup, asset and context error classification, canvas removal and DOM fallback plan, retry budget with backoff and operator copy, reduced-motion static fallback and no-uncaught rethrow; proof `test/boundary*.test.js` plus stage/seam rows.
