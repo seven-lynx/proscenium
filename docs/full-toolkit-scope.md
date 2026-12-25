@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-277). Source audit: coordinator report
+the phase plan (phases 11-282). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -198,6 +198,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | pipeline | `./pipeline` | <= 3 KB brotli |
 | targets | `./targets` | <= 3 KB brotli |
 | perf | `./perf` | <= 3 KB brotli |
+| staged | `./staged` | <= 3 KB brotli |
+| journey | `./journey` | <= 3 KB brotli |
+| ambient | `./ambient` | <= 3 KB brotli |
+| gpustate | `./gpustate` | <= 3 KB brotli |
+| pacing | `./pacing` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -521,3 +526,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 275 shader program cache and batch queue: opt-in `./pipeline` keyed program variants from shader source, defines and blend state, material dedupe, same-program draw ordering and instanced batch descriptors, tier draw-call and program budgets and reduced-motion static batching; proof `test/pipeline*.test.js` plus shader rows.
 - Phase 276 transient render-target pool and mip chain budget: opt-in `./targets` ordered render-target descriptors, halving bloom mip chain sizes, transient acquire and release reuse and dispose ledger, tier memory and resolution budgets and reduced-motion static target plan; proof `test/targets*.test.js` plus post rows.
 - Phase 277 per-route performance probe and budget gate: opt-in `./perf` first-paint, first-frame, idle p95, LCP, CLS and INP samples per route with warm-up discard, tier acceptance budgets, local-GPU-only gating and reduced-motion zero-idle-rAF report; proof `test/perf*.test.js` plus verify/measure rows.
+
+### Phases 278-282: production toolkit XXXVI (research briefs, 2026-12-25)
+- Phase 278 hero-first staged loading and idle stream: opt-in `./staged` four-phase establish, hero, handoff and idle readiness state machine, hero-subset and weighted readiness descriptors, milestone-only polite atomic announcements, idle-time prefetch queue with cancel and setTimeout fallback, tier task, hero, idle and milestone budgets and reduced-motion instant handoff; proof `test/staged*.test.js` plus intro/assets rows.
+- Phase 279 camera-journey scene data contract: opt-in `./journey` validated named-section camera position, lookAt, fov, per-section lerp and parallax schema, virtual progress to active section and adjacent blend, anchor seeking, tier section and sample budgets and reduced-motion static section; proof `test/journey*.test.js` plus camera/scenes rows.
+- Phase 280 always-on ambient life: opt-in `./ambient` time-driven camera wobble, pointer-velocity roll, curl-noise flow bias and looping creature drift descriptors, tier wobble and particle budgets, hidden/offscreen pause and reduced-motion still frame; proof `test/ambient*.test.js` plus camera/particles rows.
+- Phase 281 texture-held particle state: opt-in `./gpustate` spawn, velocity and life state texture descriptors, deterministic seeded initial state, spawn and recycle lifecycle policy, tier texel and particle budgets and reduced-motion poster state; proof `test/gpustate*.test.js` plus particles rows.
+- Phase 282 refresh-rate normalized pacing: opt-in `./pacing` refresh-rate estimate, frame-rate-normalized lerp, fixed-step accumulator, hitch and catch-up caps, tier step budgets and reduced-motion zero idle steps; proof `test/pacing*.test.js` plus clockwork rows.
