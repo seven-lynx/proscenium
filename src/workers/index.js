@@ -716,7 +716,6 @@ export function createWorkerPool(options = {}) {
     }
     if (entry.settled) return;
     entry.timer = setTimeout(() => handleTimeout(entry, record), settings.timeout);
-    entry.timer.unref?.();
   }
 
   function attach(record) {
