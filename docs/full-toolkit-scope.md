@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-259). Source audit: coordinator report
+the phase plan (phases 11-262). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -171,6 +171,8 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | wheat | `./wheat` | <= 3 KB brotli |
 | firefly | `./firefly` | <= 3 KB brotli |
 | motes | `./motes` | <= 3 KB brotli |
+| knot | `./knot` | <= 3 KB brotli |
+| shibori | `./shibori` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -469,3 +471,7 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 257 salt crystal growth and brine evaporation: opt-in `./saltcrystal` seeded nucleation sites, hopper-face growth and brine shimmer descriptors, tier crystal, face and resolution budgets and reduced-motion static crust; proof `test/saltcrystal*.test.js` plus material rows.
 - Phase 258 sunflower phyllotaxis and seed spiral: opt-in `./phyllotaxis` seeded golden-angle seed packing, head tilt and unfurl descriptors, tier seed, spiral and resolution budgets and reduced-motion static bloom; proof `test/phyllotaxis*.test.js` plus demo rows.
 - Phase 259 glacier crevasse and blue ice: opt-in `./glacier` seeded crevasse field, blue-ice absorption and calving shard descriptors, tier crevasse, shard and resolution budgets and reduced-motion static ice; proof `test/glacier*.test.js` plus material rows.
+
+### Phases 261-262: production toolkit XXXII (owner delegated ruling, 2026-12-24)
+- Phase 261 celtic knotwork and interlace braids: opt-in `./knot` seeded over-under strand crossings, braid twist and ribbon shading descriptors, tier strand, crossing and resolution budgets and reduced-motion static knot; proof `test/knot*.test.js` plus demo rows.
+- Phase 262 shibori tie-dye and bound-resist folds: opt-in `./shibori` seeded fold-binding placements, dye diffusion and resist-ring descriptors, tier band, ring and resolution budgets and reduced-motion static resist; proof `test/shibori*.test.js` plus material rows.
