@@ -164,6 +164,15 @@ test('the module map carries the phase 32 workers budget row and export', () => 
   assert.equal(pkg.exports?.['./workers'], './src/workers/index.js', 'package.json exports ./workers to the workers module');
 });
 
+test('the module map carries the phase 34 golden budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./golden`'));
+  assert.ok(row, 'the module map has a ./golden row');
+  assert.match(row, /^\|\s*golden\s*\|\s*`\.\/golden`\s*\|/, 'the golden row is named golden and uses ./golden');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the golden row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./golden'], './src/golden/index.js', 'package.json exports ./golden to the golden module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');

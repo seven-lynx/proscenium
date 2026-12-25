@@ -77,6 +77,7 @@ const MODULES = {
   './devtools': 'src/devtools/index.js',
   './a11y': 'src/a11y/index.js',
   './workers': 'src/workers/index.js',
+  './golden': 'src/golden/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1126,3 +1127,21 @@ test('the workers subpath exports the documented helpers', async () => {
   assert.ok(Object.isFrozen(namespace.WORKER_KINDS));
   assert.ok(Object.isFrozen(namespace.DECODE_FORMATS));
 });
+
+test('the golden subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/golden');
+  const names = [
+    'resolveGoldenTier',
+    'goldenSettings',
+    'captureFrame',
+    'goldenRow',
+    'compareGolden',
+    'diffReport',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./golden`);
+  }
+  assert.ok(Array.isArray(namespace.GOLDEN_CHANNELS));
+  assert.ok(Object.isFrozen(namespace.GOLDEN_CHANNELS));
+});
+
