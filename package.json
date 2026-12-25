@@ -20,6 +20,7 @@
     "./devtools": "./src/devtools/index.js",
     "./a11y": "./src/a11y/index.js",
     "./workers": "./src/workers/index.js",
+    "./golden": "./src/golden/index.js",
     "./assets": "./src/assets/index.js",
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",
