@@ -30,6 +30,7 @@
     "./seam": "./src/seam/index.js",
     "./afterimage": "./src/afterimage/index.js",
     "./warp": "./src/warp/index.js",
+    "./viewname": "./src/viewname/index.js",
     "./assets": "./src/assets/index.js",
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",

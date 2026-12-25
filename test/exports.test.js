@@ -86,6 +86,7 @@ const MODULES = {
   './seek': 'src/seek/index.js',
   './seam': 'src/seam/index.js',
   './warp': 'src/warp/index.js',
+  './viewname': 'src/viewname/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1332,4 +1333,21 @@ test('the warp subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.WARP_CHAPTERS));
   assert.ok(Object.isFrozen(namespace.WARP_CHAPTERS));
+});
+
+test('the viewname subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/viewname');
+  const names = [
+    'resolveViewnameTier',
+    'viewnameSettings',
+    'viewnameRegistry',
+    'viewnamePairs',
+    'viewnameApply',
+    'createViewname',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./viewname`);
+  }
+  assert.ok(Array.isArray(namespace.VIEWNAME_SCOPES));
+  assert.ok(Object.isFrozen(namespace.VIEWNAME_SCOPES));
 });

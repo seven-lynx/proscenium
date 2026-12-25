@@ -799,3 +799,15 @@ test('the roadmap doc lists the next toolkit phases 303-307 with delivery and pr
   assert.match(text, /Phase 306 native details disclosure mirror sync.*proof `test\/disclosure\*\.test\.js`/);
   assert.match(text, /Phase 307 no-WebGL2 static CSS backdrop.*proof `test\/backdrop\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 308-312 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 308; phase <= 312; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 308 DOM view-transition name registry.*proof `test\/viewname\*\.test\.js`/);
+  assert.match(text, /Phase 309 WebGL context restore and renderer rebuild.*proof `test\/restore\*\.test\.js`/);
+  assert.match(text, /Phase 310 looping ambient creature splines.*proof `test\/spline\*\.test\.js`/);
+  assert.match(text, /Phase 311 sticky scroll-track chapter geometry.*proof `test\/track\*\.test\.js`/);
+  assert.match(text, /Phase 312 CSS containment and content-visibility guards.*proof `test\/contain\*\.test\.js`/);
+});
