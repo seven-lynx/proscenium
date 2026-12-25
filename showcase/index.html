@@ -109,6 +109,20 @@
       will-change: transform;
     }
     .intro-curtain-panel:last-child { border-right: 0; }
+    .cursor-spot {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 2;
+      width: 150px;
+      height: 150px;
+      margin: -75px 0 0 -75px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(76, 201, 240, .32), rgba(76, 201, 240, 0) 70%);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
     .intro-arc {
       position: absolute;
       top: 16px;
@@ -257,6 +271,7 @@
             </div>
           </section>
         </div>
+        <div class="cursor-spot" data-cursor-spot aria-hidden="true"></div>
         <div class="intro-curtain" data-intro-curtain aria-hidden="true">
           <div class="intro-curtain-panel"></div>
           <div class="intro-curtain-panel"></div>

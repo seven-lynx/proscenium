@@ -362,6 +362,9 @@ async function main() {
       precompile: api.precompile,
       transitionState: api.transitionState,
       lastRouteTransition: api.lastRouteTransition,
+      textMirror: api.textMirror,
+      textSnippet: api.textSnippet,
+      cursor: api.cursor,
       stats: stats ? JSON.parse(JSON.stringify(stats)) : null,
       fallback: (() => {
         const node = document.querySelector('[data-showcase-fallback]');
@@ -456,6 +459,49 @@ async function main() {
     assert.ok(introDone.precompile.warm && typeof introDone.precompile.warm.done === 'boolean', 'precompile warm-up result recorded');
     results.push(`intro reveal: state done, weighted progress 1, reveal 1, curtain hidden aria-hidden with 0 focusables, DOM handoff aria-busy false, warm-up done ${introDone.precompile.warm.done} timedOut ${introDone.precompile.warm.timedOut}, manifest ${introDone.precompile.manifest.length} rows`);
 
+    // Home headline mirror through ./text: decorative glyph planes over real selectable DOM text.
+    const textInfo = await evaluate(`(() => {
+      const api = window.__PROSCENIUM_SHOWCASE__;
+      const heading = document.querySelector('[data-home-headline]');
+      const style = heading ? getComputedStyle(heading) : null;
+      const rect = heading ? heading.getBoundingClientRect() : null;
+      return {
+        textMirror: api.textMirror,
+        textSnippet: api.textSnippet,
+        headingText: heading ? heading.textContent : '',
+        headingHidden: heading ? !!heading.hidden : true,
+        headingAriaHidden: heading ? heading.getAttribute('aria-hidden') : null,
+        headingDisplay: style ? style.display : null,
+        headingVisibility: style ? style.visibility : null,
+        headingUserSelect: style ? style.userSelect : null,
+        headingPointerEvents: style ? style.pointerEvents : null,
+        headingRect: rect ? { width: rect.width, height: rect.height } : null,
+        duplicateDom: !!document.querySelector('[data-text-mirror]'),
+      };
+    })()`, 'text mirror state');
+    assert.ok(textInfo.textMirror, 'text mirror descriptor present');
+    assert.equal(textInfo.textMirror.ariaHidden, true, 'mirror aria-hidden');
+    assert.equal(textInfo.textMirror.pointerEvents, 'none', 'mirror pointer-events none');
+    assert.equal(textInfo.textMirror.domTextKept, true, 'mirror leaves DOM text');
+    assert.ok(textInfo.textMirror.glyphCount > 0, 'mirror laid out glyphs');
+    assert.equal(textInfo.textMirror.planeCount, textInfo.textMirror.glyphCount, 'mirror planes match glyphs');
+    assert.equal(textInfo.textMirror.fallback, 'mirror', 'high tier mirrors text');
+    assert.equal(textInfo.textMirror.tier, 'high', 'mirror tier high');
+    assert.ok(textInfo.textMirror.text.includes('One stage, four routes'), 'mirror text is the home headline');
+    assert.ok(textInfo.textSnippet && textInfo.textSnippet.sha256.length === 64, 'msdf snippet pinned');
+    assert.equal(textInfo.textSnippet.defines.TEXT_MAX_GLYPHS, 4096, 'snippet tier define');
+    results.push(`text mirror: ${textInfo.textMirror.glyphCount} mirrored glyph quads over the home headline, aria-hidden, pointer-events none, tier ${textInfo.textMirror.tier} fallback ${textInfo.textMirror.fallback}`);
+    assert.equal(textInfo.headingText.trim(), 'One stage, four routes', 'DOM text stays real');
+    assert.equal(textInfo.headingHidden, false, 'heading visible');
+    assert.equal(textInfo.headingAriaHidden, null, 'heading not aria-hidden');
+    assert.ok(textInfo.headingRect && textInfo.headingRect.width > 0, 'heading has a selectable box');
+    assert.notEqual(textInfo.headingUserSelect, 'none', 'heading remains selectable');
+    assert.notEqual(textInfo.headingPointerEvents, 'none', 'heading keeps pointer events');
+    assert.equal(textInfo.headingDisplay, 'block', 'heading stays in flow');
+    assert.notEqual(textInfo.headingVisibility, 'hidden', 'heading stays visible');
+    assert.equal(textInfo.duplicateDom, false, 'no DOM text duplicate for the mirror');
+    results.push(`text dom kept: heading text "${textInfo.headingText.trim()}", visible ${textInfo.headingRect.width.toFixed(0)}x${textInfo.headingRect.height.toFixed(0)}, user-select ${textInfo.headingUserSelect || 'auto'}, mirror aria-hidden`);
+
     // Loader progress: asset registry events, the progress DOM line and tier variant request.
     const progressState = homeState;
     const events = progressState.progressEvents;
@@ -519,6 +565,28 @@ async function main() {
       assert.equal(await evaluate(`document.querySelector('[data-route-panel="${id}"]').hidden`, `${id} panel`), false, `route ${id} panel visible`);
       assert.equal(await evaluate(`document.querySelector('[data-route-deck-panel="${id}"]').hidden`, `${id} deck panel`), false, `route ${id} deck visible`);
       assert.ok(current.bridgeState.planes.some((plane) => plane.id === planeId), `route ${id} bridges ${planeId}`);
+      if (id === 'work') {
+        const center = await evaluate(`(() => {
+          const card = document.querySelector('[data-route-panel="work"] .work-card');
+          const rect = card.getBoundingClientRect();
+          return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        })()`, 'work card center');
+        await evaluate(`document.dispatchEvent(new PointerEvent('pointermove', { clientX: ${center.x}, clientY: ${center.y}, bubbles: true, pointerId: 1 })); true`, 'cursor pointermove');
+        await waitFor('window.__PROSCENIUM_SHOWCASE__.cursor && window.__PROSCENIUM_SHOWCASE__.cursor.active === true && window.__PROSCENIUM_SHOWCASE__.cursor.magnet === "work-card-1"', 5000, 'cursor magnet');
+        const cursor = await evaluate('window.__PROSCENIUM_SHOWCASE__.cursor', 'cursor state');
+        assert.equal(cursor.active, true, 'cursor magnet active');
+        assert.equal(cursor.magnet, 'work-card-1', 'cursor magnet picks work card');
+        assert.ok(Number.isFinite(cursor.influence) && Number.isFinite(cursor.pullX) && Number.isFinite(cursor.pullY), 'cursor pull vector finite');
+        const spot = await evaluate(`(() => {
+          const el = document.querySelector('[data-cursor-spot]');
+          return el ? { opacity: getComputedStyle(el).opacity, magnet: el.dataset.magnet, active: el.dataset.active } : null;
+        })()`, 'cursor spot');
+        assert.equal(spot.magnet, 'work-card-1', 'spotlight names magnet card');
+        assert.equal(spot.active, 'true', 'spotlight active');
+        assert.equal(spot.opacity, '1', 'spotlight visible');
+        assertNoErrors('cursor magnet');
+        results.push(`cursor magnet: work-card-1 pulled by the pointer with influence ${Number(cursor.influence).toFixed(2)} and spotlight visible`);
+      }
       if (id === 'project') {
         await waitFor('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition && window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.to === "project" && !!window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.mode', 5000, 'transition shared record');
         const transition = await evaluate('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition', 'transition shared');
@@ -617,6 +685,35 @@ async function main() {
     assert.notEqual(after.stats.tier, 'paused', 'stage stays visible while scrolled');
     assertNoErrors('timeline');
     results.push(`timeline seek progress ${before.timelineProgress.toFixed(3)} -> ${after.timelineProgress.toFixed(3)}, cameraZ ${before.pose.cameraZ.toFixed(2)} -> ${after.pose.cameraZ.toFixed(2)}`);
+
+    // Native scrolling: wheel and touch gestures still move the document through passive listeners.
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native reset');
+    await sleep(150);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 700, y: 500, deltaX: 0, deltaY: 420 });
+    await waitFor('window.scrollY > 50', 5000, 'wheel moves document');
+    const wheelY = await evaluate('window.scrollY', 'wheel scrollY');
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native reset 2');
+    await sleep(150);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native touch reset');
+    await sleep(200);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 680, id: 1 }] });
+    for (const y of [580, 480, 380, 280]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y, id: 1 }] });
+      await sleep(30);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await waitFor('window.scrollY > 50', 5000, 'touch moves document');
+    const touchY = await evaluate('window.scrollY', 'touch scrollY');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await evaluate('window.scrollTo(0, 0); true', 'scroll native reset 3');
+    await sleep(250);
+    const passiveScrollCount = await evaluate('(window.__SCROLL_LISTENERS__ ?? []).filter((entry) => entry.passive === true).length', 'passive scroll count');
+    assert.ok(passiveScrollCount >= 1, 'scroll listeners stay passive');
+    assertNoErrors('scroll native');
+    results.push(`scroll native: wheel moved document to ${Math.round(wheelY)}px and touch gesture to ${Math.round(touchY)}px with ${passiveScrollCount} passive scroll listener(s)`);
 
     // Particles: GPGPU field on the hero route with a tier cap.
     const particlesHigh = await showcase();

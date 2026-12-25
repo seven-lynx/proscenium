@@ -5,6 +5,7 @@
 // behind them. Teardown follows the stage lifecycle.
 
 import {
+  CanvasTexture,
   DataTexture,
   EquirectangularReflectionMapping,
   Group,
@@ -48,6 +49,13 @@ import {
   runViewTransition,
   sharedElementPairs,
 } from '../src/transitions/index.js';
+import { createCursorRig } from '../src/cursor/index.js';
+import {
+  parseAtlas,
+  mirrorText,
+  msdfSnippet,
+  textFallback,
+} from '../src/text/index.js';
 import {
   ROUTES,
   createAboutScene,
@@ -128,6 +136,10 @@ const state = {
   precompile: { manifest: [], warm: null, done: false, timedOut: false, ms: 0, programs: 0, error: null },
   glErrors: [],
   lastRouteTransition: null,
+  cursor: null,
+  pointer: { x: 0.5, y: 0.5 },
+  textMirror: null,
+  textSnippet: null,
 };
 
 const scenes = {};
@@ -538,6 +550,24 @@ const api = {
     };
   },
   get glErrors() { return [...state.glErrors]; },
+  get textMirror() {
+    return state.textMirror
+      ? {
+        ...state.textMirror,
+        glyphs: (state.textMirror.glyphs ?? []).map((glyph) => ({ ...glyph })),
+      }
+      : null;
+  },
+  get textSnippet() {
+    return state.textSnippet
+      ? { ...state.textSnippet, defines: { ...state.textSnippet.defines } }
+      : null;
+  },
+  get cursor() {
+    return state.cursor
+      ? { ...state.cursor, snapshot: state.cursor.snapshot ? { ...state.cursor.snapshot } : null }
+      : null;
+  },
   get transitionState() { return transitionMachine.snapshot(); },
   get lastRouteTransition() {
     return state.lastRouteTransition
@@ -843,6 +873,196 @@ if (root) {
       home.scene.add(particles.points);
       state.particles = { count: particles.count, cap: particles.cap, cpu: particles.cpu };
 
+      const cursorRig = createCursorRig({
+        tier: quality,
+        settings: { radius: 0.18, strength: 1.4, damping: 0.14, trail: 0.35, snap: 0.25 },
+        pointer: { x: 0.5, y: 0.5 },
+      });
+      const workCards = () => [...doc.querySelectorAll('[data-route-panel="work"] .work-card')];
+      const workMagnets = () => workCards().map((card) => {
+        const rect = card.getBoundingClientRect();
+        const w = Math.max(1, Number(win.innerWidth) || 1);
+        const h = Math.max(1, Number(win.innerHeight) || 1);
+        return {
+          x: (rect.left + rect.width / 2) / w,
+          y: (rect.top + rect.height / 2) / h,
+          strength: 1,
+          radius: 1.5,
+        };
+      });
+      function updateCursor(step) {
+        cursorRig.update(step, {
+          pointer: { x: state.pointer.x, y: state.pointer.y },
+          magnets: workMagnets(),
+          tier: quality,
+          reducedMotion: prefersReducedMotion(),
+          visible: !doc.hidden,
+        });
+        const pull = cursorRig.pull({ x: state.pointer.x, y: state.pointer.y });
+        const cards = workCards();
+        const magnetCard = pull.active ? (cards[pull.magnet]?.dataset?.gl ?? null) : null;
+        const active = state.route === 'work' && pull.active && magnetCard !== null;
+        const spot = doc.querySelector('[data-cursor-spot]');
+        if (spot) {
+          const w = Math.max(1, Number(win.innerWidth) || 1);
+          const h = Math.max(1, Number(win.innerHeight) || 1);
+          spot.style.transform = `translate(${state.pointer.x * w}px, ${state.pointer.y * h}px)`;
+          spot.style.opacity = active ? '1' : '0';
+          spot.dataset.magnet = active ? magnetCard : '';
+          spot.dataset.active = String(active);
+        }
+        state.cursor = {
+          tier: cursorRig.snapshot().tier,
+          x: state.pointer.x,
+          y: state.pointer.y,
+          active,
+          magnet: active ? magnetCard : null,
+          magnetIndex: active ? pull.magnet : -1,
+          influence: pull.influence,
+          distance: pull.distance,
+          strength: pull.strength,
+          pullX: pull.pullX,
+          pullY: pull.pullY,
+          snapshot: cursorRig.snapshot(),
+        };
+      }
+      const onPointerMove = (event) => {
+        const w = Math.max(1, Number(win.innerWidth) || 1);
+        const h = Math.max(1, Number(win.innerHeight) || 1);
+        state.pointer = {
+          x: Math.min(1, Math.max(0, (Number(event.clientX) || 0) / w)),
+          y: Math.min(1, Math.max(0, (Number(event.clientY) || 0) / h)),
+        };
+        const spot = doc.querySelector('[data-cursor-spot]');
+        if (spot) {
+          spot.style.transform = `translate(${Number(event.clientX) || 0}px, ${Number(event.clientY) || 0}px)`;
+        }
+      };
+      doc.addEventListener?.('pointermove', onPointerMove, { passive: true });
+
+      const homeHeadline = doc.querySelector('[data-home-headline]');
+      const textGroup = new Group();
+      home.scene.add(textGroup);
+      const textGeometry = new PlaneGeometry(1, 1);
+      let textMaterial = null;
+      let textTexture = null;
+      let textLayout = null;
+      let textMeshes = [];
+      function positionTextPlanes() {
+        if (!textLayout || !homeHeadline) return;
+        const rect = homeHeadline.getBoundingClientRect?.();
+        if (!rect) return;
+        const camera = home.camera;
+        const fov = ((camera.fov ?? 45) * Math.PI) / 180;
+        const wpp = (2 * Math.max(0.1, Math.abs(camera.position.z)) * Math.tan(fov / 2))
+          / Math.max(1, Number(win.innerHeight) || 1);
+        const centerX = Math.max(1, Number(win.innerWidth) || 1) / 2;
+        const centerY = Math.max(1, Number(win.innerHeight) || 1) / 2;
+        const baseline = rect.top + rect.height * 0.78;
+        for (const mesh of textMeshes) {
+          const glyph = mesh.userData.glyph;
+          const cx = (rect.left + glyph.x + glyph.w / 2) - centerX;
+          const cy = centerY - baseline + glyph.y + glyph.h / 2;
+          mesh.position.set(cx * wpp, cy * wpp, 0.4);
+          mesh.scale.set(Math.max(0.001, glyph.w * wpp), Math.max(0.001, glyph.h * wpp), 1);
+        }
+      }
+      function buildTextMirror() {
+        if (!homeHeadline) return;
+        const headingText = String(homeHeadline.textContent ?? '').trim();
+        const characters = [...new Set([...headingText].filter((char) => char.trim() !== ''))];
+        if (characters.length === 0) return;
+        const cell = 64;
+        const columns = Math.ceil(Math.sqrt(characters.length));
+        const rows = Math.ceil(characters.length / columns);
+        const canvas = doc.createElement('canvas');
+        canvas.width = columns * cell;
+        canvas.height = rows * cell;
+        const context = canvas.getContext?.('2d');
+        if (!context) {
+          state.textMirror = { text: headingText, fallback: 'dom', tier: quality };
+          return;
+        }
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.font = '600 46px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
+        context.textBaseline = 'alphabetic';
+        context.fillStyle = '#fff4d6';
+        const glyphs = characters.map((char, index) => {
+          const col = index % columns;
+          const row = Math.floor(index / columns);
+          const x = col * cell;
+          const y = row * cell;
+          context.fillText(char, x + 6, y + 48);
+          const advance = Math.max(8, Math.ceil(context.measureText(char).width) + 4);
+          return {
+            unicode: char.codePointAt(0),
+            advance,
+            planeBounds: { left: 0, top: 48, right: advance, bottom: -16 },
+            atlasBounds: { left: x, top: y, right: x + cell, bottom: y + cell },
+          };
+        });
+        const atlas = parseAtlas({
+          atlas: {
+            type: 'msdf',
+            distanceRange: 4,
+            size: 32,
+            width: canvas.width,
+            height: canvas.height,
+            yOrigin: 'bottom',
+          },
+          metrics: {
+            emSize: 64,
+            lineHeight: 80,
+            ascender: 48,
+            descender: -16,
+            underlineY: -4,
+            underlineThickness: 2,
+          },
+          glyphs,
+          kerning: [],
+        });
+        const layout = mirrorText(atlas, headingText, { size: 36, tier: quality });
+        textLayout = layout;
+        textTexture?.dispose?.();
+        textMaterial?.dispose?.();
+        textTexture = new CanvasTexture(canvas);
+        textTexture.colorSpace = SRGBColorSpace;
+        textTexture.minFilter = LinearFilter;
+        textTexture.magFilter = LinearFilter;
+        textTexture.needsUpdate = true;
+        textMaterial = new MeshBasicMaterial({
+          map: textTexture,
+          transparent: true,
+          depthWrite: false,
+          depthTest: false,
+        });
+        while (textGroup.children.length > 0) textGroup.remove(textGroup.children[0]);
+        textMeshes = layout.glyphs.map((glyph) => {
+          const mesh = new Mesh(textGeometry, textMaterial);
+          mesh.userData.glyph = glyph;
+          mesh.renderOrder = 2;
+          textGroup.add(mesh);
+          return mesh;
+        });
+        const snippet = msdfSnippet({ tier: quality, size: 36, reducedMotion: prefersReducedMotion() });
+        state.textSnippet = { name: snippet.name, sha256: snippet.sha256, defines: { ...snippet.defines } };
+        state.textMirror = {
+          text: headingText,
+          tier: layout.tier,
+          fallback: textFallback(quality, prefersReducedMotion()),
+          ariaHidden: layout.ariaHidden,
+          pointerEvents: layout.pointerEvents,
+          domTextKept: layout.domTextKept,
+          glyphCount: layout.count,
+          planeCount: textMeshes.length,
+          glyphs: layout.glyphs.slice(0, 4),
+          truncated: layout.truncated,
+          maxGlyphs: layout.maxGlyphs,
+        };
+        positionTextPlanes();
+      }
+      buildTextMirror();
+
       const raycaster = new Raycaster();
       const pickTargets = () => {
         const list = [home.backdrop.mesh];
@@ -932,6 +1152,8 @@ if (root) {
         }
         syncRouteDom();
         syncBridge();
+        positionTextPlanes();
+        updateCursor(0);
       };
       resize();
       win.addEventListener?.('resize', resize);
@@ -1014,6 +1236,8 @@ if (root) {
         active.update(step);
         if (state.route === 'home') particles.update(step);
         syncBridge(active);
+        positionTextPlanes();
+        updateCursor(step);
         if (intro) {
           intro.tick(step * 1000);
           syncIntroDom();
@@ -1073,6 +1297,7 @@ if (root) {
         if (disposed) return;
         disposed = true;
         win.removeEventListener?.('resize', resize);
+        doc.removeEventListener?.('pointermove', onPointerMove);
         timelineDriver.destroy();
         hoverSelect.destroy();
         pointer.destroy();
@@ -1081,6 +1306,11 @@ if (root) {
         clearBridgeMeshes();
         planeGeometry.dispose();
         if (bridgeGroup.parent) bridgeGroup.parent.remove(bridgeGroup);
+        while (textGroup.children.length > 0) textGroup.remove(textGroup.children[0]);
+        textGeometry.dispose();
+        textMaterial?.dispose?.();
+        textTexture?.dispose?.();
+        if (textGroup.parent) textGroup.parent.remove(textGroup);
         bridge?.destroy();
         bridge = null;
         crossFade.dispose();
