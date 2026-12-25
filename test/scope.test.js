@@ -191,6 +191,15 @@ test('the module map carries the phase 178 framing budget row and export', () =>
   assert.equal(pkg.exports?.['./framing'], './src/framing/index.js', 'package.json exports ./framing to the framing module');
 });
 
+test('the module map carries the phase 273 contract budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./contract`'));
+  assert.ok(row, 'the module map has a ./contract row');
+  assert.match(row, /^\|\s*contract\s*\|\s*`\.\/contract`\s*\|/, 'the contract row is named contract and uses ./contract');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the contract row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./contract'], './src/contract/index.js', 'package.json exports ./contract to the contract module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');

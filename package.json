@@ -23,6 +23,7 @@
     "./golden": "./src/golden/index.js",
     "./color": "./src/color/index.js",
     "./framing": "./src/framing/index.js",
+    "./contract": "./src/contract/index.js",
     "./assets": "./src/assets/index.js",
     "./materials": "./src/materials/index.js",
     "./post": "./src/post/index.js",
