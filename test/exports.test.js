@@ -91,6 +91,7 @@ const MODULES = {
   './passive': 'src/passive/index.js',
   './packer': 'src/packer/index.js',
   './spring': 'src/spring/index.js',
+  './scrollpath': 'src/scrollpath/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1423,5 +1424,20 @@ test('the spring subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./spring`);
+  }
+});
+
+test('the scrollpath subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/scrollpath');
+  const names = [
+    'resolveScrollpathTier',
+    'scrollpathSettings',
+    'scrollSegments',
+    'scrollProgress',
+    'wheelInertia',
+    'createScrollpath',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./scrollpath`);
   }
 });

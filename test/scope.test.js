@@ -299,6 +299,15 @@ test('the module map carries the phase 268 spring budget row and export', () => 
   assert.equal(pkg.exports?.['./spring'], './src/spring/index.js', 'package.json exports ./spring to the spring module');
 });
 
+test('the module map carries the phase 269 scrollpath budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./scrollpath`'));
+  assert.ok(row, 'the module map has a ./scrollpath row');
+  assert.match(row, /^\|\s*scrollpath\s*\|\s*`\.\/scrollpath`\s*\|/, 'the scrollpath row is named scrollpath and uses ./scrollpath');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the scrollpath row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./scrollpath'], './src/scrollpath/index.js', 'package.json exports ./scrollpath to the scrollpath module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
