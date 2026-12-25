@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-317). Source audit: coordinator report
+the phase plan (phases 11-322). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -238,6 +238,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | contrast | `./contrast` | <= 3 KB brotli |
 | hitch | `./hitch` | <= 3 KB brotli |
 | boundary | `./boundary` | <= 3 KB brotli |
+| passive | `./passive` | <= 3 KB brotli |
+| limits | `./limits` | <= 3 KB brotli |
+| readiness | `./readiness` | <= 3 KB brotli |
+| codecs | `./codecs` | <= 3 KB brotli |
+| screenmode | `./screenmode` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -611,3 +616,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 315 contrast and forced-colors canvas adaptation: opt-in `./contrast` CSS-token contrast audit, prefers-contrast palette boost and forced-colors poster swap descriptors, shader uniform palette remap, no-WebGL2 readable rule, tier palette and remap budgets and a reduced-motion static palette; proof `test/contrast*.test.js` plus color/prefs rows.
 - Phase 316 long-task and shader-compile hitch telemetry: opt-in `./hitch` long-task attribution, per-program compile and link duration rows, frame-overrun classification, warm-up versus steady-state split, tier sample budgets and a reduced-motion zero-idle report; proof `test/hitch*.test.js` plus precompile/perf rows.
 - Phase 317 scene setup error boundary and readable DOM retry: opt-in `./boundary` setup, asset and context error classification, canvas removal and DOM fallback plan, retry budget with backoff and operator copy, reduced-motion static fallback and no-uncaught rethrow; proof `test/boundary*.test.js` plus stage/seam rows.
+### Phases 318-322: production toolkit XLIV (research briefs, 2026-12-25)
+- Phase 318 passive-only input contract and coarse-pointer audit: opt-in `./passive` passive wheel, touch, scroll and key listener descriptors, no preventDefault in the input path, coarse-pointer custom-cursor drop, native scroll and overscroll preservation, gesture intent classification without hijack, tier listener and target budgets and a reduced-motion static pose; proof `test/passive*.test.js` plus input/cursor rows.
+- Phase 319 context-limit tier gates and renderer-hint policy: opt-in `./limits` MAX_TEXTURE_SIZE, MAX_TEXTURE_IMAGE_UNITS, MAX_RENDERBUFFER_SIZE, MAX_SAMPLES and MAX_VARYING_VECTORS context-limit descriptors, downgrade-only tier mapping from limits, anonymous renderer-string hint that never gates, software-GL hint policy, restore revalidation, tier limit budgets and a reduced-motion static tier; proof `test/limits*.test.js` plus caps/tier rows.
+- Phase 320 hero-subset readiness registry: opt-in `./readiness` per-resource readiness 0..1, weighted hero and secondary progress, minimum-viable release threshold, first-frame ready flag, timeout and failure states, milestone-only status, tier resource and sample budgets and a reduced-motion instant ready; proof `test/readiness*.test.js` plus staged/assets rows.
+- Phase 321 codec deferral and loader-boundary manifest: opt-in `./codecs` build-time codec manifest with meshopt-over-Draco rationale, KTX2/Basis transcode flags, decoder byte budget, banned `three/addons/*` loader import audit, tier decoder budgets and a reduced-motion static manifest; proof `test/codecs*.test.js` plus assets/payload rows.
+- Phase 322 fixed-screen and native-scroll chapter mode contract: opt-in `./screenmode` per-page fixed single-screen or native-scroll mode selection, chapter moment boundaries, scroll-synced decorative param mapping without hijack, intent chapter jumps, hash parity, resize and visualViewport recompute, tier element budgets and a reduced-motion static mode; proof `test/screenmode*.test.js` plus track/seek rows.
