@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-292). Source audit: coordinator report
+the phase plan (phases 11-297). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -213,6 +213,11 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | warmup | `./warmup` | <= 3 KB brotli |
 | vitals | `./vitals` | <= 3 KB brotli |
 | panes | `./panes` | <= 3 KB brotli |
+| seam | `./seam` | <= 3 KB brotli |
+| vignette | `./vignette` | <= 3 KB brotli |
+| choreo | `./choreo` | <= 3 KB brotli |
+| chapters | `./chapters` | <= 3 KB brotli |
+| payload | `./payload` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -556,3 +561,9 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 290 hero shader warm-up and time-to-first-frame: opt-in `./warmup` hero program list compile, parallel shader compile poll with timeout, synchronous fallback and timeToFirstFrame sampling descriptors, tier program and step budgets and reduced-motion one static frame; proof `test/warmup*.test.js` plus precompile/stage rows.
 - Phase 291 canvas box reserve and Core Web Vitals: opt-in `./vitals` pre-paint canvas box reserve, hero-text LCP, layout-shift and long-task descriptors, tier element and sample budgets and reduced-motion static reserve; proof `test/vitals*.test.js` plus measure/a11y rows.
 - Phase 292 link pane spiral orbit: opt-in `./panes` spiral pane placement around the core, DOM link authority, aria-hidden, pointer-events none and 44 px target descriptors, tier pane and step budgets and reduced-motion static pane; proof `test/panes*.test.js` plus bridge/text rows.
+### Phases 293-297: production toolkit XXXIX (art direction gaps and research briefs, 2026-12-25)
+- Phase 293 route seam hold and DOM-only recovery: opt-in `./seam` asset-deadline seam hold at its midpoint, latest-intent-wins interruption, readable loading status, failed-asset retry message, DOM-only route completion and focus return to the initiating link descriptors, tier hold, deadline and retry budgets and reduced-motion instant cut; proof `test/seam*.test.js` plus transitions/staged rows.
+- Phase 294 per-chapter idle vignettes: opt-in `./vignette` 240 ms sub-threshold scroll idle entry, one vignette and at most two micro-behaviours per chapter, 2.5 s settle to a loop or held pose, next-frame-boundary cancel and 120 ms blend back to the deterministic scroll pose descriptors, tier vignette and step budgets and reduced-motion static pose; proof `test/vignette*.test.js` plus seek/ambient rows.
+- Phase 295 motion-token choreography beats: opt-in `./choreo` validated fast, control, route, settle, seam and staged motion tokens from injected values, intent to settle beat timeline, shared eased progress and a 120 ms opacity-only reduced-motion collapse descriptors, tier beat and token budgets and reduced-motion static cut; proof `test/choreo*.test.js` plus transitions rows.
+- Phase 296 intentional chapter navigation and focus sync: opt-in `./chapters` hash, anchor, keyboard and click intent classification, native chapter seek without scroll hijack, heading focus only for intentional navigation, ordinary-scroll focus silence and focus return on failed seek descriptors, tier intent and step budgets and reduced-motion static chapter; proof `test/chapters*.test.js` plus focus/seek rows.
+- Phase 297 procedural-first payload ceiling gate: opt-in `./payload` per-subpath brotli byte manifest, pinned ceiling under the measured reference floor, texture, audio and WASM absence checks, per-tier byte budgets and a release report descriptors, tier byte budgets and reduced-motion static gate; proof `test/payload*.test.js` plus budget/release rows.

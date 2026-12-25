@@ -763,3 +763,15 @@ test('the roadmap doc lists the next toolkit phases 288-292 with delivery and pr
   assert.match(text, /Phase 291 canvas box reserve and Core Web Vitals.*proof `test\/vitals\*\.test\.js`/);
   assert.match(text, /Phase 292 link pane spiral orbit.*proof `test\/panes\*\.test\.js`/);
 });
+
+test('the roadmap doc lists the next toolkit phases 293-297 with delivery and proof', () => {
+  const text = scope();
+  for (let phase = 293; phase <= 297; phase += 1) {
+    assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
+  }
+  assert.match(text, /Phase 293 route seam hold and DOM-only recovery.*proof `test\/seam\*\.test\.js`/);
+  assert.match(text, /Phase 294 per-chapter idle vignettes.*proof `test\/vignette\*\.test\.js`/);
+  assert.match(text, /Phase 295 motion-token choreography beats.*proof `test\/choreo\*\.test\.js`/);
+  assert.match(text, /Phase 296 intentional chapter navigation and focus sync.*proof `test\/chapters\*\.test\.js`/);
+  assert.match(text, /Phase 297 procedural-first payload ceiling gate.*proof `test\/payload\*\.test\.js`/);
+});
