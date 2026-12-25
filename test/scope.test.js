@@ -254,6 +254,15 @@ test('the module map carries the phase 303 warp budget row and export', () => {
   assert.equal(pkg.exports?.['./warp'], './src/warp/index.js', 'package.json exports ./warp to the warp module');
 });
 
+test('the module map carries the phase 308 viewname budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./viewname`'));
+  assert.ok(row, 'the module map has a ./viewname row');
+  assert.match(row, /^\|\s*viewname\s*\|\s*`\.\/viewname`\s*\|/, 'the viewname row is named viewname and uses ./viewname');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the viewname row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./viewname'], './src/viewname/index.js', 'package.json exports ./viewname to the viewname module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
