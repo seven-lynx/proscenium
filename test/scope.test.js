@@ -119,6 +119,15 @@ test('the module map carries the phase 197 intro budget row and export', () => {
   assert.equal(pkg.exports?.['./intro'], './src/intro/index.js', 'package.json exports ./intro to the intro module');
 });
 
+test('the module map carries the phase 44 precompile budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./precompile`'));
+  assert.ok(row, 'the module map has a ./precompile row');
+  assert.match(row, /^\|\s*precompile\s*\|\s*`\.\/precompile`\s*\|/, 'the precompile row is named precompile and uses ./precompile');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the precompile row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./precompile'], './src/precompile/index.js', 'package.json exports ./precompile to the precompile module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');

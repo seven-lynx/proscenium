@@ -72,6 +72,7 @@ const MODULES = {
   './text': 'src/text/index.js',
   './transitions': 'src/transitions/index.js',
   './intro': 'src/intro/index.js',
+  './precompile': 'src/precompile/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1037,4 +1038,19 @@ test('the intro subpath exports the documented helpers', async () => {
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./intro`);
   }
+});
+
+test('the precompile subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/precompile');
+  const names = [
+    'pollCompile',
+    'warmup',
+    'shaderManifest',
+    'createErrorRing',
+    'watchGlErrors',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./precompile`);
+  }
+  assert.equal(namespace.COMPLETION_STATUS_KHR, 0x91b1);
 });
