@@ -236,6 +236,15 @@ test('the module map carries the phase 293 seam budget row and export', () => {
   assert.equal(pkg.exports?.['./seam'], './src/seam/index.js', 'package.json exports ./seam to the seam module');
 });
 
+test('the module map carries the phase 298 afterimage budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./afterimage`'));
+  assert.ok(row, 'the module map has a ./afterimage row');
+  assert.match(row, /^\|\s*afterimage\s*\|\s*`\.\/afterimage`\s*\|/, 'the afterimage row is named afterimage and uses ./afterimage');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the afterimage row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./afterimage'], './src/afterimage/index.js', 'package.json exports ./afterimage to the afterimage module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
