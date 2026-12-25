@@ -92,6 +92,38 @@
     .gl-card figcaption, .work-card p { margin: 4px 0 0; color: rgba(255, 244, 214, .8); font: 400 12px/1.4 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
     .work-card h3 { margin: 2px 0 0; font-size: 13px; }
     [data-shared="project-hero"] { border-color: var(--webgl-cyan); }
+    .intro-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .intro-curtain[hidden] { display: none; }
+    .intro-curtain-panel {
+      flex: 1;
+      background: linear-gradient(180deg, #141B33, #0B1020);
+      border-right: 1px solid rgba(224, 180, 92, .28);
+      pointer-events: none;
+      will-change: transform;
+    }
+    .intro-curtain-panel:last-child { border-right: 0; }
+    .intro-arc {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 5;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 244, 214, .18);
+      border-top-color: var(--webgl-cyan);
+      background: conic-gradient(var(--webgl-cyan) calc(var(--arc-progress, 0) * 1turn), transparent 0);
+      mask: radial-gradient(circle, transparent 54%, #000 56%);
+      -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%);
+      pointer-events: none;
+    }
     .proxy-controls {
       position: absolute;
       left: 10px;
@@ -165,6 +197,7 @@
       <button type="button" data-stage-pause aria-pressed="false">Freeze stage</button>
       <span>Pose</span>
       <button type="button" data-select="next">Next pose</button>
+      <button type="button" data-intro-skip>Skip intro</button>
     </div>
 
     <p class="status" data-assets-progress aria-live="polite">Hero assets: loading</p>
@@ -224,6 +257,14 @@
             </div>
           </section>
         </div>
+        <div class="intro-curtain" data-intro-curtain aria-hidden="true">
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+          <div class="intro-curtain-panel"></div>
+        </div>
+        <div class="intro-arc" data-intro-arc aria-hidden="true" data-progress="0"></div>
         <div class="proxy-controls" role="group" aria-label="Hero highlight proxies">
           <span>Highlight</span>
           <button type="button" data-pick-id="hero-body" aria-pressed="false">Hero body</button>

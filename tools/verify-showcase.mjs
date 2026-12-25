@@ -357,6 +357,11 @@ async function main() {
       timelineProgress: api.timelineProgress,
       pose: api.pose,
       bridgeState: api.bridgeState,
+      intro: api.intro,
+      handoff: api.handoff,
+      precompile: api.precompile,
+      transitionState: api.transitionState,
+      lastRouteTransition: api.lastRouteTransition,
       stats: stats ? JSON.parse(JSON.stringify(stats)) : null,
       fallback: (() => {
         const node = document.querySelector('[data-showcase-fallback]');
@@ -404,6 +409,52 @@ async function main() {
     assert.ok(homeState.bridgeState.planes.some((plane) => plane.id === 'home-card-1'), 'home-card-1 bridged');
     assertNoErrors('home');
     results.push(`route home: PBR gltf loaded, environment helper called (applied ${homeState.envApplied}), backdrop shader, passes ${homeState.passNames.join(' -> ')}, bridge planes ${homeState.bridgeState.planes.length}`);
+
+    // Intro curtain reveal: weighted loading tasks (hero asset and precompile warm-up), a
+    // minimum display time, curtain and arc descriptors, and a handoff that never traps focus.
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.intro?.state === "done"', 12000, 'intro reveal');
+    const introDone = await evaluate(`(() => {
+      const api = window.__PROSCENIUM_SHOWCASE__;
+      const curtain = document.querySelector('[data-intro-curtain]');
+      const skip = document.querySelector('[data-intro-skip]');
+      const root = document.querySelector('[data-stage-root]');
+      const panel = document.querySelector('[data-route-panel="home"]');
+      const focusables = curtain ? curtain.querySelectorAll('a, button, input, select, textarea, [tabindex]').length : 0;
+      return {
+        intro: api.intro,
+        handoff: api.handoff,
+        precompile: api.precompile,
+        curtainHidden: curtain ? !!curtain.hidden : true,
+        curtainAria: curtain ? curtain.getAttribute('aria-hidden') : null,
+        curtainPointer: curtain ? getComputedStyle(curtain).pointerEvents : null,
+        curtainFocusables: focusables,
+        skipHidden: skip ? !!skip.hidden : true,
+        skipDisabled: skip ? !!skip.disabled : true,
+        ariaBusy: root ? root.getAttribute('aria-busy') : null,
+        homePanelHidden: panel ? !!panel.hidden : true,
+        arcProgress: document.querySelector('[data-intro-arc]')?.dataset.progress ?? null,
+      };
+    })()`, 'intro reveal state');
+    assert.equal(introDone.intro.state, 'done', 'intro done');
+    assert.equal(introDone.intro.reveal, 1, 'intro reveal finished');
+    assert.equal(introDone.intro.skipped, false, 'intro not skipped on reveal');
+    assert.equal(introDone.intro.timedOut, false, 'intro revealed before timeout');
+    assert.equal(introDone.intro.progress, 1, 'intro progress complete');
+    assert.equal(introDone.intro.tasks.every((task) => task.done), true, 'both intro tasks complete');
+    assert.equal(introDone.handoff.ariaBusy, false, 'DOM handoff not busy');
+    assert.equal(introDone.handoff.inert, false, 'DOM handoff not inert');
+    assert.equal(introDone.curtainHidden, true, 'curtain hidden after reveal');
+    assert.equal(introDone.curtainAria, 'true', 'curtain aria-hidden');
+    assert.equal(introDone.curtainPointer, 'none', 'curtain never takes pointer events');
+    assert.equal(introDone.curtainFocusables, 0, 'curtain traps no focus');
+    assert.equal(introDone.skipHidden, true, 'skip hidden after reveal');
+    assert.equal(introDone.skipDisabled, true, 'skip disabled after reveal');
+    assert.equal(introDone.ariaBusy, 'false', 'stage aria-busy false after reveal');
+    assert.equal(introDone.homePanelHidden, false, 'home DOM readable after reveal');
+    assert.equal(introDone.arcProgress, '1.000', 'arc descriptor reached full progress');
+    assert.ok(introDone.precompile.manifest.length >= 8, 'precompile manifest covers every route shader');
+    assert.ok(introDone.precompile.warm && typeof introDone.precompile.warm.done === 'boolean', 'precompile warm-up result recorded');
+    results.push(`intro reveal: state done, weighted progress 1, reveal 1, curtain hidden aria-hidden with 0 focusables, DOM handoff aria-busy false, warm-up done ${introDone.precompile.warm.done} timedOut ${introDone.precompile.warm.timedOut}, manifest ${introDone.precompile.manifest.length} rows`);
 
     // Loader progress: asset registry events, the progress DOM line and tier variant request.
     const progressState = homeState;
@@ -468,11 +519,28 @@ async function main() {
       assert.equal(await evaluate(`document.querySelector('[data-route-panel="${id}"]').hidden`, `${id} panel`), false, `route ${id} panel visible`);
       assert.equal(await evaluate(`document.querySelector('[data-route-deck-panel="${id}"]').hidden`, `${id} deck panel`), false, `route ${id} deck visible`);
       assert.ok(current.bridgeState.planes.some((plane) => plane.id === planeId), `route ${id} bridges ${planeId}`);
+      if (id === 'project') {
+        await waitFor('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition && window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.to === "project" && !!window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.mode', 5000, 'transition shared record');
+        const transition = await evaluate('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition', 'transition shared');
+        const sharedPair = transition.pairs.find((pair) => pair.id === 'project-hero');
+        assert.ok(sharedPair, 'shared project-hero pair between work grid and project hero');
+        assert.ok(sharedPair.from.width > 0 && sharedPair.to.width > 0, 'shared pair carries from and to rects');
+        assert.equal(transition.state, 'idle', 'transition machine idle after shared handoff');
+        assert.ok(transition.mode === 'view-transition' || transition.mode === 'cut', 'transition mode recorded');
+        results.push(`transition shared: work grid card to project hero pair ${sharedPair.id} (${Math.round(sharedPair.from.width)}x${Math.round(sharedPair.from.height)} -> ${Math.round(sharedPair.to.width)}x${Math.round(sharedPair.to.height)}), mode ${transition.mode}`);
+      }
       assertNoErrors(`route ${id}`);
       results.push(`route ${id}: rendered frames ${current.stats.framesRendered}, DOM panel and deck readable, bridge planes ${current.bridgeState.planes.length} (${planeId} tracked)`);
     }
-    await evaluate('document.querySelector(\'[data-route="home"]\').click(); true', 'route home return');
-    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "home"', 4000, 'route home return');
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await evaluate('document.querySelector(\'[data-route="home"]\').click(); true', 'transition cut click');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.route === "home"', 4000, 'transition cut route');
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition && window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.to === "home" && !!window.__PROSCENIUM_SHOWCASE__.lastRouteTransition.mode', 5000, 'transition cut record');
+    const cutTransition = await evaluate('window.__PROSCENIUM_SHOWCASE__.lastRouteTransition', 'transition cut');
+    assert.equal(cutTransition.mode, 'cut', 'reduced motion uses the cut path');
+    assert.equal(cutTransition.state, 'idle', 'transition machine idle after cut');
+    results.push('transition cut: reduced-motion route change used the cut path and completed to idle');
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await sleep(700);
     assertNoErrors('route return home');
     results.push('console no uncaught exceptions or console errors across the four routes');
@@ -593,6 +661,50 @@ async function main() {
     assert.ok(Math.abs(selectedPose.cameraZ - idlePose.cameraZ) > 0.01, 'static pose advances on selection');
     assertNoErrors('reduced-motion select');
     results.push(`reduced-motion 1 idle, 2 after one select (static pose cameraZ ${idlePose.cameraZ.toFixed(2)} -> ${selectedPose.cameraZ.toFixed(2)})`);
+
+    // Intro skip: a skipped intro reveals the DOM at once and the curtain never traps focus.
+    await load('?route=home', false);
+    await waitFor('window.__PROSCENIUM_SHOWCASE__.intro?.state === "loading"', 5000, 'intro loading for skip');
+    const skipBefore = await evaluate(`(() => {
+      const curtain = document.querySelector('[data-intro-curtain]');
+      const skip = document.querySelector('[data-intro-skip]');
+      return {
+        curtainHidden: curtain ? !!curtain.hidden : true,
+        curtainAria: curtain ? curtain.getAttribute('aria-hidden') : null,
+        curtainPointer: curtain ? getComputedStyle(curtain).pointerEvents : null,
+        curtainFocusables: curtain ? curtain.querySelectorAll('a, button, input, select, textarea, [tabindex]').length : 0,
+        skipHidden: skip ? !!skip.hidden : true,
+        skipDisabled: skip ? !!skip.disabled : true,
+      };
+    })()`, 'intro skip before');
+    assert.equal(skipBefore.curtainHidden, false, 'curtain visible while loading');
+    assert.equal(skipBefore.curtainAria, 'true', 'loading curtain aria-hidden');
+    assert.equal(skipBefore.curtainPointer, 'none', 'loading curtain ignores pointer events');
+    assert.equal(skipBefore.curtainFocusables, 0, 'loading curtain has no focusable children');
+    assert.equal(skipBefore.skipHidden, false, 'skip control visible while loading');
+    assert.equal(skipBefore.skipDisabled, false, 'skip control enabled while loading');
+    await evaluate('document.querySelector("[data-intro-skip]").click(); true', 'intro skip click');
+    const skipAfter = await evaluate(`(() => {
+      const api = window.__PROSCENIUM_SHOWCASE__;
+      const curtain = document.querySelector('[data-intro-curtain]');
+      const panel = document.querySelector('[data-route-panel="home"]');
+      return {
+        intro: api.intro,
+        handoff: api.handoff,
+        curtainHidden: curtain ? !!curtain.hidden : true,
+        homePanelHidden: panel ? !!panel.hidden : true,
+        activeInsideCurtain: !!(curtain && curtain.contains(document.activeElement)),
+      };
+    })()`, 'intro skip after');
+    assert.equal(skipAfter.intro.state, 'done', 'skipped intro done at once');
+    assert.equal(skipAfter.intro.skipped, true, 'skip flag recorded');
+    assert.equal(skipAfter.intro.reveal, 1, 'skipped intro fully revealed');
+    assert.equal(skipAfter.curtainHidden, true, 'skipped curtain hidden at once');
+    assert.equal(skipAfter.handoff.ariaBusy, false, 'skipped DOM handoff not busy');
+    assert.equal(skipAfter.homePanelHidden, false, 'skipped DOM readable at once');
+    assert.equal(skipAfter.activeInsideCurtain, false, 'focus is never inside the curtain');
+    assertNoErrors('intro skip');
+    results.push('intro skip: skipped true, reveal 1, curtain hidden at once, DOM panel readable and focus not trapped');
 
     // No-WebGL2 fallback: force context creation failure, canvas absent, DOM line visible.
     const fallbackScript = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {

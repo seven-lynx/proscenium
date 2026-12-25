@@ -31,6 +31,24 @@ import { createTimelineDriver } from '../src/timeline/driver.js';
 import { createParticles } from '../src/particles/particles.js';
 import { createBridge } from '../src/bridge/index.js';
 import {
+  createIntro,
+  arcDescriptor,
+  curtainDescriptor,
+  domHandoff,
+} from '../src/intro/index.js';
+import {
+  pollCompile,
+  warmup,
+  shaderManifest,
+  createErrorRing,
+  watchGlErrors,
+} from '../src/precompile/index.js';
+import {
+  createTransitionMachine,
+  runViewTransition,
+  sharedElementPairs,
+} from '../src/transitions/index.js';
+import {
   ROUTES,
   createAboutScene,
   createHeroScene,
@@ -48,6 +66,13 @@ const fallbackEl = doc.querySelector('[data-showcase-fallback]');
 const search = new URLSearchParams(location.search);
 const forcedTier = ['high', 'medium', 'low'].includes(search.get('tier')) ? search.get('tier') : null;
 const requestedCount = Number(search.get('count')) > 0 ? Math.floor(Number(search.get('count'))) : 4096;
+const prefersReducedMotion = () => {
+  try {
+    return win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+  } catch {
+    return false;
+  }
+};
 
 const ROUTE_LABELS = {
   home: 'Home',
@@ -98,14 +123,27 @@ const state = {
   selectionIndex: 0,
   timelineProgress: 0,
   pose: { cameraX: 0, cameraY: 0.18, cameraZ: 4.2, modelYaw: 0, backdropShift: 0 },
+  intro: null,
+  handoff: null,
+  precompile: { manifest: [], warm: null, done: false, timedOut: false, ms: 0, programs: 0, error: null },
+  glErrors: [],
+  lastRouteTransition: null,
 };
 
 const scenes = {};
 let stageHandle = null;
 let ctx = null;
 let bridge = null;
+let intro = null;
+let errorRing = null;
 let envRef = null;
 let envTexture = null;
+let transitionSequence = 0;
+let pendingRoute = null;
+const transitionMachine = createTransitionMachine({
+  initialRoute: state.route,
+  durations: { leaving: 140, loading: 40, entering: 180 },
+});
 
 function appLoader(url, { signal } = {}) {
   const gltfLoader = new GLTFLoader();
@@ -283,7 +321,71 @@ function syncSelectDom() {
   }
 }
 
-function applyRoute(id, { immediate = false } = {}) {
+function collectSharedRects() {
+  const list = [];
+  for (const element of doc.querySelectorAll('[data-shared]')) {
+    if (element.closest?.('[hidden]')) continue;
+    const rect = element.getBoundingClientRect?.();
+    if (!rect) continue;
+    list.push({
+      id: element.dataset.shared,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    });
+  }
+  return list;
+}
+
+function syncIntroDom() {
+  if (!intro) return;
+  const snap = intro.snapshot();
+  state.intro = snap;
+  const curtain = doc.querySelector('[data-intro-curtain]');
+  if (curtain) {
+    const descriptor = curtainDescriptor(snap.reveal, { panels: 5, direction: 'up' });
+    const panels = curtain.querySelectorAll('.intro-curtain-panel');
+    for (let index = 0; index < panels.length; index += 1) {
+      panels[index].style.transform = `translateY(${(descriptor.offsets[index] ?? 0) * 100}%)`;
+    }
+    curtain.hidden = snap.state === 'done';
+    curtain.setAttribute('aria-hidden', 'true');
+    curtain.dataset.state = snap.state;
+  }
+  const arc = doc.querySelector('[data-intro-arc]');
+  if (arc) {
+    const descriptor = arcDescriptor(snap.progress, { radius: 22 });
+    arc.style.setProperty('--arc-dash', String(descriptor.dash));
+    arc.style.setProperty('--arc-offset', String(descriptor.offset));
+    arc.style.setProperty('--arc-progress', String(snap.progress));
+    arc.dataset.progress = snap.progress.toFixed(3);
+  }
+  const skipButton = doc.querySelector('[data-intro-skip]');
+  if (skipButton) {
+    skipButton.disabled = snap.state === 'done';
+    skipButton.hidden = snap.state === 'done';
+  }
+  if (snap.state === 'done') {
+    if (!state.handoff) state.handoff = domHandoff();
+    root?.setAttribute('aria-busy', String(state.handoff.ariaBusy));
+    interactionRoot?.toggleAttribute?.('inert', state.handoff.inert);
+  } else if (!state.handoff) {
+    root?.setAttribute('aria-busy', 'true');
+  }
+}
+
+function finishIntroTask(id) {
+  if (!intro) return;
+  try {
+    intro.completeTask(id);
+  } catch {
+    // A task that already finished keeps the intro moving.
+  }
+  syncIntroDom();
+}
+
+function applyRouteCore(id, { immediate = false } = {}) {
   const nextId = normalizeRoute(id) ?? 'home';
   if (nextId === state.route && ctx) {
     syncRouteDom();
@@ -311,10 +413,82 @@ function applyRoute(id, { immediate = false } = {}) {
   preloadRoutes();
 }
 
+function applyRoute(id, options = {}) {
+  const nextId = normalizeRoute(id) ?? 'home';
+  if (nextId === state.route && ctx) {
+    syncRouteDom();
+    return Promise.resolve(nextId);
+  }
+  if (!ctx || options.immediate) {
+    applyRouteCore(nextId, options);
+    return Promise.resolve(nextId);
+  }
+  const previousId = state.route;
+  const previousRects = collectSharedRects();
+  const sequence = ++transitionSequence;
+  pendingRoute = nextId;
+  transitionMachine.start(nextId);
+  state.lastRouteTransition = {
+    from: previousId,
+    to: nextId,
+    mode: null,
+    state: transitionMachine.snapshot().state,
+    pairs: [],
+  };
+  const update = () => {
+    if (sequence !== transitionSequence) return 0;
+    applyRouteCore(nextId, options);
+    const nextRects = collectSharedRects();
+    const pairs = sharedElementPairs(previousRects, nextRects);
+    state.lastRouteTransition = {
+      ...(state.lastRouteTransition ?? { from: previousId, to: nextId }),
+      pairs: pairs.map((pair) => ({
+        id: pair.id,
+        from: { ...pair.from },
+        to: { ...pair.to },
+      })),
+    };
+    return pairs.length;
+  };
+  return runViewTransition(doc, update, { reducedMotion: prefersReducedMotion() })
+    .then((result) => {
+      if (sequence === transitionSequence) {
+        pendingRoute = null;
+        transitionMachine.loaded();
+        transitionMachine.done();
+        state.lastRouteTransition = {
+          ...(state.lastRouteTransition ?? { from: previousId, to: nextId }),
+          mode: result.mode,
+          state: transitionMachine.snapshot().state,
+        };
+      }
+      return nextId;
+    })
+    .catch((error) => {
+      if (sequence === transitionSequence) {
+        pendingRoute = null;
+        transitionMachine.cancel();
+        state.lastRouteTransition = {
+          ...(state.lastRouteTransition ?? { from: previousId, to: nextId }),
+          state: transitionMachine.snapshot().state,
+        };
+      }
+      throw error;
+    });
+}
+
 function showFallback() {
   state.effectiveTier = 'unavailable';
+  if (!state.handoff) state.handoff = domHandoff();
   if (fallbackEl) fallbackEl.hidden = false;
   if (progressEl) progressEl.textContent = 'WebGL2 unavailable — DOM fallback shown';
+  const skipButton = doc.querySelector('[data-intro-skip]');
+  if (skipButton) {
+    skipButton.hidden = true;
+    skipButton.disabled = true;
+  }
+  const curtain = doc.querySelector('[data-intro-curtain]');
+  if (curtain) curtain.hidden = true;
   for (const canvas of doc.querySelectorAll('[data-stage-root] canvas')) {
     canvas.parentNode?.removeChild?.(canvas);
   }
@@ -354,16 +528,37 @@ const api = {
   get bridgePlanes() {
     return bridge?.snapshot().planes?.map((plane) => ({ ...plane })) ?? [];
   },
+  get intro() { return state.intro ? { ...state.intro, tasks: state.intro.tasks.map((task) => ({ ...task })) } : null; },
+  get handoff() { return state.handoff ? { ...state.handoff } : null; },
+  get precompile() {
+    return {
+      ...state.precompile,
+      manifest: state.precompile.manifest.map((row) => ({ ...row })),
+      warm: state.precompile.warm ? { ...state.precompile.warm } : null,
+    };
+  },
+  get glErrors() { return [...state.glErrors]; },
+  get transitionState() { return transitionMachine.snapshot(); },
+  get lastRouteTransition() {
+    return state.lastRouteTransition
+      ? {
+        ...state.lastRouteTransition,
+        pairs: state.lastRouteTransition.pairs.map((pair) => ({
+          id: pair.id,
+          from: { ...pair.from },
+          to: { ...pair.to },
+        })),
+      }
+      : null;
+  },
+  skipIntro() {
+    intro?.skip();
+    syncIntroDom();
+    return api.intro;
+  },
   stats,
   setRoute(id) {
-    const nextId = normalizeRoute(id);
-    if (!nextId) return;
-    try {
-      if (location.hash !== `#/${nextId}`) location.hash = `#/${nextId}`;
-    } catch {
-      // A history write failing still switches the route in memory.
-    }
-    applyRoute(nextId);
+    goRoute(id);
   },
   destroy() {
     stageHandle?.destroy?.();
@@ -435,7 +630,14 @@ for (const button of doc.querySelectorAll('[data-route]')) {
   });
 }
 win.addEventListener('hashchange', () => {
-  applyRoute(routeFromLocation());
+  const nextId = routeFromLocation();
+  if (nextId === pendingRoute) return;
+  applyRoute(nextId);
+});
+const skipIntroButton = doc.querySelector('[data-intro-skip]');
+skipIntroButton?.addEventListener('click', () => {
+  intro?.skip();
+  syncIntroDom();
 });
 for (const button of doc.querySelectorAll('[data-select]')) {
   button.addEventListener('click', () => {
@@ -474,6 +676,15 @@ if (root) {
       const isStatic = tier === 'static';
       const quality = forcedTier ?? (isStatic ? 'low' : tier);
       state.effectiveTier = forcedTier ?? tier;
+      intro = createIntro({
+        minDuration: 700,
+        timeout: 2000,
+        reducedMotion: prefersReducedMotion(),
+      });
+      intro.addTask('hero-asset', 3);
+      intro.addTask('shader-warmup', 2);
+      syncIntroDom();
+      errorRing = createErrorRing(16);
       const passes = passesFor(quality);
       state.passNames = passes.map((pass) => pass.name);
       renderer.setClearColor(0x07090b, 1);
@@ -628,6 +839,7 @@ if (root) {
       particles.uniforms.uSize.value = 0.036;
       particles.uniforms.uColor.value.set(0.78, 0.86, 1.0);
       const home = ensureScene('home');
+      for (const id of ROUTES) ensureScene(id);
       home.scene.add(particles.points);
       state.particles = { count: particles.count, cap: particles.cap, cpu: particles.cpu };
 
@@ -691,10 +903,12 @@ if (root) {
         }
         noteProgress('done');
         state.assetDone = true;
+        finishIntroTask('hero-asset');
       }).catch((error) => {
         state.loadError = String(error?.message ?? error);
         noteProgress('failed');
         state.assetDone = true;
+        finishIntroTask('hero-asset');
       });
 
       const resize = () => {
@@ -721,6 +935,55 @@ if (root) {
       };
       resize();
       win.addEventListener?.('resize', resize);
+
+      const manifestSources = {};
+      for (const id of ROUTES) {
+        const scene = scenes[id];
+        manifestSources[`${id}.backdrop.vertex`] = scene.backdropMaterial?.vertexShader ?? '';
+        manifestSources[`${id}.backdrop.fragment`] = scene.backdropMaterial?.fragmentShader ?? '';
+      }
+      state.precompile = {
+        ...state.precompile,
+        manifest: shaderManifest(manifestSources),
+      };
+      const compilePrograms = {};
+      warmup({
+        compile: () => {
+          for (const id of ROUTES) {
+            const scene = scenes[id];
+            renderer.compile(scene.scene, scene.camera);
+          }
+          const compiled = renderer.info?.programs ?? [];
+          for (let index = 0; index < compiled.length; index += 1) {
+            const entry = compiled[index];
+            compilePrograms[`program-${index}`] = entry?.program ?? entry;
+          }
+          state.precompile = {
+            ...state.precompile,
+            programs: Object.keys(compilePrograms).length,
+          };
+        },
+        poll: () => pollCompile(gl, compilePrograms),
+        timeoutMs: 500,
+        now: () => performance.now(),
+      }).then((result) => {
+        if (disposed) return;
+        state.precompile = {
+          ...state.precompile,
+          warm: result,
+          done: result.done,
+          timedOut: result.timedOut,
+          ms: result.ms,
+        };
+        finishIntroTask('shader-warmup');
+      }).catch((error) => {
+        if (disposed) return;
+        state.precompile = {
+          ...state.precompile,
+          error: String(error?.message ?? error),
+        };
+        finishIntroTask('shader-warmup');
+      });
 
       win.__SHOWCASE_MEASURE_INNER__ = (frames = 300, warmup = 30) => new Promise((resolve) => {
         const need = Math.max(1, Math.floor(Number(frames) || 300));
@@ -751,6 +1014,10 @@ if (root) {
         active.update(step);
         if (state.route === 'home') particles.update(step);
         syncBridge(active);
+        if (intro) {
+          intro.tick(step * 1000);
+          syncIntroDom();
+        }
       };
 
       const render = () => {
@@ -770,6 +1037,10 @@ if (root) {
         }
         state.frames += 1;
         state.drawCalls = Number(renderer.info.render.calls) || 0;
+        if (gl && errorRing) {
+          watchGlErrors(gl, errorRing);
+          state.glErrors = errorRing.snapshot().entries;
+        }
         if (measure) {
           gl?.finish?.();
           const elapsed = performance.now() - started;
@@ -819,6 +1090,8 @@ if (root) {
         if (!envRef) envTexture?.dispose?.();
         envRef = null;
         envTexture = null;
+        intro = null;
+        errorRing = null;
         state.disposed += 1;
       };
 
