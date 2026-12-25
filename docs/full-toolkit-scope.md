@@ -5,7 +5,7 @@ toolkit for sites at activetheory-class craft. The v0.1 story in `docs/plan.md` 
 loading, timelines, physics and post-processing; those capabilities return as opt-in modules
 so the default import and its 4.5 KB glue budget stay untouched. This page records the gap
 audit, the seven capability areas, the boundaries that stay, the module map with budgets and
-the phase plan (phases 11-272). Source audit: coordinator report
+the phase plan (phases 11-277). Source audit: coordinator report
 `2026-12-23-proscenium-full-toolkit-scope.md`.
 
 ## Gap audit: what v0.1 ships today
@@ -194,6 +194,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 | authoring | `./authoring` | <= 3 KB brotli |
 | degrade | `./degrade` | <= 3 KB brotli |
 | streak | `./streak` | <= 3 KB brotli |
+| contract | `./contract` | <= 3 KB brotli |
+| pipeline | `./pipeline` | <= 3 KB brotli |
+| targets | `./targets` | <= 3 KB brotli |
+| perf | `./perf` | <= 3 KB brotli |
 | showcase | `demo/` (no subpath) | <= 250 KB total |
 
 ## Phases 11-18
@@ -510,3 +514,10 @@ Text/UI/focus stays DOM-owned and the no-scene-graph-wrapper boundary is unchang
 - Phase 270 authoring overlay and shader hot-reload: opt-in `./authoring` dev-only tweak-panel descriptors, shader source hot-swap and timeline scrub over seek with zero production bytes, tier dev budgets and reduced-motion paused scrub; proof `test/authoring*.test.js` plus docs rows.
 - Phase 271 software-GL downgrade and canvas reserve: opt-in `./degrade` failIfMajorPerformanceCaveat probe, DPR cap ladder, CSS canvas-box reserve descriptors and readable DOM fallback without eject, tier caps and reduced-motion static reserve; proof `test/degrade*.test.js` plus verify rows.
 - Phase 272 multi-mip bloom and anamorphic streak: opt-in `./streak` threshold/downsample/upsample bloom chain and anamorphic lens streak post at reduced scale, tier tap budgets and reduced-motion static glow; proof `test/streak*.test.js` plus post rows.
+
+### Phases 273-277: production toolkit XXXV (research briefs, 2026-12-25)
+- Phase 273 DOM-first accessibility contract probes: opt-in `./contract` keyboard focus-order, selectable-text, canvas `aria-hidden` plus tabindex and pointer-events, 44px target, single polite atomic live-region and reduced-motion and fallback retention audit descriptors, tier element, target and violation budgets and reduced-motion static report; proof `test/contract*.test.js` plus a11y rows.
+- Phase 274 gesture-gated procedural ambience: opt-in `./audio` lazy AudioContext on first gesture, DOM mute toggle with `aria-pressed`, director-eased oscillator, gain and pan bed, reduced-motion and paused-tier mute and audio-clock timeline sync descriptors, tier voice and step budgets and reduced-motion muted state; proof `test/ambience*.test.js` plus audio rows.
+- Phase 275 shader program cache and batch queue: opt-in `./pipeline` keyed program variants from shader source, defines and blend state, material dedupe, same-program draw ordering and instanced batch descriptors, tier draw-call and program budgets and reduced-motion static batching; proof `test/pipeline*.test.js` plus shader rows.
+- Phase 276 transient render-target pool and mip chain budget: opt-in `./targets` ordered render-target descriptors, halving bloom mip chain sizes, transient acquire and release reuse and dispose ledger, tier memory and resolution budgets and reduced-motion static target plan; proof `test/targets*.test.js` plus post rows.
+- Phase 277 per-route performance probe and budget gate: opt-in `./perf` first-paint, first-frame, idle p95, LCP, CLS and INP samples per route with warm-up discard, tier acceptance budgets, local-GPU-only gating and reduced-motion zero-idle-rAF report; proof `test/perf*.test.js` plus verify/measure rows.
