@@ -68,6 +68,7 @@ const MODULES = {
   './plasma': 'src/plasma/index.js',
   './clockwork': 'src/clockwork/index.js',
   './mycelium': 'src/mycelium/index.js',
+  './bridge': 'src/bridge/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -974,4 +975,19 @@ test('the mycelium subpath exports the documented helpers', async () => {
   }
   assert.equal(typeof namespace.MYCELIUM_GLSL, 'string');
   assert.equal(typeof namespace.MYCELIUM_GLSL_SHA256, 'string');
+});
+
+test('the bridge subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/bridge');
+  const names = [
+    'resolveBridgeTier',
+    'bridgeSettings',
+    'projectRect',
+    'fitCameraDistance',
+    'tokenUniforms',
+    'createBridge',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./bridge`);
+  }
 });
