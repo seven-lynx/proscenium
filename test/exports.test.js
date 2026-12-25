@@ -80,6 +80,7 @@ const MODULES = {
   './golden': 'src/golden/index.js',
   './color': 'src/color/index.js',
   './framing': 'src/framing/index.js',
+  './contract': 'src/contract/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1193,5 +1194,28 @@ test('the framing subpath exports the documented helpers', async () => {
   }
   assert.ok(Array.isArray(namespace.FRAMING_ANCHORS));
   assert.ok(Object.isFrozen(namespace.FRAMING_ANCHORS));
+});
+
+test('the contract subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/contract');
+  const names = [
+    'resolveContractTier',
+    'contractSettings',
+    'auditCanvas',
+    'auditFocus',
+    'auditLiveRegions',
+    'auditText',
+    'auditFallback',
+    'auditMotion',
+    'contractAudit',
+    'contractRow',
+    'contractRows',
+    'createContractProbe',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./contract`);
+  }
+  assert.ok(Array.isArray(namespace.CONTRACT_CHECKS));
+  assert.ok(Object.isFrozen(namespace.CONTRACT_CHECKS));
 });
 
