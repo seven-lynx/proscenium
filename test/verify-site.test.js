@@ -112,10 +112,19 @@ test('a counterform fixture at the bar exits 0 and prints values against targets
 });
 
 test('with no counterform measurement the tree exits 1 naming the first row', () => {
-  const result = run(['--check', 'counterform']);
-  assert.equal(result.code, 1, result.all);
-  assert.match(result.all, /first unmet row: first-frame/);
-  assert.match(result.all, /missing/);
+  // Point at an absent record explicitly: the site's own evidence file now
+  // exists, and this test is about the checker's missing-row verdict, not about
+  // whether the tree has been measured yet.
+  const dir = mkdtempSync(path.join(tmpdir(), 'proscenium-verify-site-absent-'));
+  const absent = path.join(dir, 'measurements.json');
+  try {
+    const result = run(['--check', 'counterform', '--measurements', absent]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /first unmet row: first-frame/);
+    assert.match(result.all, /missing/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a row two percent over its target exits 1 naming that row', () => {

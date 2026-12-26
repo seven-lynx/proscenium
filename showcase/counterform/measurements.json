@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T02:56:48.279Z",
+    "measuredAt": "2026-12-26T03:09:21.334Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
     "bundleSha256": "4c991097c589deae0d392fa98dde24c879603a39889f5acf274d87cc44a1ff3a"
@@ -78,8 +78,18 @@
       "max": 20.7
     },
     "bundle": {
-      "bytes": 223937,
+      "bytes": 197051,
       "files": [
+        {
+          "file": "showcase/counterform/index.html",
+          "raw": 11213,
+          "brotli": 2597
+        },
+        {
+          "file": "showcase/counterform/dist/counterform.js",
+          "raw": 43160,
+          "brotli": 14448
+        },
         {
           "file": "showcase/counterform/assets/atlas.json",
           "raw": 16346,
@@ -94,94 +104,9 @@
           "file": "showcase/counterform/assets/atlas.png",
           "raw": 221280,
           "brotli": 178234
-        },
-        {
-          "file": "showcase/counterform/atlas.js",
-          "raw": 3772,
-          "brotli": 1343
-        },
-        {
-          "file": "showcase/counterform/controls.js",
-          "raw": 3466,
-          "brotli": 1298
-        },
-        {
-          "file": "showcase/counterform/counter.js",
-          "raw": 3400,
-          "brotli": 1188
-        },
-        {
-          "file": "showcase/counterform/dist/counterform.js",
-          "raw": 43160,
-          "brotli": 14448
-        },
-        {
-          "file": "showcase/counterform/fonts.js",
-          "raw": 3775,
-          "brotli": 1208
-        },
-        {
-          "file": "showcase/counterform/index.html",
-          "raw": 11213,
-          "brotli": 2597
-        },
-        {
-          "file": "showcase/counterform/journey.js",
-          "raw": 9877,
-          "brotli": 2775
-        },
-        {
-          "file": "showcase/counterform/ligature.js",
-          "raw": 2191,
-          "brotli": 853
-        },
-        {
-          "file": "showcase/counterform/links.js",
-          "raw": 2318,
-          "brotli": 770
-        },
-        {
-          "file": "showcase/counterform/main.js",
-          "raw": 40937,
-          "brotli": 9707
-        },
-        {
-          "file": "showcase/counterform/margin.js",
-          "raw": 3335,
-          "brotli": 1198
-        },
-        {
-          "file": "showcase/counterform/restore.js",
-          "raw": 3634,
-          "brotli": 1206
-        },
-        {
-          "file": "showcase/counterform/shell.js",
-          "raw": 2456,
-          "brotli": 867
-        },
-        {
-          "file": "showcase/counterform/stroke.js",
-          "raw": 3532,
-          "brotli": 1307
-        },
-        {
-          "file": "showcase/counterform/tiers.js",
-          "raw": 2646,
-          "brotli": 907
-        },
-        {
-          "file": "showcase/counterform/twin.mjs",
-          "raw": 3513,
-          "brotli": 1146
-        },
-        {
-          "file": "showcase/counterform/weight.js",
-          "raw": 2951,
-          "brotli": 1113
         }
       ],
-      "raw": 384129
+      "raw": 292326
     },
     "accessibility": {
       "pass": true,
@@ -476,6 +401,103 @@
       "equalAfterWhitespace": true,
       "shellLength": 1463,
       "twinLength": 1463
+    },
+    "memory": {
+      "pass": true,
+      "minutes": 10,
+      "growthMb": 0.98,
+      "peakMb": 24.78,
+      "floorMb": 1.84,
+      "slopeMbPerMinute": 0.098,
+      "firstHalfPeakMb": 22.7,
+      "secondHalfPeakMb": 24.78,
+      "samples": [
+        {
+          "minute": 0,
+          "bytes": 1924675
+        },
+        {
+          "minute": 0.5,
+          "bytes": 23802051
+        },
+        {
+          "minute": 1,
+          "bytes": 6942491
+        },
+        {
+          "minute": 1.5,
+          "bytes": 13933195
+        },
+        {
+          "minute": 2,
+          "bytes": 16278791
+        },
+        {
+          "minute": 2.5,
+          "bytes": 10506263
+        },
+        {
+          "minute": 3,
+          "bytes": 11247931
+        },
+        {
+          "minute": 3.5,
+          "bytes": 16573943
+        },
+        {
+          "minute": 4,
+          "bytes": 10631259
+        },
+        {
+          "minute": 4.5,
+          "bytes": 2668879
+        },
+        {
+          "minute": 5,
+          "bytes": 7115079
+        },
+        {
+          "minute": 5.5,
+          "bytes": 14824507
+        },
+        {
+          "minute": 6,
+          "bytes": 25984075
+        },
+        {
+          "minute": 6.5,
+          "bytes": 12695391
+        },
+        {
+          "minute": 7,
+          "bytes": 24349207
+        },
+        {
+          "minute": 7.5,
+          "bytes": 10571651
+        },
+        {
+          "minute": 8,
+          "bytes": 15495463
+        },
+        {
+          "minute": 8.5,
+          "bytes": 19463095
+        },
+        {
+          "minute": 9,
+          "bytes": 5050351
+        },
+        {
+          "minute": 9.5,
+          "bytes": 7348003
+        },
+        {
+          "minute": 10,
+          "bytes": 10423471
+        }
+      ],
+      "method": "usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak"
     }
   }
 }

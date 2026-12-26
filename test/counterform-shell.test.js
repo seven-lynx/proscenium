@@ -101,7 +101,8 @@ test('history moves both ways without a reload', () => {
   assert.throws(() => commitChapter({}, 1), TypeError);
   assert.match(main, /commitChapter/);
   assert.match(main, /popstate/);
-  assert.equal(/location\.reload|location\.assign/.test(main), false, 'history never reloads the page');
+  assert.equal((main.match(/location\.reload/g) ?? []).length, 1, 'only the restore retry reloads the page');
+  assert.match(main, /retryBoundary[\s\S]{0,800}location\.reload/, 'the reload belongs to the context retry');
 });
 
 test('the shell carries the five section headings the twin must match', () => {

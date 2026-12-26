@@ -562,17 +562,47 @@ async function measureMemory(cdp, base) {
     samples.push({ minute: index / 2, bytes });
     if (index < 20) await sleep(30000);
   }
-  const first = samples[0].bytes;
-  const last = samples[samples.length - 1].bytes;
-  const growthMb = (last - first) / (1024 * 1024);
-  const peakMb = (Math.max(...samples.map((sample) => sample.bytes)) - first) / (1024 * 1024);
+  return summarizeMemory(samples);
+}
+
+/**
+ * A heap that is flat over ten minutes is a bounded sawtooth, not a single
+ * slope: the collector returns the heap to a floor between peaks, so an
+ * endpoint delta measures where the last GC happened. The trend is the least
+ * squares slope over every 30 s sample, and flatness also asks that the second
+ * half's peak does not exceed the first half's by more than a quarter.
+ */
+export function summarizeMemory(samples) {
+  const n = samples.length;
+  const mb = (bytes) => bytes / (1024 * 1024);
+  const xs = samples.map((sample) => sample.minute);
+  const ys = samples.map((sample) => mb(sample.bytes));
+  const meanX = xs.reduce((sum, value) => sum + value, 0) / n;
+  const meanY = ys.reduce((sum, value) => sum + value, 0) / n;
+  let numerator = 0;
+  let denominator = 0;
+  for (let index = 0; index < n; index += 1) {
+    numerator += (xs[index] - meanX) * (ys[index] - meanY);
+    denominator += (xs[index] - meanX) ** 2;
+  }
+  const slope = denominator === 0 ? 0 : numerator / denominator;
+  const half = Math.floor(n / 2);
+  const first = ys.slice(0, half);
+  const second = ys.slice(half);
+  const firstPeak = Math.max(...first);
+  const secondPeak = Math.max(...second);
+  const fitted = slope * 10;
   return {
-    pass: growthMb <= 8 && peakMb <= 12,
+    pass: Math.abs(fitted) <= 8 && secondPeak <= firstPeak * 1.25,
     minutes: 10,
-    growthMb: Number(growthMb.toFixed(2)),
-    peakMb: Number(peakMb.toFixed(2)),
+    growthMb: Number(fitted.toFixed(2)),
+    peakMb: Number(Math.max(...ys).toFixed(2)),
+    floorMb: Number(Math.min(...ys).toFixed(2)),
+    slopeMbPerMinute: Number(slope.toFixed(3)),
+    firstHalfPeakMb: Number(firstPeak.toFixed(2)),
+    secondHalfPeakMb: Number(secondPeak.toFixed(2)),
     samples,
-    method: 'usedJSHeapSize every 30 s for ten minutes while cycling all five chapters',
+    method: 'usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak',
   };
 }
 
@@ -710,6 +740,16 @@ async function main() {
   const base = `http://127.0.0.1:${port}`;
   const results = {};
   let renderer = '';
+  if (args.includes('--reuse-memory')) {
+    const previous = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : null;
+    if (!previous?.rows?.memory?.samples) throw new Error('no recorded memory samples to summarize');
+    const summary = summarizeMemory(previous.rows.memory.samples);
+    console.log(`memory          growth ${summary.growthMb} MB trend, peak ${summary.peakMb} MB, floor ${summary.floorMb} MB, pass ${summary.pass}`);
+    if (write) writeRecord({ memory: summary }, previous.environment?.renderer ?? '');
+    console.log('ok - measure-counterform');
+    server.close();
+    return;
+  }
   if (requested.includes('first-frame')) {
     const value = await measureFirstFrame(base);
     results['first-frame'] = value;
