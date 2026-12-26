@@ -4,12 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <title>Dry Lake</title>
-  <meta name="description" content="Dry Lake: a field record in five chapters, measured at the basin's south arm, with the readings that close the survey.">
+  <title>Dry Lake - Lot 1184</title>
+  <meta name="description" content="Lot 1184: a cast-iron tide gauge, 612 mm, 18.4 kg, recovered from a dry lakebed and offered with its record sheet, condition report and twelve measurements.">
   <script>
-    // Decide the mode before the first paint. The stage height is fixed here, in
-    // pixels, so the negative margin that pulls the document over the sticky
-    // stage never changes when a mobile address bar shows or hides.
     (function () {
       var root = document.documentElement;
       var h = Math.round((window.visualViewport ? window.visualViewport.height : window.innerHeight) || 0);
@@ -36,580 +33,421 @@
     :root {
       color-scheme: light;
       --chalk: #F7F5EF;
-      --salt: #8E9BA0;
-      --water: #C8D6D8;
       --ink: #1B1D1E;
-      --rust: #B4602F;
-      --rust-link: #964B22;
+      --iron: #3A3D3C;
+      --rust: #964B22;
+      --rust-mark: #B4602F;
       --muted: #565F63;
       --rule: rgba(27, 29, 30, .16);
       --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
       --mono: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
       --measure: 58ch;
-      --gutter: clamp(20px, 7vw, 96px);
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    html, body { background: var(--chalk); }
+    html { scroll-behavior: smooth; background: var(--chalk); }
     body {
       margin: 0;
+      background: var(--chalk);
       color: var(--ink);
       font: 18px/1.62 var(--serif);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-    }
-    a { color: var(--rust-link); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    a { color: var(--rust); text-underline-offset: .18em; text-decoration-thickness: 1px; }
     a:hover { color: var(--ink); }
-    :focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+    :focus-visible { outline: 3px solid var(--rust-mark); outline-offset: 3px; }
     .skip {
-      position: fixed;
-      left: 16px;
-      top: -80px;
-      z-index: 6;
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 18px;
-      background: var(--ink);
-      color: var(--chalk);
-      font: 13px/1 var(--mono);
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      text-decoration: none;
+      position: fixed; left: 16px; top: -80px; z-index: 9;
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+      background: var(--ink); color: var(--chalk); font: 13px/1 var(--mono);
+      letter-spacing: .06em; text-transform: uppercase; text-decoration: none;
     }
     .skip:focus { top: 12px; }
+
     .track { position: relative; }
     .stage {
-      position: sticky;
-      top: 0;
-      z-index: 0;
-      width: 100%;
-      height: var(--stage-h, 100vh);
-      overflow: hidden;
-      pointer-events: none;
-      background: var(--chalk);
+      position: sticky; top: 0; z-index: 0; width: 100%; height: var(--stage-h, 100vh);
+      overflow: hidden; pointer-events: none; background: var(--chalk);
     }
-    .stage canvas {
-      position: absolute;
-      inset: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      transition: opacity 600ms cubic-bezier(.22, .61, .36, 1);
-    }
+    .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 160ms linear; }
     .stage canvas.on { opacity: 1; }
-    .backdrop { position: absolute; inset: 0; display: none; }
-    html.no-gl .stage { background: var(--chalk); }
-    html.no-gl .backdrop { display: block; }
     html.no-gl .stage canvas { display: none; }
-    @media (forced-colors: active) {
-      .stage canvas, .marker-layer { display: none !important; }
-      .stage, .backdrop {
-        display: block !important;
-        background: Canvas !important;
-        background-image: none !important;
-      }
-      .sheet, .controls button, .marker-label {
-        background: Canvas !important;
-        color: CanvasText !important;
-        border-color: CanvasText !important;
-      }
-      body, h1, h2, p, li, td, th, summary, .rail-value, .rail-chapter { color: CanvasText !important; }
-      a, .rail a[aria-current="true"], .notes a { color: LinkText !important; }
-      .rail a, .rail a[aria-current="true"] { border-color: LinkText !important; }
-      .scale, .scale span { border-color: CanvasText !important; }
-      :focus-visible { outline-color: Highlight !important; }
-    }
-    .document {
+    .fallback { position: absolute; inset: 0; display: none; }
+    html.no-gl .fallback { display: block; }
+    .fallback svg { display: block; width: 100%; height: 100%; }
+
+    .document { position: relative; z-index: 1; margin-top: calc(-1 * var(--stage-h, 100vh)); }
+
+    .section {
       position: relative;
-      z-index: 1;
-      margin-top: calc(-1 * var(--stage-h, 100vh));
-      padding: 24vh var(--gutter) 12vh;
+      display: grid;
+      grid-template-columns: 608px 96px 420px 36px 148px;
+      padding: 0 36px 0 96px;
+      min-height: 100vh;
+      align-items: start;
     }
     .sheet {
-      width: 100%;
-      max-width: calc(var(--measure) + 8ch);
-      background: rgba(247, 245, 239, .94);
-      border-top: 1px solid var(--ink);
-      padding: clamp(18px, 3vw, 38px);
+      grid-column: 1;
+      background: var(--chalk);
+      padding: 38px;
+      padding-top: 56px;
     }
-    .kicker, .label, .meta, .rail, figcaption, .notes, .scale-labels {
-      font-family: var(--mono);
-      font-variant-numeric: tabular-nums;
+    .plate-box { grid-column: 3; padding-top: 18px; }
+    .plate {
+      width: 420px; height: 560px;
+      background: transparent;
+      position: relative; overflow: hidden;
     }
+    .plate svg { display: block; width: 100%; height: 100%; }
+    .section .caption {
+      margin: .7em 0 0; max-width: 46ch;
+      font: 12.5px/1.55 var(--mono); color: var(--muted);
+    }
+
     .kicker {
-      margin: 0 0 1.1em;
-      font-size: 12.5px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--muted);
+      margin: 0 0 1.1em; font: 11.5px/1.4 var(--mono);
+      letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
     }
-    h1 {
-      margin: 0 0 .28em;
-      font-size: clamp(46px, 8vw, 84px);
-      line-height: .96;
-      letter-spacing: -.025em;
-      font-weight: 600;
-    }
-    .standfirst {
-      margin: 0 0 1.4em;
-      max-width: 44ch;
-      font-size: clamp(19px, 2.2vw, 23px);
-      line-height: 1.45;
-    }
-    .meta { margin: 0; font-size: 12.5px; color: var(--muted); }
-    .contents {
-      max-width: calc(var(--measure) + 8ch);
-      margin: 14vh 0 16vh;
-      padding-left: clamp(18px, 3vw, 38px);
-    }
-    .contents .label { margin: 0 0 .6em; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    h1 { margin: 0 0 .28em; font-size: clamp(46px, 8vw, 84px); line-height: .96; letter-spacing: -.025em; font-weight: 600; }
+    h2 { margin: 0 0 .7em; font-size: clamp(27px, 3.4vw, 34px); line-height: 1.08; letter-spacing: -.015em; font-weight: 600; outline: none; }
+    h2:focus-visible { outline: 3px solid var(--rust-mark); outline-offset: 6px; }
+    .deck { margin: 0 0 1.4em; max-width: 44ch; font-size: clamp(19px, 2.2vw, 21px); line-height: 1.45; }
+    .estimate { margin: 0 0 1.2em; font: 13px/1.7 var(--mono); }
+    .meta { margin: 0; font: 12.5px/1.6 var(--mono); color: var(--muted); }
+    .section p { margin: 0 0 .9em; }
+    .section p:last-child { margin-bottom: 0; }
+
+    .contents { margin: 3.2em 0 0; }
+    .contents .label { margin: 0 0 .6em; font: 12.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
     .contents ol { margin: 0; padding: 0; list-style: none; }
-    .contents li { margin: 0 0 .45em; }
     .contents a {
-      display: inline-flex;
-      align-items: baseline;
-      min-height: 44px;
-      gap: .9em;
-      color: var(--ink);
-      text-decoration: none;
-      border-bottom: 1px solid var(--rule);
-      font-size: 16px;
+      display: inline-flex; align-items: baseline; min-height: 44px; gap: .9em;
+      color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule); font-size: 16px;
     }
-    .contents a:hover { border-color: var(--rust); color: var(--rust-link); }
+    .contents a:hover { border-color: var(--rust-mark); color: var(--rust); }
     .contents .num { font: 12.5px var(--mono); color: var(--muted); }
-    .chapter {
-      position: relative;
-      max-width: calc(var(--measure) + 8ch);
-      margin: 0 0 22vh;
-      scroll-margin-top: 6vh;
+
+    .table-wrap { margin: 1.6em 0 0; }
+    table { width: 100%; border-collapse: collapse; font: 13px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+    caption { text-align: left; margin: 0 0 .7em; font: 12.5px/1.5 var(--mono); color: var(--muted); }
+    th, td { text-align: left; padding: .75em .6em .75em 0; line-height: 1.55; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+    thead th { padding-top: .2em; padding-bottom: .4em; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+    tbody th { font-weight: 400; color: var(--ink); }
+    td.value, td.unit { white-space: nowrap; }
+    td.value { text-align: right; }
+    td.unit { color: var(--muted); }
+    td.instrument { color: var(--muted); }
+    .reading-line { margin: 1.5em 0 0; padding-top: .8em; border-top: 1px solid var(--rule); font: 13px/1.7 var(--mono); color: var(--muted); }
+
+    .moment { grid-column: 1 / -1; height: 220vh; position: relative; }
+    .moment-frame { position: sticky; top: 0; height: var(--stage-h, 100vh); }
+    .plate-number { position: absolute; left: 96px; top: 32px; margin: 0; font: 11.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .chip {
+      position: absolute; left: 50%; top: 50%;
+      display: none; padding: 0 10px; min-height: 24px; line-height: 24px;
+      background: var(--chalk); border: 1px solid var(--rust-mark); border-left-width: 3px;
+      font: 11.5px/24px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink);
+      white-space: nowrap; transform: translate(12px, 0);
     }
-    .chapter .sheet { padding-bottom: clamp(18px, 3vw, 38px); }
-    .chapter-head {
-      display: flex;
-      align-items: baseline;
-      gap: 1ch;
-      margin: 0 0 .8em;
+    .chip[data-on="true"] { display: block; }
+    .chip::before { content: ""; position: absolute; left: -9px; top: 50%; width: 8px; height: 1px; background: var(--rust-mark); }
+    .exam-note { grid-column: 1; margin: 24svh 0 0; font: 12.5px/1.6 var(--mono); color: var(--muted); }
+
+    .notes { margin: 10vh 0 0; padding: 0 38px; list-style: none; font: 12.5px/1.6 var(--mono); color: var(--muted); max-width: 640px; }
+    .notes li { margin: 0 0 1em; }
+    .colophon {
+      margin: 12vh 0 0; padding: 38px 38px 60px; max-width: 720px;
+      border-top: 1px solid var(--rule); font: 12.5px/1.7 var(--mono); color: var(--muted);
     }
-    .chapter-num { font: 12.5px/1 var(--mono); color: var(--muted); letter-spacing: .08em; }
-    h2 {
-      margin: 0;
-      font-size: clamp(27px, 3.4vw, 38px);
-      line-height: 1.08;
-      letter-spacing: -.015em;
-      font-weight: 600;
-      outline: none;
-    }
-    h2:focus-visible { outline: 3px solid var(--rust); outline-offset: 6px; }
-    .chapter p { margin: 0 0 .9em; }
-    .chapter p:last-child { margin-bottom: 0; }
-    .small { font-size: 15.5px; color: var(--muted); }
-    .reading-line {
-      margin: 1.5em 0 0;
-      padding-top: .8em;
-      border-top: 1px solid var(--rule);
-      font: 13px/1.7 var(--mono);
-      letter-spacing: .01em;
-      color: var(--muted);
-    }
-    .narrow { max-width: 34ch; }
-    .readings { margin-top: 1.8em; }
-    .readings table {
-      width: 100%;
-      border-collapse: collapse;
-      font: 13px/1.5 var(--mono);
-      font-variant-numeric: tabular-nums;
-    }
-    .readings caption {
-      text-align: left;
-      margin: 0 0 .7em;
-      font: 12.5px/1.5 var(--mono);
-      color: var(--muted);
-    }
-    .readings th, .readings td {
-      text-align: left;
-      padding: .9em .7em .9em 0;
-      line-height: 1.6;
-      border-bottom: 1px solid var(--rule);
-      vertical-align: baseline;
-    }
-    .readings thead th {
-      padding-top: .2em;
-      padding-bottom: .4em;
-      font-size: 11.5px;
-      letter-spacing: .06em;
-      text-transform: uppercase;
-      color: var(--muted);
-      font-weight: 400;
-    }
-    .readings tbody th { font-weight: 400; color: var(--ink); }
-    .readings td:nth-child(2) { text-align: right; white-space: nowrap; }
-    .readings td:nth-child(3) { white-space: nowrap; color: var(--muted); }
-    .readings tbody tr:focus-visible { outline: 3px solid var(--rust); outline-offset: -3px; }
-    .readings tbody tr:hover { background: rgba(180, 96, 47, .05); }
+    .colophon p { margin: 0 0 .8em; }
+    .out { margin: 2em 0 0; padding: 0 38px; font: 15px/1.8 var(--serif); }
+    .out a { display: inline-block; min-height: 44px; }
+
     details { border-top: 1px solid var(--rule); margin-top: 1.6em; }
-    summary {
-      display: flex;
-      align-items: center;
-      min-height: 44px;
-      cursor: pointer;
-      font: 13px/1.4 var(--mono);
-      letter-spacing: .04em;
-      color: var(--ink);
-      list-style: none;
-    }
+    summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 13px/1.4 var(--mono); letter-spacing: .04em; color: var(--ink); list-style: none; }
     summary::-webkit-details-marker { display: none; }
-    summary::before {
-      content: "+";
-      display: inline-block;
-      width: 1.6em;
-      color: var(--rust-link);
-      font-size: 15px;
-    }
+    summary::before { content: "+"; display: inline-block; width: 1.6em; color: var(--rust); }
     details[open] summary::before { content: "\2212"; }
-    summary:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
-    details .panel { padding: .1em 0 1.1em; font-size: 16px; max-width: 52ch; }
-    details .panel p { margin: 0 0 .7em; }
-    details .panel p:last-child { margin-bottom: 0; }
-    .marker-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+    .panel { padding: .1em 0 1.1em; font-size: 16px; max-width: 52ch; }
+
     .rail {
-      position: fixed;
-      right: clamp(12px, 2.4vw, 36px);
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 4;
-      width: 148px;
-      padding: 10px 0 12px 14px;
-      background: rgba(247, 245, 239, .93);
-      border-left: 1px solid var(--rule);
-      font: 11.5px/1.5 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--muted);
+      position: fixed; right: 36px; top: 50%; transform: translateY(-50%); z-index: 4;
+      width: 148px; padding: 10px 0 12px 14px; background: var(--chalk);
+      border-left: 1px solid var(--rule); font: 11.5px/1.5 var(--mono);
+      font-variant-numeric: tabular-nums; color: var(--muted);
     }
     .rail ol { margin: 0 0 1em; padding: 0; list-style: none; }
     .rail a {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      min-height: 44px;
-      padding-right: 10px;
-      border-right: 2px solid var(--rule);
-      color: var(--muted);
-      text-decoration: none;
-      letter-spacing: .04em;
+      display: flex; align-items: center; justify-content: flex-end; min-height: 44px;
+      padding-right: 10px; border-right: 2px solid var(--rule); color: var(--muted);
+      text-decoration: none; letter-spacing: .04em;
     }
-    .rail a:hover { color: var(--ink); border-right-color: var(--salt); }
-    .rail a[aria-current="true"] { color: var(--ink); border-right-color: var(--rust); }
-    .rail-value { margin: 0; color: var(--ink); }
-    .rail-chapter { margin: .2em 0 0; }
-    .controls { position: fixed; right: 24px; bottom: 20px; z-index: 5; }
+    .rail a:hover { color: var(--ink); border-right-color: var(--rust-mark); }
+    .rail a[aria-current="true"] { color: var(--ink); border-right-color: var(--rust-mark); }
+    .rail-lot { margin: 0 0 .5em; color: var(--ink); }
+    .rail-foot { margin: .4em 0 0; }
+
+    .controls { position: fixed; right: 36px; bottom: 20px; z-index: 5; }
     .controls button {
-      min-height: 44px;
-      min-width: 44px;
-      padding: 0 14px;
-      border: 1px solid var(--rule);
-      background: rgba(247, 245, 239, .94);
-      color: var(--ink);
-      font: 11.5px/1 var(--mono);
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      cursor: pointer;
+      min-height: 44px; min-width: 44px; padding: 0 14px;
+      border: 1px solid var(--rule); background: var(--chalk); color: var(--ink);
+      font: 11.5px/1 var(--mono); letter-spacing: .05em; text-transform: uppercase; cursor: pointer;
     }
-    .controls button:hover { border-color: var(--rust); }
-    .controls button[aria-pressed="true"] { border-color: var(--rust); color: var(--rust-link); }
+    .controls button:hover { border-color: var(--rust-mark); }
+    .controls button[aria-pressed="true"] { border-color: var(--rust-mark); color: var(--rust); }
+
+    #failure { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 8; max-width: 46ch; padding: 14px 16px; background: var(--chalk); border: 1px solid var(--rust-mark); font: 13px/1.5 var(--mono); color: var(--ink); }
+    #failure strong { display: block; margin-bottom: .3em; }
+    #failure button { margin-top: .6em; min-height: 44px; padding: 0 14px; font: 12px/1 var(--mono); border: 1px solid var(--rule); background: var(--chalk); color: var(--ink); cursor: pointer; }
+
+    .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
     @media (max-width: 980px) {
-      .marker-layer { display: none; }
       .rail { display: none; }
+      .section { display: block; padding: 0; min-height: 0; margin: 0 0 18vh; }
+      .plate-box { width: 100%; padding: 0; }
+      .plate { width: 100%; height: 300px; }
+      .sheet { width: calc(100% - 40px); margin: 0 20px; padding: 28px; }
+      .section .caption { margin: .7em 20px 0; max-width: calc(100% - 40px); }
+      .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap tr, .table-wrap th, .table-wrap td {
+        display: block; width: auto;
+      }
+      .table-wrap thead { display: none; }
+      .table-wrap caption { display: block; width: 100%; }
+      .table-wrap tr { padding: .55em 0; border-bottom: 1px solid var(--rule); }
+      .table-wrap th, .table-wrap td { border: 0; padding: .12em 0; white-space: normal; }
+      .table-wrap td.value { display: inline; text-align: left; font-weight: 600; padding-right: .35em; }
+      .table-wrap td.unit { display: inline; padding-left: .35em; }
+      .table-wrap td.instrument { display: block; font-size: 11.5px; }
+      .moment { height: 200svh; }
+      .plate-number { left: 20px; top: 20px; }
+      .chip { min-height: 44px; line-height: 44px; }
+      .exam-note { margin: 12svh 20px 0; }
+      .notes { padding: 0 20px; }
+      .colophon { padding: 28px 20px 80px; }
+      .out { padding: 0 20px; }
+      .controls { right: 0; bottom: 40px; width: 44px; }
+      .controls button { width: 44px; padding: 0; font-size: 0; }
+      .controls button::after { content: "II"; font: 12px/1 var(--mono); }
+      .controls button[aria-pressed="true"]::after { content: ">"; }
+      #failure { left: 20px; right: 20px; transform: none; max-width: none; bottom: 96px; }
     }
-    .marker {
-      position: absolute;
-      left: calc(var(--mx, 0.6) * 100%);
-      top: calc(var(--my, 0.52) * 100%);
-      display: none;
-    }
-    .marker[data-active="true"] { display: block; }
-    .marker-tick {
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 2px;
-      height: 16px;
-      background: var(--rust);
-    }
-    .marker-label {
-      position: absolute;
-      left: 9px;
-      bottom: 16px;
-      padding: 3px 7px;
-      background: rgba(247, 245, 239, .94);
-      border: 1px solid var(--rust);
-      font: 11.5px/1.3 var(--mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-    .marker[data-side="left"] .marker-label { left: auto; right: 9px; }
-    @media (max-width: 980px) {
-      .marker-layer { display: none; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .stage canvas { transition: none; }
-    }
-    figure { margin: 1.6em 0 0; }
-    figcaption { margin: .7em 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 46ch; }
-    .scale {
-      display: flex;
-      width: min(100%, 280px);
-      height: 12px;
-      border-bottom: 2px solid var(--rust);
-    }
-    .scale span { flex: 1; border-left: 1px solid var(--rust); }
-    .scale span:first-child { border-left-width: 2px; }
-    .scale-labels {
-      display: flex;
-      justify-content: space-between;
-      width: min(100%, 280px);
-      margin: .35em 0 0;
-      font-size: 11.5px;
-      color: var(--rust-link);
-    }
-    sup { font-size: .68em; line-height: 0; }
-    sup a { text-decoration: none; padding: 0 .1em; }
-    .notes {
-      max-width: var(--measure);
-      margin: 10vh 0 0;
-      padding: 0;
-      list-style: none;
-      font-size: 12.5px;
-      line-height: 1.6;
-      color: var(--muted);
-    }
-    .notes li { margin: 0 0 1em; }
-    .notes a { color: var(--rust-link); }
-    .colophon {
-      max-width: var(--measure);
-      margin: 14vh 0 0;
-      padding: 0;
-      background: none;
-      border-top: 1px solid var(--rule);
-      padding-top: 1.2em;
-      font: 12.5px/1.7 var(--mono);
-      color: var(--muted);
-    }
-    .colophon p { margin: 0 0 .7em; }
-    .colophon .out { color: var(--ink); }
-    .out { font-size: 15px; }
-    .out a { text-decoration-thickness: 1px; }
-    .sr {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      padding: 0;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      clip-path: inset(50%);
-      white-space: nowrap;
-      border: 0;
+    @media (forced-colors: active) {
+      .stage canvas { display: none !important; }
+      .fallback { display: block !important; background: Canvas !important; }
+      .sheet, .rail, .controls button, .chip, .colophon { background: Canvas !important; color: CanvasText !important; border-color: CanvasText !important; }
+      a { color: LinkText !important; }
     }
   </style>
 </head>
 <body>
-  <a class="skip" href="#notebook">Skip to the notebook</a>
+  <a class="skip" href="#lot">Skip to the lot</a>
 
-  <nav class="rail" aria-label="Chapter progress">
+  <nav class="rail" aria-label="Running head">
+    <p class="rail-lot">Lot 1184</p>
     <ol>
-      <li><a class="rail-link" href="#horizon" aria-current="false">Horizon</a></li>
-      <li><a class="rail-link" href="#crust" aria-current="false">Crust</a></li>
-      <li><a class="rail-link" href="#pan" aria-current="false">Pan</a></li>
-      <li><a class="rail-link" href="#mirage" aria-current="false">Mirage</a></li>
-      <li><a class="rail-link" href="#survey" aria-current="false">Survey end</a></li>
+      <li><a class="rail-link" href="#lot" aria-current="true">01 Lot</a></li>
+      <li><a class="rail-link" href="#provenance" aria-current="false">02 Provenance</a></li>
+      <li><a class="rail-link" href="#condition" aria-current="false">03 Condition</a></li>
+      <li><a class="rail-link" href="#measurements" aria-current="false">04 Measurements</a></li>
+      <li><a class="rail-link" href="#sale" aria-current="false">05 Sale</a></li>
     </ol>
-    <p class="rail-value"><span id="rail-percent">0%</span> read</p>
-    <p class="rail-chapter" id="rail-chapter">Chapter 1 of 5: Horizon</p>
+    <p class="rail-foot" id="rail-foot">01 / 05 Lot</p>
   </nav>
 
   <div class="controls">
-    <button type="button" id="pause" aria-pressed="false">Pause drawing</button>
+    <button type="button" id="pause" aria-pressed="false" aria-label="Pause plates">Pause plates</button>
   </div>
 
   <div class="track" id="track">
     <div class="stage" id="stage" aria-hidden="true">
-      <div class="backdrop" id="backdrop"></div>
+      <div class="fallback" id="fallback"></div>
     </div>
 
     <main class="document" id="notebook">
-      <header class="masthead sheet">
-        <p class="kicker">Survey 41-B &middot; 12 December</p>
-        <h1>Dry Lake</h1>
-        <p class="standfirst">A field record of a lake that is not there. Five chapters, measured at the basin&rsquo;s south arm. The notes are the record.</p>
-        <p class="meta">Latitude 37.24 N &middot; Longitude 117.19 W &middot; Elevation 1184.2 m</p>
-      </header>
-
-      <nav class="contents" aria-label="Contents">
-        <p class="label">Contents</p>
-        <ol>
-          <li><a href="#horizon"><span class="num">1</span> Horizon</a></li>
-          <li><a href="#crust"><span class="num">2</span> Crust</a></li>
-          <li><a href="#pan"><span class="num">3</span> Pan</a></li>
-          <li><a href="#mirage"><span class="num">4</span> Mirage</a></li>
-          <li><a href="#survey"><span class="num">5</span> Survey end</a></li>
-        </ol>
-      </nav>
-
-      <section class="chapter" id="horizon" aria-labelledby="horizon-title">
+      <section class="section" id="lot" data-section="lot" aria-labelledby="lot-title">
+        <div class="plate-box">
+          <div class="plate" data-plate="1" data-view="front" aria-hidden="true"></div>
+          <p class="caption" id="cap-1">Plate 1. The gauge, front. Cast iron, two coats, bezel 168 mm.</p>
+          <p class="sr">Cast-iron tide gauge on a table: a tall backplate, a round dial in a bezel at the top, two fixing lugs, and a float well at the lower right.</p>
+        </div>
         <div class="sheet">
-          <div class="chapter-head">
-            <span class="chapter-num">1</span>
-            <h2 id="horizon-title" tabindex="-1">Horizon</h2>
-          </div>
-          <p>The lakebed is flat to the eye and level to the instrument. At 06:20 the horizon held at mid-height and did not move for the length of the reading. A line is not a landscape; it is a record of where the level was.</p>
-          <p class="small">The level is given against the basin datum, a brass pin at the south arm set in 1978.<sup id="ref-1"><a href="#note-1" aria-label="Footnote 1">1</a></sup></p>
-          <p class="reading-line">Level 1184.2 m &middot; Visibility 11.2 km &middot; Wind 2.4 m/s</p>
-          <figure class="readings">
-            <table>
-              <caption>Table 1. The seven readings, south arm, 12 December.</caption>
-              <thead>
-                <tr><th scope="col">Reading</th><th scope="col">Value</th><th scope="col">Unit</th><th scope="col">Note</th></tr>
-              </thead>
+          <p class="kicker">Lot 1184 / Sale 41-B / 12 December 2026</p>
+          <h1 id="lot-title">Lot 1184</h1>
+          <p class="deck">A cast-iron tide gauge, 612 mm, 18.4 kg, from the south arm of a basin that has held no water since the gauge was hung.</p>
+          <p class="estimate">Estimate 1,800 to 2,400. Offered with the record sheet, eleven pages, and the survey plate.</p>
+          <p class="meta">37.24 N / 117.19 W / 1184.2 m above the basin datum</p>
+          <nav class="contents" aria-label="Contents">
+            <p class="label">Contents</p>
+            <ol>
+              <li><a href="#lot"><span class="num">01</span> Lot</a></li>
+              <li><a href="#provenance"><span class="num">02</span> Provenance</a></li>
+              <li><a href="#condition"><span class="num">03</span> Condition</a></li>
+              <li><a href="#measurements"><span class="num">04</span> Measurements</a></li>
+              <li><a href="#sale"><span class="num">05</span> Sale</a></li>
+            </ol>
+          </nav>
+        </div>
+      </section>
+
+      <section class="section" id="provenance" data-section="provenance" aria-labelledby="prov-title">
+        <div class="plate-box">
+          <div class="plate" data-plate="2" data-view="side" aria-hidden="true"></div>
+          <p class="caption" id="cap-2">Plate 2. The body from the side the 1978 survey saw. Depth 34 mm.</p>
+          <p class="sr">The same gauge from the side: the backplate 34 mm thick, the dial standing proud of it, the float well behind.</p>
+        </div>
+        <div class="sheet">
+          <p class="kicker">Lot 1184 / Provenance</p>
+          <h2 id="prov-title" tabindex="-1">Three holders, eleven pages.</h2>
+          <p>Kelso Iron Works cast the body in March 1953 for the gauge house at the south arm. The foundry mark sits under the second coat and reads 1953, with the month struck off the plate.</p>
+          <p>The basin survey re-hung the gauge at the datum pin in 1978 and painted it signal grey. That later coat is the one that has come away from the bezel ring.</p>
+          <p>The gauge house was struck in 2019 and the body came out of the crust in 2022. The record sheet runs to eleven pages; no page reports water.</p>
+          <div class="table-wrap">
+            <table data-table="provenance">
+              <caption>Table 1. Holders, with what changed under each.</caption>
+              <thead><tr><th scope="col">Date</th><th scope="col">Holder</th><th scope="col">Change</th></tr></thead>
               <tbody>
-                <tr tabindex="0" data-reading="elevation" data-value="1184.2" data-unit="m" data-note="Against the basin datum"><th scope="row">Surface elevation</th><td>1184.2</td><td>m</td><td>Against the basin datum</td></tr>
-                <tr tabindex="0" data-reading="crust" data-value="3.6" data-unit="cm" data-note="Plate lifted by a blade"><th scope="row">Crust thickness</th><td>3.6</td><td>cm</td><td>Plate lifted by a blade</td></tr>
-                <tr tabindex="0" data-reading="pan" data-value="41.8" data-unit="C" data-note="At 09:40"><th scope="row">Surface temperature</th><td>41.8</td><td>C</td><td>At 09:40</td></tr>
-                <tr tabindex="0" data-reading="wind" data-value="2.4" data-unit="m/s" data-note="At 0.5 m"><th scope="row">Wind, ten minute mean</th><td>2.4</td><td>m/s</td><td>At 0.5 m</td></tr>
-                <tr tabindex="0" data-reading="evaporation" data-value="1.9" data-unit="mm" data-note="From the marked pan"><th scope="row">Evaporation, 24 hours</th><td>1.9</td><td>mm</td><td>From the marked pan</td></tr>
-                <tr tabindex="0" data-reading="visibility" data-value="11.2" data-unit="km" data-note="At 06:20"><th scope="row">Horizon visibility</th><td>11.2</td><td>km</td><td>At 06:20</td></tr>
-                <tr tabindex="0" data-reading="water" data-value="0" data-unit="mm" data-note="In every reading"><th scope="row">Water present</th><td>0</td><td>mm</td><td>In every reading</td></tr>
+                <tr><th scope="row">1953</th><td>Kelso Iron Works</td><td>Cast; first coat; dial 0 to 3 m</td></tr>
+                <tr><th scope="row">1978</th><td>Basin survey, south arm</td><td>Second coat; re-hung at the datum pin</td></tr>
+                <tr><th scope="row">2022</th><td>Present consignor</td><td>Out of the crust; float well dry</td></tr>
               </tbody>
             </table>
-            <figcaption>Focus a row to lift its marker on the horizon.</figcaption>
-          </figure>
-          <figure>
-            <figcaption>Figure 1. The level at first light. No water was present.</figcaption>
-          </figure>
+          </div>
+          <p class="reading-line">Height 612 mm / Mass 18.4 kg / Second coat 1978</p>
         </div>
       </section>
 
-      <section class="chapter" id="crust" aria-labelledby="crust-title">
+      <section class="section" id="condition" data-section="condition" aria-labelledby="cond-title">
+        <div class="plate-box">
+          <div class="plate" data-plate="3" data-view="three-quarter" aria-hidden="true"></div>
+          <p class="caption">Plate 3. The bezel ring at ten o'clock, before the examination. Size 41 x 19 mm.</p>
+        </div>
         <div class="sheet">
-          <div class="chapter-head">
-            <span class="chapter-num">2</span>
-            <h2 id="crust-title" tabindex="-1">Crust</h2>
+          <p class="kicker">Lot 1184 / Condition</p>
+          <h2 id="cond-title" tabindex="-1">The case is sound. The bezel is not.</h2>
+          <p>Cast iron, painted twice: once at the foundry in 1953, again at the survey in 1978. The later coat has lifted from the bezel ring in three places, the largest 41 by 19 mm, at ten o'clock.</p>
+          <p>The dial glass is original and unclouded. The float has lost its cork and rests 4 mm low, so the pointer holds 4 mm above zero and would report water where there is none.</p>
+          <div class="table-wrap">
+            <table data-table="condition">
+              <caption>Table 2. Condition, part by part. Sizes at the longest chord.</caption>
+              <thead><tr><th scope="col">Mark</th><th scope="col">Part</th><th scope="col">State</th><th scope="col">Size</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">A</th><td>Bezel ring, ten o'clock</td><td>Coat lifted to the iron; edge sound</td><td>41 x 19 mm</td></tr>
+                <tr><th scope="row">B</th><td>Backplate, lower left</td><td>Coat lifted; iron pitted</td><td>22 x 14 mm</td></tr>
+                <tr><th scope="row">C</th><td>Float well flange</td><td>Coat gone; light rust</td><td>9 x 6 mm</td></tr>
+                <tr><th scope="row">-</th><td>Dial glass</td><td>Original, clear, no chip</td><td>4 mm</td></tr>
+                <tr><th scope="row">-</th><td>Float</td><td>Cork lost; rests low</td><td>4 mm</td></tr>
+                <tr><th scope="row">-</th><td>Pointer</td><td>Fixed above zero</td><td>4 mm</td></tr>
+                <tr><th scope="row">-</th><td>Backplate</td><td>Sound; no crack</td><td>-</td></tr>
+              </tbody>
+            </table>
           </div>
-          <p>The surface is a crust of plates, not a sheet of mud. Each plate is a polygon with a raised rim, and the rims meet in a network that repeats at no fixed scale. A blade lifts a plate 3.6 cm before it breaks.<sup id="ref-2"><a href="#note-2" aria-label="Footnote 2">2</a></sup></p>
-          <p>Low sun rakes across the rims. Focus is shallow here: the near plates are soft, the middle band is sharp, the far plates are soft again. The scale bar is the only measured color on the sheet.</p>
-          <figure>
-            <div class="scale" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-            <p class="scale-labels" aria-hidden="true"><span>0 cm</span><span>5</span><span>10</span></p>
-            <figcaption>Figure 2. Crust plates at the south arm, 07:05. Raking light from the east. Scale bar, 0 to 10 cm.</figcaption>
-          </figure>
-          <details>
-            <summary>Method</summary>
-            <div class="panel">
-              <p>The crust was photographed at 07:05 with the sun eight degrees above the east rim. Each plate was measured across its longest chord; the blade lift is the mean of nine attempts at three plates.</p>
-              <p>The rims form a network of polygons, and no two cells share a size or a tone.</p>
-            </div>
-          </details>
+        </div>
+
+        <div class="moment" id="moment" aria-labelledby="exam-label">
+          <div class="moment-frame">
+            <p class="plate-number" id="exam-label">Plate 3</p>
+            <span class="chip" data-chip="A" data-show="0.34">A  41 x 19 mm</span>
+            <span class="chip" data-chip="B" data-show="0.56">B  22 x 14 mm</span>
+            <span class="chip" data-chip="C" data-show="0.72">C  9 x 6 mm</span>
+          </div>
+          <p class="sr">The gauge turned to show three patches where the paint has lifted from the bezel ring, the largest at ten o'clock.</p>
+        </div>
+        <p class="exam-note">Examined at the saleroom on 12 December, 09:15. Light raking from the east at eight degrees. Sizes in millimetres.</p>
+      </section>
+
+      <section class="section" id="measurements" data-section="measurements" aria-labelledby="meas-title">
+        <div class="plate-box">
+          <div class="plate" data-plate="4" data-view="rear" aria-hidden="true"></div>
+          <p class="caption" id="cap-4">Plate 4. The backplate, the two lugs and the thread at M8 by 1.25.</p>
+          <p class="sr">The gauge from behind: two lugs with M8 threads, and a backplate with no crack in it.</p>
+        </div>
+        <div class="sheet">
+          <p class="kicker">Lot 1184 / Measurements</p>
+          <h2 id="meas-title" tabindex="-1">Twelve lines, and the instrument behind each.</h2>
+          <p>Taken at the saleroom with a steel rule, a bench scale, a caliper and a thread gauge. The masses were taken separately and sum to the total.</p>
+          <div class="table-wrap">
+            <table data-table="measurements">
+              <caption>Table 3. Twelve lines. Sizes in millimetres, masses in kilograms.</caption>
+              <thead><tr><th scope="col">Line</th><th scope="col">Value</th><th scope="col">Unit</th><th scope="col">Instrument</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Height, body</th><td class="value">612</td><td class="unit">mm</td><td class="instrument">Steel rule</td></tr>
+                <tr><th scope="row">Width, backplate</th><td class="value">210</td><td class="unit">mm</td><td class="instrument">Steel rule</td></tr>
+                <tr><th scope="row">Depth, body</th><td class="value">34</td><td class="unit">mm</td><td class="instrument">Rule and square</td></tr>
+                <tr><th scope="row">Bezel, outer</th><td class="value">168</td><td class="unit">mm</td><td class="instrument">Caliper</td></tr>
+                <tr><th scope="row">Dial, glass</th><td class="value">148</td><td class="unit">mm</td><td class="instrument">Caliper</td></tr>
+                <tr><th scope="row">Glass, thickness</th><td class="value">4</td><td class="unit">mm</td><td class="instrument">Caliper</td></tr>
+                <tr><th scope="row">Float well, bore</th><td class="value">60</td><td class="unit">mm</td><td class="instrument">Caliper at the flange</td></tr>
+                <tr><th scope="row">Float, travel</th><td class="value">240</td><td class="unit">mm</td><td class="instrument">Rule against the scale</td></tr>
+                <tr><th scope="row">Mounting thread</th><td class="value">M8 x 1.25</td><td class="unit">-</td><td class="instrument">Thread gauge</td></tr>
+                <tr><th scope="row">Mass, body</th><td class="value">15.6</td><td class="unit">kg</td><td class="instrument">Bench scale</td></tr>
+                <tr><th scope="row">Mass, float and fittings</th><td class="value">2.8</td><td class="unit">kg</td><td class="instrument">Bench scale</td></tr>
+                <tr><th scope="row">Mass, total</th><td class="value">18.4</td><td class="unit">kg</td><td class="instrument">Bench scale</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="reading-line">The bench scale reads to 0.1 kg; the rule to 1 mm.</p>
         </div>
       </section>
 
-      <section class="chapter" id="pan" aria-labelledby="pan-title">
-        <div class="sheet">
-          <div class="chapter-head">
-            <span class="chapter-num">3</span>
-            <h2 id="pan-title" tabindex="-1">Pan</h2>
-          </div>
-          <div class="narrow">
-            <p>At 09:40 the wind rose to 2.4 m/s and the air above the ground began to move. The shimmer is not a haze; it is refraction in a layer a few centimeters deep.<sup id="ref-3"><a href="#note-3" aria-label="Footnote 3">3</a></sup></p>
-            <p class="small">The shimmer stays over the open pan, away from the notes.</p>
-          </div>
-          <p class="reading-line">Surface 41.8 C &middot; Air at 0.5 m 39.1 C &middot; Wind 10 min mean 2.4 m/s</p>
-          <figure>
-            <figcaption>Figure 3. Ground field looking north, 09:40. Air temperature 41.8 C at the surface.</figcaption>
-          </figure>
-          <details>
-            <summary>Instrument</summary>
-            <div class="panel">
-              <p>A gradient probe at 0.02, 0.1 and 0.5 m above the surface. The surface reading is the probe's lowest element, shielded and shaded.</p>
-              <p>The wind is a ten minute mean at 0.5 m. The shimmer begins at 1.8 m/s and stops when the wind stops.</p>
-            </div>
-          </details>
+      <section class="section" id="sale" data-section="sale" aria-labelledby="sale-title">
+        <div class="plate-box">
+          <div class="plate" data-plate="5" data-view="top" aria-hidden="true"></div>
+          <p class="caption" id="cap-5">Plate 5. The gauge from above, as sold: body, bezel, float well, pin 240 mm.</p>
+          <p class="sr">The gauge on its back: bezel ring, dial, backplate and float well seen from above, with a brass pin beside it.</p>
         </div>
-      </section>
-
-      <section class="chapter" id="mirage" aria-labelledby="mirage-title">
         <div class="sheet">
-          <div class="chapter-head">
-            <span class="chapter-num">4</span>
-            <h2 id="mirage-title" tabindex="-1">Mirage</h2>
+          <p class="kicker">Lot 1184 / Sale</p>
+          <h2 id="sale-title" tabindex="-1">Sold at 2,050 on the second call.</h2>
+          <p>The hammer fell at 2,050 to a bidder on the telephone. Buyer's premium 533 brings the invoice to 2,583. The gauge leaves with the record sheet, the survey plate and the brass pin that held it.</p>
+          <div class="table-wrap">
+            <table data-table="sale">
+              <caption>Table 4. The sale.</caption>
+              <tbody>
+                <tr><th scope="row">Hammer</th><td class="value">2,050</td></tr>
+                <tr><th scope="row">Buyer's premium</th><td class="value">533</td></tr>
+                <tr><th scope="row">Invoice</th><td class="value">2,583</td></tr>
+                <tr><th scope="row">Estimate</th><td class="value">1,800 to 2,400</td></tr>
+                <tr><th scope="row">Lot</th><td class="value">1184</td></tr>
+                <tr><th scope="row">Sale</th><td class="value">41-B, 12 December 2026</td></tr>
+              </tbody>
+            </table>
           </div>
-          <p>At 11:10 the horizon doubled. The upper copy was inverted and carried the water grey that the basin does not have. The effect held for four minutes, then the air cooled by a degree and it was gone.</p>
-          <p>The grey is used once on this page, in this chapter, for this reading. It is not a color the record owns; it is a measurement of the air.<sup id="ref-4"><a href="#note-4" aria-label="Footnote 4">4</a></sup></p>
-          <p class="reading-line">Inversion held 11:10 to 11:14 &middot; Surface 41.8 C &middot; Water present 0 mm</p>
-          <figure>
-            <figcaption>Figure 4. Inverted horizon, 11:10. The water grey is reflected sky, not water.</figcaption>
-          </figure>
-          <details>
-            <summary>Datum</summary>
-            <div class="panel">
-              <p>Every elevation is given against the basin datum, a brass pin at the south arm set in 1978. The pin was re-read at 06:10 and again at 14:00; it did not move.</p>
-              <p>The water grey in this chapter is a reading of the air, not a color the page owns. It appears once and is gone by the next chapter.</p>
-            </div>
-          </details>
-        </div>
-      </section>
-
-      <section class="chapter" id="survey" aria-labelledby="survey-title">
-        <div class="sheet">
-          <div class="chapter-head">
-            <span class="chapter-num">5</span>
-            <h2 id="survey-title" tabindex="-1">Survey end</h2>
-          </div>
-          <p>The instrument was packed at 14:00. The basin read 41.8 C at the surface, 1.9 mm of evaporation in the last day, and no water in any of the seven readings. The survey closed on the same level it opened with.</p>
-          <p>The record is complete. Two other records from this programme are linked below; each proves a different claim about what a page can be.</p>
-          <p class="out"><a href="../counterform/index.html">Counterform: a specimen sheet in five chapters</a><br>
-          <a href="../interval/index.html">Interval: four stations, one route</a></p>
           <details>
             <summary>Access</summary>
             <div class="panel">
-              <p>This page uses the browser's own scrollbar, find-in-page and focus order. The canvas is decorative, hidden from assistive technology, and never a hit target.</p>
-              <p>Reduced motion draws one still frame per chapter and stops. The drawing can also be paused by hand; the control reports its state.</p>
+              <p>The plates can be stopped with the control at the lower right. With reduced motion each plate is a still image and the examination holds one view. Without WebGL the plates are line drawings at the same size, with the same marks, and every word stays where it is.</p>
+              <p>The record uses the browser's own scrollbar, find-in-page and focus order. The plates are not a hit target and are not read aloud.</p>
             </div>
           </details>
         </div>
       </section>
 
       <footer class="colophon">
-        <p>Dry Lake. Survey 41-B, invented for this page. Set in the browser&rsquo;s serif; readings in tabular figures. No water was present.</p>
-        <p>All five chapters are real text. The canvas is decorative, hidden from assistive technology, and never a hit target.</p>
+        <p>Lot 1184 is invented. The dimensions, masses and dates are consistent with one another; the condition words are the cataloguer's own, not a published scale. The plates are drawn, not photographed.</p>
+        <p>Set in the system serif; figures are tabular throughout. No font file is shipped.</p>
       </footer>
 
       <ol class="notes">
-        <li id="note-1">All elevations are given against the basin datum, not sea level. The datum is a brass pin at the south arm, set in 1978. <a href="#ref-1">Back to text</a></li>
-        <li id="note-2">Plate is the surveyor&rsquo;s word. The crust is a crackle network; each cell is a closed rim. <a href="#ref-2">Back to text</a></li>
-        <li id="note-3">Measured with a gradient probe at 0.02, 0.1 and 0.5 m above the surface. <a href="#ref-3">Back to text</a></li>
-        <li id="note-4">The grey was sampled from the inverted band and matched to the sky, not to any water in the basin. <a href="#ref-4">Back to text</a></li>
+        <li>The foundry mark reads KELSO / 1953. The month is struck off the plate and cannot be read under the coat.</li>
+        <li>The float is a brass cylinder with a cork collar. The collar has perished; the float rests on the well floor, 4 mm below its working line.</li>
+        <li>The pin is brass, 240 mm, set at the south arm in 1978 and re-read at 06:10 and 14:00 on the day of the sale. It did not move.</li>
       </ol>
+
+      <p class="out"><a href="../counterform/index.html">Counterform: a specimen sheet in five chapters</a><br>
+      <a href="../interval/index.html">Interval: four stations, one route</a></p>
     </main>
+  </div>
+
+  <div id="failure" data-machinery hidden>
+    <strong>The plates did not open</strong>
+    <span>The record is complete: every table, caption and note below is text. Reload to try the plates again.</span>
+    <button type="button" id="reload">Reload</button>
   </div>
 
   <p id="live" class="sr" aria-live="polite" aria-atomic="true"></p>
 
-  <div id="markers" class="marker-layer" aria-hidden="true">
-    <span class="marker" data-marker="elevation"><span class="marker-tick"></span><span class="marker-label">Surface elevation: 1184.2 m</span></span>
-    <span class="marker" data-marker="crust"><span class="marker-tick"></span><span class="marker-label">Crust thickness: 3.6 cm</span></span>
-    <span class="marker" data-marker="pan"><span class="marker-tick"></span><span class="marker-label">Surface temperature: 41.8 C</span></span>
-    <span class="marker" data-marker="wind"><span class="marker-tick"></span><span class="marker-label">Wind, ten minute mean: 2.4 m/s</span></span>
-    <span class="marker" data-marker="evaporation"><span class="marker-tick"></span><span class="marker-label">Evaporation, 24 hours: 1.9 mm</span></span>
-    <span class="marker" data-marker="visibility"><span class="marker-tick"></span><span class="marker-label">Horizon visibility: 11.2 km</span></span>
-    <span class="marker" data-marker="water"><span class="marker-tick"></span><span class="marker-label">Water present: 0 mm</span></span>
-  </div>
-
   <script type="module" src="dist/dry-lake.js"></script>
 </body>
 </html>
-

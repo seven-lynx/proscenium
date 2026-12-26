@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T11:17:49.358Z",
+    "measuredAt": "2026-12-26T12:49:30.761Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,1116 +13,257 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "frame-pacing": {
-      "samples": 54,
-      "p50": 17.9,
-      "p95": 18.1,
-      "max": 18.6,
-      "over33": 0,
-      "over50": 0,
-      "percentDropped": 0,
-      "loaf": 0,
-      "loafOver50": 0,
-      "blockingMs": 0,
-      "pass": true,
-      "measured": "p95 18.1 ms, max 18.6 ms, 0 over 33 ms, 0 LoAF / 0 ms",
-      "target": "0 over 33 ms, blocking <= 100 ms",
-      "detail": ""
-    },
-    "gesture-step": {
-      "burst": 0,
-      "notch": 0,
-      "flick": 0,
-      "reverse": 0,
-      "ceiling": 1,
-      "pass": true,
-      "detail": "",
-      "measured": "burst 0, notch 0, flick 0, reverse 0",
-      "target": "0 / 0 / <= 1 / 0 chapters"
-    },
-    "ink-structure": {
-      "states": 10,
-      "failing": 1,
-      "pass": false,
-      "detail": "run 11 px at 3.67x the 3 px median",
-      "measured": "ink 1.84-5.45%, edge 0 px",
-      "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
-    },
-    "contrast-on-surface": {
-      "states": 10,
-      "failing": 2,
-      "pass": false,
-      "detail": "4.09:1 on a line 12 px tall, under 4.5:1 (3 of 19); 4.06:1 on a line 12 px tall, under 4.5:1 (1 of 22)",
-      "measured": "min 1.01:1, 4 line(s) under",
-      "target": ">= 4.5:1 text, >= 3:1 large"
-    },
-    "shimmer-at-rest": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "0 px changed across 10 states",
-      "target": "0 px changed at rest"
-    },
-    "visual-regression": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "10 of 10 states within tolerance",
-      "target": "<= 0.06 pHash, >= 0.99 SSIM"
-    },
     "canvas-visibility": {
       "states": 10,
-      "failing": 10,
-      "pass": false,
-      "detail": "the canvas changes 0.06% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.03% of the viewport at 3:1, under the 1.5% floor",
-      "measured": "min 0.00% of viewport (10 states)",
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "min 2.44% of viewport (10 states)",
       "target": ">= 1.5% of viewport at 3:1"
     }
   },
   "states": {
-    "desktop/horizon": {
-      "id": "horizon",
+    "desktop/lot": {
+      "id": "lot",
       "viewport": "desktop",
       "size": "1440x900 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/desktop/horizon.png",
+      "file": ".rundown/evidence/dry-lake/review/desktop/lot.png",
       "chapter": 0,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0336,
-          "inkPixels": 54639,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 855,
-          "sampleBand": [
-            847,
-            852
-          ],
-          "runSpan": [
-            67,
-            948
-          ],
-          "runs": 91,
-          "longestRun": 6,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 1032,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 31,
-          "worst": {
-            "ratio": 5.78,
-            "box": {
-              "x": 63,
-              "y": 876,
-              "w": 101,
-              "h": 23,
-              "ink": 508,
-              "fill": 0.219
-            },
-            "text": [
-              150,
-              75,
-              34
-            ],
-            "surface": [
-              246,
-              245,
-              239
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.78,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0.0006,
-          "boxShare": 0.0006,
-          "visible": 2441,
+          "share": 0.0613,
+          "boxShare": 0.0613,
+          "visible": 243188,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.06% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "e3186332a1c798cf9cc71eb19e399c699c495b396698b186a1ceb1c66782e696",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
         98,
         0,
-        590,
+        604,
         900
       ]
     },
-    "desktop/crust": {
-      "id": "crust",
+    "desktop/provenance": {
+      "id": "provenance",
       "viewport": "desktop",
       "size": "1440x900 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/desktop/crust.png",
+      "file": ".rundown/evidence/dry-lake/review/desktop/provenance.png",
       "chapter": 1,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0297,
-          "inkPixels": 48234,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 1045,
-          "sampleBand": [
-            1032,
-            1042
-          ],
-          "runSpan": [
-            62,
-            552
-          ],
-          "runs": 5,
-          "longestRun": 4,
-          "medianRun": 2,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 1032,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 19,
-          "worst": {
-            "ratio": 1.01,
-            "box": {
-              "x": 266,
-              "y": 1496,
-              "w": 13,
-              "h": 11,
-              "ink": 54,
-              "fill": 0.378
-            },
-            "text": [
-              200,
-              198,
-              191
-            ],
-            "surface": [
-              202,
-              199,
-              193
-            ],
-            "large": false
-          },
-          "failing": 3,
-          "failingBoxes": [
-            {
-              "ratio": 4.09,
-              "box": {
-                "x": 62,
-                "y": 1027,
-                "w": 491,
-                "h": 21,
-                "ink": 1691,
-                "fill": 0.164
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 1.01,
-              "box": {
-                "x": 266,
-                "y": 1496,
-                "w": 13,
-                "h": 11,
-                "ink": 54,
-                "fill": 0.378
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 1.07,
-              "box": {
-                "x": 206,
-                "y": 1529,
-                "w": 43,
-                "h": 46,
-                "ink": 1101,
-                "fill": 0.557
-              },
-              "min": 3
-            }
-          ],
-          "min": 1.01,
-          "pass": false,
-          "detail": "4.09:1 on a line 12 px tall, under 4.5:1 (3 of 19)"
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
+          "share": 0.0244,
+          "boxShare": 0.0244,
+          "visible": 96679,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "aa996b10b06ad4ef94e7efa555309762976d9270e19994a2458f32ce639ef082",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
         98,
         0,
-        590,
+        604,
         900
       ]
     },
-    "desktop/pan": {
-      "id": "pan",
+    "desktop/condition": {
+      "id": "condition",
       "viewport": "desktop",
       "size": "1440x900 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/desktop/pan.png",
+      "file": ".rundown/evidence/dry-lake/review/desktop/condition.png",
       "chapter": 2,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0184,
-          "inkPixels": 29829,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 1008,
-          "sampleBand": [
-            1002,
-            1007
-          ],
-          "runSpan": [
-            64,
-            250
-          ],
-          "runs": 14,
-          "longestRun": 11,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 1032,
-          "pass": false,
-          "detail": "run 11 px at 3.67x the 3 px median"
-        },
-        "contrast-on-surface": {
-          "lines": 12,
-          "worst": {
-            "ratio": 5.93,
-            "box": {
-              "x": 64,
-              "y": 1081,
-              "w": 558,
-              "h": 21,
-              "ink": 2556,
-              "fill": 0.218
-            },
-            "text": [
-              86,
-              95,
-              99
-            ],
-            "surface": [
-              245,
-              244,
-              238
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.93,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0.0003,
-          "boxShare": 0.0003,
-          "visible": 1221,
+          "share": 0.0535,
+          "boxShare": 0.0535,
+          "visible": 212426,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.03% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "ab736b52d78a92a5948d98c59ced962896398e399e3995b092a4719663c6f386",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
         98,
         0,
-        590,
+        604,
         900
       ]
     },
-    "desktop/mirage": {
-      "id": "mirage",
+    "desktop/measurements": {
+      "id": "measurements",
       "viewport": "desktop",
       "size": "1440x900 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/desktop/mirage.png",
+      "file": ".rundown/evidence/dry-lake/review/desktop/measurements.png",
       "chapter": 3,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0272,
-          "inkPixels": 44139,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 899,
-          "sampleBand": [
-            902,
-            909
-          ],
-          "runSpan": [
-            63,
-            947
-          ],
-          "runs": 77,
-          "longestRun": 6.5,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 1032,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 12,
-          "worst": {
-            "ratio": 5.98,
-            "box": {
-              "x": 64,
-              "y": 1036,
-              "w": 865,
-              "h": 22,
-              "ink": 3778,
-              "fill": 0.199
-            },
-            "text": [
-              86,
-              95,
-              99
-            ],
-            "surface": [
-              246,
-              245,
-              239
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.98,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0.0003,
-          "boxShare": 0.0003,
-          "visible": 1220,
+          "share": 0.0722,
+          "boxShare": 0.0722,
+          "visible": 286541,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.03% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "e6306398f1c694679c670c698e798e718e799b346658f18e66ce3186638ee19a",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
         98,
         0,
-        590,
+        604,
         900
       ]
     },
-    "desktop/survey": {
-      "id": "survey",
+    "desktop/sale": {
+      "id": "sale",
       "viewport": "desktop",
       "size": "1440x900 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/desktop/survey.png",
+      "file": ".rundown/evidence/dry-lake/review/desktop/sale.png",
       "chapter": 4,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0277,
-          "inkPixels": 44959,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 1044,
-          "sampleBand": [
-            1031,
-            1040
-          ],
-          "runSpan": [
-            62,
-            607
-          ],
-          "runs": 72,
-          "longestRun": 4.5,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 1032,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 11,
-          "worst": {
-            "ratio": 5.78,
-            "box": {
-              "x": 62,
-              "y": 1019,
-              "w": 546,
-              "h": 26,
-              "ink": 3778,
-              "fill": 0.266
-            },
-            "text": [
-              150,
-              75,
-              34
-            ],
-            "surface": [
-              246,
-              245,
-              239
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.78,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
+          "share": 0.0512,
+          "boxShare": 0.0512,
+          "visible": 203159,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "e1986318d9c798e79ce78c318e399c319e4d396c66c8e18770cec9a6471acb96",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
         98,
         0,
-        590,
+        604,
         900
       ]
     },
-    "phone/horizon": {
-      "id": "horizon",
+    "phone/lot": {
+      "id": "lot",
       "viewport": "phone",
       "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/phone/horizon.png",
+      "file": ".rundown/evidence/dry-lake/review/phone/lot.png",
       "chapter": 0,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0487,
-          "inkPixels": 41700,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 647,
-          "sampleBand": [
-            637,
-            644
-          ],
-          "runSpan": [
-            28,
-            519
-          ],
-          "runs": 46,
-          "longestRun": 4.5,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 580,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 27,
-          "worst": {
-            "ratio": 5.78,
-            "box": {
-              "x": 29,
-              "y": 896,
-              "w": 479,
-              "h": 30,
-              "ink": 2379,
-              "fill": 0.166
-            },
-            "text": [
-              150,
-              75,
-              34
-            ],
-            "surface": [
-              246,
-              245,
-              239
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.78,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0.0002,
-          "boxShare": 0.0002,
-          "visible": 190,
+          "share": 0.0691,
+          "boxShare": 0.0691,
+          "visible": 69673,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.02% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "e19850eb9863af1d9e353f955dd75af4a508a462d0e2e0e6a272d398a61ceb0c",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
-        29.296875,
+        22,
         0,
-        331.40625,
+        346,
         844
       ]
     },
-    "phone/crust": {
-      "id": "crust",
+    "phone/provenance": {
+      "id": "provenance",
       "viewport": "phone",
       "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/phone/crust.png",
+      "file": ".rundown/evidence/dry-lake/review/phone/provenance.png",
       "chapter": 1,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0545,
-          "inkPixels": 46694,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 983,
-          "sampleBand": [
-            973,
-            980
-          ],
-          "runSpan": [
-            29,
-            545
-          ],
-          "runs": 45,
-          "longestRun": 5.5,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 580,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 22,
-          "worst": {
-            "ratio": 4.06,
-            "box": {
-              "x": 27,
-              "y": 1150,
-              "w": 491,
-              "h": 21,
-              "ink": 2148,
-              "fill": 0.208
-            },
-            "text": [
-              180,
-              96,
-              47
-            ],
-            "surface": [
-              244,
-              243,
-              237
-            ],
-            "large": false
-          },
-          "failing": 1,
-          "failingBoxes": [
-            {
-              "ratio": 4.06,
-              "box": {
-                "x": 27,
-                "y": 1150,
-                "w": 491,
-                "h": 21,
-                "ink": 2148,
-                "fill": 0.208
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 4.06,
-          "pass": false,
-          "detail": "4.06:1 on a line 12 px tall, under 4.5:1 (1 of 22)"
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
+          "share": 0.0277,
+          "boxShare": 0.0277,
+          "visible": 27963,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "f339e0c0a8f13f3c8cb7873aacc73ff6a3e7a9e2c0016c18f31875cee248d006",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
-        29.296875,
+        22,
         0,
-        331.40625,
+        346,
         844
       ]
     },
-    "phone/pan": {
-      "id": "pan",
+    "phone/condition": {
+      "id": "condition",
       "viewport": "phone",
       "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/phone/pan.png",
+      "file": ".rundown/evidence/dry-lake/review/phone/condition.png",
       "chapter": 2,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0351,
-          "inkPixels": 30067,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 646,
-          "sampleBand": [
-            636,
-            643
-          ],
-          "runSpan": [
-            29,
-            547
-          ],
-          "runs": 43,
-          "longestRun": 6,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 580,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 16,
-          "worst": {
-            "ratio": 5.93,
-            "box": {
-              "x": 30,
-              "y": 1037,
-              "w": 468,
-              "h": 21,
-              "ink": 2205,
-              "fill": 0.224
-            },
-            "text": [
-              86,
-              95,
-              99
-            ],
-            "surface": [
-              245,
-              244,
-              238
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.93,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0.0001,
-          "boxShare": 0.0001,
-          "visible": 95,
+          "share": 0.0603,
+          "boxShare": 0.0603,
+          "visible": 60788,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.01% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "a318e0819ce7765d9e7d8f3b9529352491a270c2d0e6dce8d7acd61ae335491c",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
-        29.296875,
+        22,
         0,
-        331.40625,
+        346,
         844
       ]
     },
-    "phone/mirage": {
-      "id": "mirage",
+    "phone/measurements": {
+      "id": "measurements",
       "viewport": "phone",
       "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/phone/mirage.png",
+      "file": ".rundown/evidence/dry-lake/review/phone/measurements.png",
       "chapter": 3,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.049,
-          "inkPixels": 41941,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 930,
-          "sampleBand": [
-            920,
-            927
-          ],
-          "runSpan": [
-            32,
-            540
-          ],
-          "runs": 44,
-          "longestRun": 6.5,
-          "medianRun": 3,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 580,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 19,
-          "worst": {
-            "ratio": 5.79,
-            "box": {
-              "x": 29,
-              "y": 0,
-              "w": 14,
-              "h": 11,
-              "ink": 60,
-              "fill": 0.39
-            },
-            "text": [
-              150,
-              75,
-              34
-            ],
-            "surface": [
-              247,
-              245,
-              239
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.79,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0.0001,
-          "boxShare": 0.0001,
-          "visible": 95,
+          "share": 0.0817,
+          "boxShare": 0.0817,
+          "visible": 82465,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.01% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "e32850c3acf3af3d8e7b2f3b26673890a4c58a74f52c70c8e0a2558acf18c73e",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
-        29.296875,
+        22,
         0,
-        331.40625,
+        346,
         844
       ]
     },
-    "phone/survey": {
-      "id": "survey",
+    "phone/sale": {
+      "id": "sale",
       "viewport": "phone",
       "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/dry-lake/review/phone/survey.png",
+      "file": ".rundown/evidence/dry-lake/review/phone/sale.png",
       "chapter": 4,
       "rows": {
-        "ink-structure": {
-          "inkShare": 0.0488,
-          "inkPixels": 41831,
-          "ground": 0.9609,
-          "edgePixels": 0,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 1113,
-          "sampleBand": [
-            1113,
-            1114
-          ],
-          "runSpan": [
-            28,
-            468
-          ],
-          "runs": 1,
-          "longestRun": 339.5,
-          "medianRun": 319,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 580,
-          "pass": true,
-          "detail": ""
-        },
-        "contrast-on-surface": {
-          "lines": 18,
-          "worst": {
-            "ratio": 5.78,
-            "box": {
-              "x": 28,
-              "y": 1131,
-              "w": 99,
-              "h": 26,
-              "ink": 732,
-              "fill": 0.284
-            },
-            "text": [
-              150,
-              75,
-              34
-            ],
-            "surface": [
-              246,
-              245,
-              239
-            ],
-            "large": false
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 5.78,
-          "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
         "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
+          "share": 0.0578,
+          "boxShare": 0.0578,
+          "visible": 58324,
           "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
           "pass": true,
-          "measured": "baseline written",
-          "baseline": "c38cd0c32c778f3d1cfb2b6f9f5b2c4cc14230c2e58cde32f1e45998c258c71c",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
-        29.296875,
+        22,
         0,
-        331.40625,
+        346,
         844
       ]
     }
   },
   "files": [
-    ".rundown/evidence/dry-lake/review/desktop/horizon.png",
-    ".rundown/evidence/dry-lake/review/desktop/crust.png",
-    ".rundown/evidence/dry-lake/review/desktop/pan.png",
-    ".rundown/evidence/dry-lake/review/desktop/mirage.png",
-    ".rundown/evidence/dry-lake/review/desktop/survey.png",
-    ".rundown/evidence/dry-lake/review/phone/horizon.png",
-    ".rundown/evidence/dry-lake/review/phone/crust.png",
-    ".rundown/evidence/dry-lake/review/phone/pan.png",
-    ".rundown/evidence/dry-lake/review/phone/mirage.png",
-    ".rundown/evidence/dry-lake/review/phone/survey.png"
+    ".rundown/evidence/dry-lake/review/desktop/lot.png",
+    ".rundown/evidence/dry-lake/review/desktop/provenance.png",
+    ".rundown/evidence/dry-lake/review/desktop/condition.png",
+    ".rundown/evidence/dry-lake/review/desktop/measurements.png",
+    ".rundown/evidence/dry-lake/review/desktop/sale.png",
+    ".rundown/evidence/dry-lake/review/phone/lot.png",
+    ".rundown/evidence/dry-lake/review/phone/provenance.png",
+    ".rundown/evidence/dry-lake/review/phone/condition.png",
+    ".rundown/evidence/dry-lake/review/phone/measurements.png",
+    ".rundown/evidence/dry-lake/review/phone/sale.png"
   ]
 }
