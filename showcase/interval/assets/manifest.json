@@ -1,0 +1,48 @@
+{
+  "site": "interval",
+  "note": "One row per asset. Every figure and every reading is drawn or computed from code; these two files are the only binary payload and there is no recorded audio, image or icon.",
+  "assets": [
+    {
+      "id": "face-archivo-var",
+      "path": "showcase/interval/assets/archivo-var-subset.woff2",
+      "sha256": "79802a5c8acd41e476e36a3ccfddfb312fa298bf6956e4620de801493a0df9da",
+      "bytes": 45672,
+      "type": "font/woff2",
+      "family": "Archivo Interval",
+      "sourceUrl": "https://github.com/google/fonts/tree/main/ofl/archivo",
+      "author": "The Archivo Project Authors",
+      "title": "Archivo, variable, wdth 62 to 125, wght 100 to 900",
+      "licenseId": "OFL-1.1",
+      "licenseVersion": "1.1",
+      "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
+      "licenseTextPath": "showcase/interval/assets/archivo.LICENSE.txt",
+      "retrieved": "2026-12-25",
+      "modifications": "subset to the Latin set and figures used by the copy; the wdth and wght axes are kept; family id renamed Archivo Interval",
+      "tool": "fontTools 4.69.1 pyftsubset, woff2 flavor, python 3.14.5",
+      "attributionText": "Archivo, Copyright 2020 The Archivo Project Authors, SIL Open Font License 1.1.",
+      "placement": "every station and the log",
+      "review": "reports/2026-12-25-interval-v2-art-direction.md section 9"
+    },
+    {
+      "id": "face-robotomono-var",
+      "path": "showcase/interval/assets/robotomono-var-subset.woff2",
+      "sha256": "f4a2fd8a11c232596a3b2070f6ed4da3ec9d70a5f3e760b6e0e0479bb102b3f6",
+      "bytes": 19064,
+      "type": "font/woff2",
+      "family": "RobotoMono Interval",
+      "sourceUrl": "https://github.com/google/fonts/tree/main/ofl/robotomono",
+      "author": "The Roboto Mono Project Authors",
+      "title": "Roboto Mono, variable, wght 100 to 700",
+      "licenseId": "OFL-1.1",
+      "licenseVersion": "1.1",
+      "licenseUrl": "https://openfontlicense.org/open-font-license-official-text/",
+      "licenseTextPath": "showcase/interval/assets/robotomono.LICENSE.txt",
+      "retrieved": "2026-12-25",
+      "modifications": "subset to digits, units and the label set; the wght axis is kept; family id renamed RobotoMono Interval",
+      "tool": "fontTools 4.69.1 pyftsubset, woff2 flavor, python 3.14.5",
+      "attributionText": "Roboto Mono, Copyright 2015 The Roboto Mono Project Authors, SIL Open Font License 1.1.",
+      "placement": "every frequency, hour and reading",
+      "review": "reports/2026-12-25-interval-v2-art-direction.md section 9"
+    }
+  ]
+}

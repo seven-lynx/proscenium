@@ -1,0 +1,594 @@
+@font-face {
+  font-family: "Archivo Interval";
+  src: url("./assets/archivo-var-subset.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "RobotoMono Interval";
+  src: url("./assets/robotomono-var-subset.woff2") format("woff2");
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Interval: a station log. Cab ground, plate panels, one accent per station, hairlines at 1 px.
+   The field's box is reserved before paint, so the plates never move when a figure arrives. */
+
+:root {
+  --cab: #06090e;
+  --plate: #0f151c;
+  --phosphor: #e8ebe4;
+  --muted: #98a4aa;
+  --rule: #22303a;
+  --amber: #f2b34c;
+  --carrier: #6fd3e8;
+  --danger: #ff8f8f;
+  --margin: 64px;
+  --field-left: 488px;
+  --field-right: 336px;
+  --strip: 64px;
+  --mono: "RobotoMono Interval", "Roboto Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --sans: "Archivo Interval", Archivo, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--cab); color: var(--phosphor); }
+
+body {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 28px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body[data-route="one"] { --accent: var(--amber); }
+body[data-route="two"] { --accent: var(--carrier); }
+body[data-route="three"] { --accent: var(--phosphor); }
+body[data-route="four"] { --accent: var(--carrier); }
+body[data-route="log"] { --accent: var(--phosphor); }
+
+a { color: inherit; }
+a:focus-visible, button:focus-visible, [tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+  padding: 12px 16px;
+  min-height: 44px;
+  background: var(--plate);
+  border: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+}
+.skip:focus { left: 16px; top: 16px; }
+
+.field-surface {
+  position: absolute;
+  left: var(--field-left);
+  top: 0;
+  width: calc(100% - var(--field-left) - var(--field-right));
+  height: 100%;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* The designed still when no figure can be drawn: three gradients for a station, four bands
+   for the log, and no canvas element in the frame. */
+.backdrop { z-index: 0; }
+.backdrop[hidden] { display: none; }
+body[data-field="backdrop"] #field-canvas,
+body[data-field="failed"] #field-canvas { display: none; }
+
+body[data-field="backdrop"][data-route="one"] .backdrop {
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 179, 76, 0.20) 0 1px, transparent 1px 10.3px),
+    linear-gradient(180deg, #0f151c 0%, #06090e 72%);
+}
+body[data-field="backdrop"][data-route="two"] .backdrop {
+  background:
+    radial-gradient(120% 90% at 50% 66%, rgba(111, 211, 232, 0.30) 0%, rgba(6, 9, 14, 0) 58%),
+    linear-gradient(180deg, #0f151c 0%, #06090e 70%);
+}
+body[data-field="backdrop"][data-route="three"] .backdrop {
+  background:
+    linear-gradient(102deg, transparent 42%, rgba(232, 235, 228, 0.28) 48%, transparent 54%),
+    linear-gradient(180deg, #0f151c 0%, #06090e 74%);
+}
+body[data-field="backdrop"][data-route="four"] .backdrop {
+  background:
+    linear-gradient(90deg, transparent 32.6%, rgba(111, 211, 232, 0.7) 33%, transparent 33.4%),
+    repeating-linear-gradient(0deg, rgba(111, 211, 232, 0.07) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #0f151c 0%, #06090e 72%);
+}
+body[data-field="backdrop"][data-route="log"] .backdrop {
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 179, 76, 0.16) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, #0f151c 0 25%, #0a1018 25% 50%, #0f151c 50% 75%, #06090e 75%);
+}
+
+.failure[hidden] { display: none; }
+.failure button[hidden] { display: none; }
+
+body[data-route="log"] .field-surface {
+  left: auto;
+  right: var(--margin);
+  top: 96px;
+  width: 512px;
+  height: 284px;
+}
+
+#main { position: relative; z-index: 1; min-height: 100vh; }
+
+/* ---- station frame, desktop ---- */
+
+.plate {
+  position: absolute;
+  top: 64px;
+  background: var(--plate);
+  border: 1px solid var(--rule);
+  padding: 24px;
+}
+
+.plate-left {
+  left: var(--margin);
+  width: 424px;
+  min-height: 748px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chip {
+  display: inline-block;
+  align-self: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--plate);
+  border: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--phosphor);
+}
+
+.kicker {
+  font-family: var(--sans);
+  font-stretch: 75%;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--phosphor);
+}
+
+h1 {
+  margin: 30px 0 0;
+  font-family: var(--sans);
+  font-stretch: 100%;
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 44px;
+  letter-spacing: -0.01em;
+  max-width: 360px;
+}
+/* The station heading is focused by the router on every settle, so the handoff carries no ring:
+   the ring is drawn on :focus-visible, which is the keyboard stop and never the programmatic one.
+   Screen readers still get the moved focus; only the sighted reader's amber box is gone. */
+h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
+html[data-handoff] h1:focus-visible { outline: none; }
+
+.deck {
+  margin: 18px 0 0;
+  font-size: 18px;
+  line-height: 28px;
+  max-width: 360px;
+}
+
+.signature {
+  margin: 24px 0 0;
+  color: var(--accent);
+}
+
+.note {
+  margin: 22px 0 0;
+  font-size: 17px;
+  line-height: 28px;
+  max-width: 360px;
+}
+
+.again {
+  margin: 28px 0 0;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  background: transparent;
+  color: var(--phosphor);
+  border: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.again:hover { border-color: var(--phosphor); }
+
+.footnote {
+  margin: auto 0 0;
+  padding-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+  max-width: 360px;
+}
+
+.ledger {
+  position: absolute;
+  top: 64px;
+  left: 1104px;
+  width: 272px;
+  background: var(--plate);
+  border: 1px solid var(--rule);
+  padding: 24px;
+  min-height: 748px;
+}
+
+.ledger-label {
+  margin: 0;
+  font-family: var(--mono);
+  font-weight: 300;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ledger-rule { margin: 16px 0 0; border: 0; border-top: 1px solid var(--rule); }
+
+.ledger dl { margin: 0; }
+.ledger .row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  padding: 12px 0 0;
+}
+.ledger dt {
+  font-family: var(--mono);
+  font-weight: 300;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ledger dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--phosphor);
+  white-space: nowrap;
+}
+
+/* ---- strip ---- */
+
+.strip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--strip);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 0 var(--margin);
+  background: var(--cab);
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0.06em;
+}
+
+.status-left { margin: 0; color: var(--muted); }
+.strip nav { display: flex; gap: 8px; }
+.strip nav a {
+  min-width: 88px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  color: var(--phosphor);
+  text-transform: uppercase;
+}
+.strip nav a:hover { border-color: var(--phosphor); }
+.strip nav a[aria-disabled="true"] { color: var(--muted); border-color: var(--rule); }
+
+.sound {
+  justify-self: end;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--phosphor);
+  font: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.sound:hover { border-color: var(--phosphor); }
+.sound .state { color: var(--accent); text-transform: none; letter-spacing: 0; }
+.sound[aria-pressed="false"] .state { color: var(--muted); }
+
+/* ---- the log ---- */
+
+.log-sheet {
+  position: relative;
+  padding: 64px var(--margin) calc(var(--strip) + 48px);
+  min-height: 100vh;
+}
+
+.log-head { max-width: 424px; }
+.log-title {
+  margin: 34px 0 0;
+  font-stretch: 75%;
+  font-weight: 600;
+  font-size: 96px;
+  line-height: 96px;
+  letter-spacing: -0.02em;
+}
+.log-deck { margin: 24px 0 0; max-width: 424px; }
+
+.log-field {
+  position: absolute;
+  top: 96px;
+  right: var(--margin);
+  width: 512px;
+  height: 284px;
+  border: 1px solid var(--rule);
+  background: var(--cab);
+}
+
+.log-table {
+  width: 100%;
+  margin: 64px 0 0;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.log-table caption {
+  text-align: left;
+  padding: 0 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.log-table th {
+  text-align: left;
+  font-weight: 300;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.log-table td {
+  padding: 12px 16px 12px 0;
+  border-bottom: 1px solid var(--rule);
+  height: 44px;
+}
+.log-table td a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  font-family: var(--sans);
+  font-stretch: 75%;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.log-table td a:hover { color: var(--accent); }
+
+.log-foot {
+  display: grid;
+  grid-template-columns: 424px minmax(0, 476px);
+  gap: 48px;
+  margin-top: 48px;
+}
+.log-note { margin: 0; font-size: 17px; line-height: 28px; }
+.colophon { margin: 0; color: var(--muted); font-size: 12px; line-height: 18px; }
+.colophon p { margin: 0 0 12px; }
+.colophon a { color: var(--phosphor); text-decoration-color: var(--rule); }
+
+.unknown {
+  margin: 24px 0 0;
+  padding: 16px;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+}
+.unknown a { color: var(--phosphor); margin-left: 8px; }
+
+/* ---- failure card ---- */
+
+.failure {
+  position: absolute;
+  left: var(--margin);
+  bottom: 96px;
+  width: 424px;
+  z-index: 10;
+  padding: 24px;
+  background: var(--plate);
+  border: 1px solid var(--rule);
+}
+.failure h2 { margin: 0; font-size: 18px; line-height: 28px; font-weight: 500; }
+.failure p { margin: 8px 0 0; font-size: 14px; line-height: 22px; color: var(--muted); }
+.failure .actions { display: flex; gap: 12px; margin-top: 16px; }
+.failure button, .failure a {
+  min-height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--rule);
+  color: var(--phosphor);
+  font-family: var(--mono);
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.failure button[aria-disabled="true"] { color: var(--muted); }
+
+/* ---- the seam ---- */
+
+.seam {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 120px;
+  z-index: 30;
+  background: var(--cab);
+  border-right: 1px solid var(--rule);
+  transform: translate3d(-140px, 0, 0);
+  visibility: hidden;
+}
+.seam.on { visibility: visible; }
+
+/* ---- the moment: the plates leave, the field takes the frame ---- */
+
+body.moment .field-surface {
+  z-index: 10;
+  left: 0; right: 0; top: 0;
+  width: 100vw; height: 100vh;
+}
+body.moment .strip, body.moment .ledger { opacity: 0; transition: opacity 120ms linear; }
+body.moment .plate-left {
+  z-index: 20;
+  background: transparent;
+  border-color: transparent;
+}
+body.moment .plate-left > :not(.chip) { opacity: 0; }
+body.moment .plate-left .again { visibility: hidden; }
+
+body.leaving .plate-left { opacity: 0; transform: translate3d(-16px, 0, 0); }
+body.leaving .ledger { opacity: 0; transform: translate3d(16px, 0, 0); }
+
+.plate-left, .ledger {
+  transition: opacity 300ms cubic-bezier(0.2, 0.7, 0.2, 1), transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.stagger { opacity: 1; }
+body.entering .stagger { opacity: 0; }
+body.entering .plate-left .stagger {
+  transition: opacity 120ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+  .seam { display: none; }
+  body.moment .plate, body.moment .ledger, body.moment .strip { opacity: 1; }
+}
+
+/* ---- phone: native scroll, field full bleed at the top, strip fixed ---- */
+
+@media (max-width: 899px), (max-height: 719px) {
+  :root { --margin: 20px; --strip: 64px; }
+  body { font-size: 16px; line-height: 24px; }
+  html, body { overflow: visible; }
+  #main { min-height: 0; }
+  .field-surface, body[data-route="log"] .field-surface {
+    position: absolute; left: 0; right: auto; top: 0; width: 100%; height: 300px;
+  }
+  .plate {
+    position: relative;
+    top: auto; left: auto;
+    width: auto;
+    min-height: 0;
+    margin: 0 var(--margin);
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .plate-left { padding-top: 300px; }
+  .plate-left .kicker { position: absolute; top: 24px; left: 0; }
+  .plate-left .signature { position: absolute; top: 236px; left: 0; margin: 0; }
+  h1 { margin: 32px 0 0; font-size: 28px; line-height: 32px; max-width: 350px; }
+  .deck { margin-top: 20px; font-size: 16px; line-height: 24px; max-width: 350px; }
+  .note { margin-top: 24px; font-size: 16px; line-height: 26px; max-width: 350px; }
+  .again { margin-top: 24px; }
+  .footnote { margin-top: 24px; padding-bottom: 24px; max-width: 350px; }
+  .ledger {
+    position: relative; top: auto; left: auto;
+    width: auto; min-height: 0;
+    margin: 28px var(--margin) 0;
+    padding: 20px;
+  }
+  .ledger dd { font-size: 12px; line-height: 18px; }
+  .strip {
+    grid-template-columns: 1fr auto;
+    padding: 0 var(--margin);
+  }
+  .strip nav { display: none; }
+  .status-left { font-size: 11px; }
+  .log-sheet { padding: 24px var(--margin) calc(var(--strip) + 24px); }
+  .log-title { margin-top: 44px; font-size: 64px; line-height: 64px; }
+  .log-field { position: relative; top: auto; right: auto; width: 100%; height: 240px; margin-top: 32px; }
+  .log-table { margin-top: 32px; }
+  .log-table thead { display: none; }
+  .log-table tr { display: block; border-bottom: 1px solid var(--rule); padding: 12px 0; }
+  .log-table td { display: block; border: 0; padding: 2px 0; height: auto; }
+  .log-table td::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 88px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .log-foot { display: block; margin-top: 32px; }
+  .colophon { margin-top: 24px; padding-bottom: 24px; }
+  .failure { position: relative; left: auto; bottom: auto; width: auto; margin: 24px var(--margin) 0; }
+}

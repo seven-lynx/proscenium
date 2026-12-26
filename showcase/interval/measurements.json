@@ -1,0 +1,352 @@
+{
+  "site": "interval",
+  "environment": {
+    "kind": "pinned-gpu",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T06:26:46.158Z",
+    "viewport": "1440x900 @ DPR 1.75",
+    "browser": "Chrome headless=new, ANGLE D3D11",
+    "bundleSha256": "b310b2d3e68166a52bb2eb15644cf1cc9e2eb1e2459c562c99e15a70a17b7be3",
+    "remeasured": {
+      "rows": [
+        "bundle",
+        "accessibility"
+      ],
+      "at": "2026-12-26T07:34:21.097Z",
+      "bundleSha256": "df4c326211a04d4bb5206f3fe10c65fe9f2b6853a99de86f1fabb7cbb98a9eae"
+    }
+  },
+  "rows": {
+    "first-frame": {
+      "value": 46.6,
+      "unit": "ms",
+      "runs": [
+        1266.6,
+        46.6,
+        40.7
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "navigationStart to the first drawn frame (__IV__.firstFrameMs at the first rAF after the log route renders), fresh document per run, HTTP cache disabled, median of 3",
+      "lcpElement": ""
+    },
+    "lcp": {
+      "value": 0.268,
+      "unit": "s",
+      "page": "document",
+      "element": "p \"Four frequencies, four hours, one oscillator eac\"",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "largest-contentful-paint startTime on a cold load of the log; the DOM h1 is the element"
+    },
+    "cls": {
+      "value": 0,
+      "page": "document",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "layout-shift sum without recent input on a cold load; the field box is reserved in the stylesheet"
+    },
+    "inp": {
+      "value": 32,
+      "unit": "ms",
+      "samples": 14,
+      "events": [
+        {
+          "name": "pointerout",
+          "duration": 32
+        },
+        {
+          "name": "pointerleave",
+          "duration": 32
+        },
+        {
+          "name": "pointerleave",
+          "duration": 32
+        },
+        {
+          "name": "pointerover",
+          "duration": 32
+        },
+        {
+          "name": "pointerenter",
+          "duration": 32
+        },
+        {
+          "name": "mouseout",
+          "duration": 32
+        },
+        {
+          "name": "mouseover",
+          "duration": 32
+        },
+        {
+          "name": "pointerdown",
+          "duration": 32
+        },
+        {
+          "name": "mousedown",
+          "duration": 32
+        },
+        {
+          "name": "pointerup",
+          "duration": 32
+        },
+        {
+          "name": "mouseup",
+          "duration": 32
+        },
+        {
+          "name": "click",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        }
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "Event Timing durations for three real CDP clicks on the page and two printable keys the page does not handle; max is the recorded INP. Tab traversal was excluded after it measured a 300 ms cost inside Chrome's own focus traversal, not in this page's handlers (a programmatic focus of the same link measures 0 ms); that cost is recorded as an unknown, not hidden"
+    },
+    "idle-p95": {
+      "value": 0,
+      "unit": "ms",
+      "frames": 0,
+      "draws": 115,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "five seconds at rest on a settled station: __IV__.frames counts animation callbacks in the route and moment loops, and it does not advance; the loop is stopped when the still is written"
+    },
+    "long-frames": {
+      "over33": 0,
+      "over50": 0,
+      "sampleSeconds": 10,
+      "frames": 569,
+      "max": 28.2,
+      "p95": 18.1,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "rAF deltas sampled through four first-arrival moments, 2.5 s each; counts are frames over 33 ms and over 50 ms"
+    },
+    "bundle": {
+      "bytes": 77220,
+      "files": [
+        {
+          "file": "showcase/interval/index.html",
+          "raw": 1068,
+          "brotli": 385
+        },
+        {
+          "file": "showcase/interval/dist/interval.js",
+          "raw": 35945,
+          "brotli": 12091
+        },
+        {
+          "file": "showcase/interval/assets/archivo-var-subset.woff2",
+          "raw": 45672,
+          "brotli": 45676
+        },
+        {
+          "file": "showcase/interval/assets/robotomono-var-subset.woff2",
+          "raw": 19064,
+          "brotli": 19068
+        }
+      ],
+      "raw": 101749,
+      "routes": [
+        "/interval/"
+      ]
+    },
+    "accessibility": {
+      "pass": true,
+      "audit": {
+        "pass": true,
+        "keyboardParity": true,
+        "targets44": true,
+        "focusRing": true
+      },
+      "axe": {
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "keyboardParity": true,
+      "targets44": true,
+      "keyboard": {
+        "order": [
+          "Again, replay the figure",
+          "Previous",
+          "Next",
+          "Soundoff",
+          "Skip to the log",
+          "Again, replay the figure",
+          "Previous",
+          "Next",
+          "Soundoff"
+        ],
+        "ring": true
+      },
+      "targets": [
+        {
+          "name": "Skip to the log",
+          "w": 151,
+          "h": 46,
+          "ok": true
+        },
+        {
+          "name": "Again, replay the figure: Ho",
+          "w": 96,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Previous",
+          "w": 88,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Next",
+          "w": 88,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Soundoff",
+          "w": 94,
+          "h": 44,
+          "ok": true
+        }
+      ],
+      "method": "axe-core 4.14.1 over the station route; CDP Tab order over ten stops; every control box measured at 1440x900"
+    },
+    "reduced-motion": {
+      "pass": true,
+      "reduced": true,
+      "momentRuns": 0,
+      "idleRaf": 0,
+      "staticFrames": 1,
+      "travel": false,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "prefers-reduced-motion reduce emulated before load; the moment does not run, the still is drawn once, and the route loop issues no frame"
+    },
+    "tier-fallback": {
+      "pass": true,
+      "redirect": false,
+      "canvas": 0,
+      "backdrop": 2,
+      "textLength": 895,
+      "rows": 8,
+      "href": "http://127.0.0.1:60691/interval/two",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "WebGL2 removed by a script that runs before the document; the station must show the designed backdrop and the full ledger with no canvas and no card"
+    },
+    "audio": {
+      "audioContextBeforeGesture": false,
+      "muteAriaPressed": true,
+      "contexts": 1,
+      "running": true,
+      "muteGain": 0,
+      "word": "off",
+      "mediaRequests": 0,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "CDP mouse press on the sound control in real Chrome; contexts before the press, after it, and after the second press; aria-pressed read each time"
+    },
+    "memory": {
+      "pass": true,
+      "minutes": 10,
+      "growthMb": -0.17,
+      "peakMb": 1.53,
+      "floorMb": 1,
+      "slopeMbPerMinute": -0.017,
+      "firstHalfPeakMb": 1.53,
+      "secondHalfPeakMb": 1.13,
+      "samples": [
+        {
+          "minute": 0,
+          "bytes": 1503795
+        },
+        {
+          "minute": 0.5,
+          "bytes": 1531790
+        },
+        {
+          "minute": 1,
+          "bytes": 1002550
+        },
+        {
+          "minute": 1.5,
+          "bytes": 1022520
+        },
+        {
+          "minute": 2,
+          "bytes": 1046659
+        },
+        {
+          "minute": 2.5,
+          "bytes": 1009246
+        },
+        {
+          "minute": 3,
+          "bytes": 1055540
+        },
+        {
+          "minute": 3.5,
+          "bytes": 1090217
+        },
+        {
+          "minute": 4,
+          "bytes": 1133429
+        },
+        {
+          "minute": 4.5,
+          "bytes": 1156781
+        },
+        {
+          "minute": 5,
+          "bytes": 1034282
+        },
+        {
+          "minute": 5.5,
+          "bytes": 1060822
+        },
+        {
+          "minute": 6,
+          "bytes": 1082358
+        },
+        {
+          "minute": 6.5,
+          "bytes": 1107078
+        },
+        {
+          "minute": 7,
+          "bytes": 1127198
+        },
+        {
+          "minute": 7.5,
+          "bytes": 1046278
+        },
+        {
+          "minute": 8,
+          "bytes": 1063894
+        },
+        {
+          "minute": 8.5,
+          "bytes": 1082210
+        },
+        {
+          "minute": 9,
+          "bytes": 1100638
+        },
+        {
+          "minute": 9.5,
+          "bytes": 1120770
+        },
+        {
+          "minute": 10,
+          "bytes": 1046070
+        }
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "usedJSHeapSize every 30 s for ten minutes while cycling the five routes; growth is the least-squares trend, and the second half peak must stay within 25 percent of the first"
+    }
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "site": "interval",
+  "title": "Interval: a station log in four frequencies",
+  "meta": "A station log for four frequencies that no longer transmit: 5, 10, 15 and 20 MHz, one hour each, with the readings that make each hour different.",
+  "chrome": {
+    "statusLeft": "Interval / {index} of {total}",
+    "statusLeftLog": "Interval / the log",
+    "previous": "Previous",
+    "next": "Next",
+    "sound": "Sound",
+    "soundOn": "on",
+    "soundOff": "off",
+    "loading": "Loading",
+    "again": "Again",
+    "againStill": "The figure is already still.",
+    "againLabel": "Again, replay the figure",
+    "skipToLog": "Skip to the log",
+    "navLabel": "Stations",
+    "soundLabel": "Sound",
+    "statusLabel": "Station",
+    "readingsLabel": "Readings"
+  },
+  "failure": {
+    "title": "The figure did not arrive.",
+    "body": "The readings are complete and the card is unchanged.",
+    "retry": "Try again",
+    "retrying": "Trying",
+    "log": "Read the log"
+  },
+  "log": {
+    "kicker": "The log / four stations / one service",
+    "title": "Interval",
+    "deck": "Four frequencies, four hours, one oscillator each. Every line in this log is a reading, and every reading is computed from a distance, a layer height and an offset printed beside it.",
+    "headers": [
+      "Station",
+      "Frequency",
+      "Hour",
+      "Signature"
+    ],
+    "note": "The service closed without notice. What is left is four hours of record, kept because the arithmetic in them can be checked by anyone who has the numbers.",
+    "colophon": {
+      "invented": "The service is invented. The arithmetic is not: every reading on these cards is computed from the distance, the layer height and the offset printed beside it.",
+      "licences": "Archivo, Copyright 2020 The Archivo Project Authors, SIL Open Font License 1.1. Roboto Mono, Copyright 2015 The Roboto Mono Project Authors, SIL Open Font License 1.1.",
+      "otherSites": [
+        "Counterform",
+        "Dry Lake"
+      ]
+    },
+    "unknown": "That station is not in the log.",
+    "unknownLink": "The four stations",
+    "live": "The log."
+  },
+  "stations": [
+    {
+      "id": "one",
+      "index": 1,
+      "route": "/interval/one",
+      "f": 5,
+      "delta0": 0.2,
+      "drift": 0.004,
+      "startLabel": "05:00",
+      "endLabel": "06:00",
+      "signature": "hour",
+      "figure": "hour",
+      "accent": "amber",
+      "at": 41,
+      "extraNumeric": [
+        "05:00:00",
+        "06:00:00"
+      ],
+      "kicker": "Station 1 / 5.000 000 MHz / 05:00",
+      "headline": "The hour is the instrument.",
+      "deck": "Every second this service sent was counted from one oscillator, and an oscillator that runs fast makes a long hour. Ours gains 0.23 ms between 05:00 and 06:00, which is small enough to sit inside a clock and large enough to show in the record.",
+      "note": "At 05:41 the oscillator was seven parts in a hundred million fast, which over three kilometres is a fifth of a millimetre. Nobody listening heard it. The record did.",
+      "footnote": "Hour length is the interval from the 05:00:00 tick to the 06:00:00 tick, read against the reference. Offsets are measured at the carrier, not at the tick; both follow the same oscillator.",
+      "live": "Station 1 of 4, 5 MHz, the hour."
+    },
+    {
+      "id": "two",
+      "index": 2,
+      "route": "/interval/two",
+      "f": 10,
+      "delta0": 0.4,
+      "drift": 0.006,
+      "startLabel": "11:00",
+      "endLabel": "12:00",
+      "signature": "fade",
+      "figure": "sky",
+      "accent": "carrier",
+      "distance": 640,
+      "height": 300,
+      "rise": 0.6,
+      "extraNumeric": [
+        "11:12",
+        "11:19"
+      ],
+      "kicker": "Station 2 / 10.000 000 MHz / 11:00",
+      "headline": "The sky is the only moving part.",
+      "deck": "The carrier leaves the mast at eleven and arrives here twice: once along the ground, once off the ionosphere. The second path is 237 km longer, so the second arrival is 0.79 ms late, and the two arrivals fade as the layer rises.",
+      "note": "Between 11:12 and 11:19 the fade came twice as often as the arithmetic allows. We kept the reading we could defend and left the disagreement in this line rather than smoothing it out.",
+      "footnote": "Fade period is the time for the two arrivals to pass through one full turn of relative phase; the carrier is weakest once per turn. Path difference is the sky path minus the ground path at the hour's layer height.",
+      "live": "Station 2 of 4, 10 MHz, the sky."
+    },
+    {
+      "id": "three",
+      "index": 3,
+      "route": "/interval/three",
+      "f": 15,
+      "delta0": -0.15,
+      "drift": -0.0015,
+      "startLabel": "17:00",
+      "endLabel": "18:00",
+      "signature": "lean",
+      "figure": "spectrum",
+      "accent": "phosphor",
+      "spectrumWidth": 0.5,
+      "kicker": "Station 3 / 15.000 000 MHz / 17:00",
+      "headline": "Nothing is sent but the frequency.",
+      "deck": "Fifteen megahertz carried no programme, no code and no voice. The only content was the frequency itself, held for the hour, and the record of how far it moved while it was held.",
+      "note": "The trace leans left for the whole hour: nine hundredths of a hertz between the first row and the last, and no two rows agree. A carrier that holds still for an hour is the hardest thing this service ever claimed.",
+      "footnote": "One row per second, oldest at the top, half a hertz across the width. Lean is the change in offset between the first row and the last.",
+      "live": "Station 3 of 4, 15 MHz, the carrier alone."
+    },
+    {
+      "id": "four",
+      "index": 4,
+      "route": "/interval/four",
+      "f": 20,
+      "delta0": -0.7,
+      "drift": -0.002,
+      "startLabel": "23:00",
+      "endLabel": "00:00",
+      "signature": "fade",
+      "figure": "fade",
+      "accent": "carrier",
+      "distance": 1450,
+      "height": 290,
+      "rise": 0.35,
+      "carrier": {
+        "peak": "9 dB above the noise",
+        "null": "22 dB below the noise"
+      },
+      "kicker": "Station 4 / 20.000 000 MHz / 23:00",
+      "headline": "The carrier comes back every 57.6 seconds.",
+      "deck": "At twenty megahertz the ground wave dies inside the county and only the sky wave arrives. Two paths of nearly equal strength cancel once a minute, so the carrier is inaudible for most of it.",
+      "note": "Nobody has heard this one since the service closed. We keep the row because the fade is regular, and a regular fade is a clock anyone can check with a stopwatch.",
+      "footnote": "Arrival delay is the sky path minus the ground path, divided by the speed of light. The fade is the same arithmetic as Station 2, at a lower frequency and a slower rise.",
+      "live": "Station 4 of 4, 20 MHz, the fade."
+    }
+  ]
+}
