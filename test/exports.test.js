@@ -95,6 +95,7 @@ const MODULES = {
   './authoring': 'src/authoring/index.js',
   './degrade': 'src/degrade/index.js',
   './pipeline': 'src/pipeline/index.js',
+  './targets': 'src/targets/index.js',
 };
 const MODULE_DIRS = new Set(
   Object.values(MODULES).map((file) => path.dirname(path.resolve(REPO, file))),
@@ -1496,6 +1497,24 @@ test('the pipeline subpath exports the documented helpers', async () => {
   ];
   for (const name of names) {
     assert.equal(typeof namespace[name], 'function', `${name} is exported from ./pipeline`);
+  }
+  const entry = await import('../src/index.js');
+  for (const name of names) {
+    assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
+  }
+});
+
+test('the targets subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/targets');
+  const names = [
+    'resolveTargetsTier',
+    'targetsSettings',
+    'targetDescriptor',
+    'mipChain',
+    'createTargetPool',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./targets`);
   }
   const entry = await import('../src/index.js');
   for (const name of names) {
