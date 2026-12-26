@@ -75,6 +75,15 @@ test('the shader draws four distinct figures and no image, texture or glyph', ()
   assert.equal(/sampler2D|texture\(/.test(FRAGMENT), false);
 });
 
+test('the echo decay is clamped before exp, so the figure\'s ground never goes black', () => {
+  // exp(-dx * 95.0) overflows float32 once dx is past -0.94, and 0 * Inf is NaN, which the GPU
+  // writes as black. Station one's echo loop did exactly that over the left 35 px of the canvas,
+  // which is the dark band that read as a gap between the plate and the figure.
+  assert.match(FRAGMENT, /float dx = max\(0\.0, p\.x - x\);/, 'the decay distance is clamped at zero');
+  assert.match(FRAGMENT, /col \+= AMBER \* exp\(-dx \* 95\.0\) \* above \* 0\.42;/);
+  assert.equal(/step\(0\.0, dx\) \* exp\(-dx \* 95\.0\)/.test(FRAGMENT), false, 'no zero times an overflow');
+});
+
 test('the field draws on events only: no animation loop, no interval, no idle work', () => {
   assert.equal(/requestAnimationFrame/.test(FIELD), false);
   assert.equal(/setInterval|setTimeout/.test(FIELD), false);

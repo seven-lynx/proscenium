@@ -64,8 +64,10 @@ vec3 stationOne(vec2 p) {
     float x = (fi + 0.5) / 60.0;
     float h = 0.05 + 0.21 * (0.32 + 0.68 * abs(sin(fi * 1.71 + 2.13)));
     float above = step(0.0, p.y - base) * step(p.y - base, h);
-    float dx = p.x - x;
-    col += AMBER * step(0.0, dx) * exp(-dx * 95.0) * above * 0.42;
+    // Clamped at zero, because exp(-dx * 95.0) overflows float32 past dx = -0.94 and 0 * Inf is
+    // NaN, which the GPU writes as black: station one's left 35 px was that band, not a margin.
+    float dx = max(0.0, p.x - x);
+    col += AMBER * exp(-dx * 95.0) * above * 0.42;
   }
   col = mix(col, RULE, line1(p.y - base, 1.0 / uRes.y) * 0.85 * step(0.002, uProgress));
   col += AMBER * line1(p.y - base, 1.0 / uRes.y) * 0.16 * step(0.002, uProgress);

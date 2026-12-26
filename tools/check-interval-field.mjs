@@ -40,6 +40,24 @@ try {
   results.stillB = await browser.screenshot(path.join(OUT, 'one-still-b.png'));
   results.stillEqual = hash(results.stillA) === hash(results.stillB);
 
+  // The ground reaches the plate: the still's own pixels are read back from the drawing buffer,
+  // so a column darker than the cab under the figure is a band the eye reads as a layout gap.
+  // Station one's echo loop wrote NaN there (0 * Inf) and the GPU painted it black.
+  results.ground = await browser.cdp.evaluate(`(() => {
+    const canvas = document.getElementById('field-canvas');
+    const gl = canvas.getContext('webgl2');
+    const row = new Uint8Array(canvas.width * 4);
+    gl.readPixels(0, Math.floor(canvas.height * 0.5), canvas.width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+    let dark = 0;
+    let darkest = null;
+    for (let x = 0; x < canvas.width; x += 1) {
+      const sum = row[x * 4] + row[x * 4 + 1] + row[x * 4 + 2];
+      if (sum < 29) dark += 1;
+      if (darkest === null || sum < darkest.sum) darkest = { x, sum };
+    }
+    return { width: canvas.width, dark, darkest };
+  })()`);
+
   // A repeat arrival is the short tune with no moment.
   const runsBefore = await browser.cdp.evaluate('window.__IV__.momentRuns');
   await browser.cdp.evaluate('window.__IV__.navigate("two")');
@@ -97,6 +115,7 @@ try {
   console.log(`  first arrival: moment runs ${results.momentRuns}, focus on load ${results.focusAfterLoad}`);
   console.log(`  idle frames over 1500 ms after settle: ${results.idleFrames}`);
   console.log(`  still: two captures 600 ms apart equal ${results.stillEqual}`);
+  console.log(`  ground: ${results.ground.dark} pixel(s) darker than the cab across ${results.ground.width}, darkest ${JSON.stringify(results.ground.darkest)}`);
   console.log(`  repeat arrival: moment shown ${results.repeatShowsMoment}, runs added ${results.repeatRuns}`);
   console.log(`  moment open: ${results.momentOpen}, canvas rect ${JSON.stringify(results.momentRect)}, plate opacity ${results.momentPlateOpacity}`);
   console.log(`  reduced motion: ${results.reduced}, moments ${results.reducedMoments}, idle frames ${results.reducedIdleFrames}`);
@@ -107,6 +126,7 @@ try {
     'moment runs on first arrival': results.momentRuns === 1,
     'idle frames are zero': results.idleFrames === 0,
     'still is still': results.stillEqual === true,
+    'the ground reaches the plate edge': results.ground.dark === 0,
     'a first arrival at two runs its moment once': results.twoRuns === 1,
     'repeat has no moment': results.repeatShowsMoment === false && results.repeatRuns === 0,
     'moment is full bleed': results.momentOpen === true
