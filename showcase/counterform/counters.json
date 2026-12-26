@@ -1,0 +1,163 @@
+{
+  "face": "Cascadia Code",
+  "emSize": 88,
+  "atlas": {
+    "width": 1024,
+    "height": 1024
+  },
+  "threshold": 0.5,
+  "sizes": [
+    96,
+    72,
+    48,
+    32,
+    22,
+    15,
+    11
+  ],
+  "glyphs": {
+    "a": {
+      "present": true,
+      "row": 1011,
+      "strokes": 4,
+      "counterTexels": 15,
+      "span": 44,
+      "ratio": 0.341,
+      "advance": 51.563,
+      "px": {
+        "11": 1.875,
+        "15": 2.557,
+        "22": 3.75,
+        "32": 5.455,
+        "48": 8.182,
+        "72": 12.273,
+        "96": 16.364
+      }
+    },
+    "p": {
+      "present": true,
+      "row": 174,
+      "strokes": 2,
+      "counterTexels": 11,
+      "span": 26,
+      "ratio": 0.423,
+      "advance": 51.563,
+      "px": {
+        "11": 1.375,
+        "15": 1.875,
+        "22": 2.75,
+        "32": 4,
+        "48": 6,
+        "72": 9,
+        "96": 12
+      }
+    },
+    "e": {
+      "present": true,
+      "row": 919,
+      "strokes": 3,
+      "counterTexels": 8,
+      "span": 41,
+      "ratio": 0.195,
+      "advance": 51.563,
+      "px": {
+        "11": 1,
+        "15": 1.364,
+        "22": 2,
+        "32": 2.909,
+        "48": 4.364,
+        "72": 6.545,
+        "96": 8.727
+      }
+    },
+    "r": {
+      "present": true,
+      "row": 9,
+      "strokes": 4,
+      "counterTexels": 6,
+      "span": 44,
+      "ratio": 0.136,
+      "advance": 51.563,
+      "px": {
+        "11": 0.75,
+        "15": 1.023,
+        "22": 1.5,
+        "32": 2.182,
+        "48": 3.273,
+        "72": 4.909,
+        "96": 6.545
+      }
+    },
+    "t": {
+      "present": true,
+      "row": 369,
+      "strokes": 3,
+      "counterTexels": 9,
+      "span": 36,
+      "ratio": 0.25,
+      "advance": 51.563,
+      "px": {
+        "11": 1.125,
+        "15": 1.534,
+        "22": 2.25,
+        "32": 3.273,
+        "48": 4.909,
+        "72": 7.364,
+        "96": 9.818
+      }
+    },
+    "u": {
+      "present": true,
+      "row": 992,
+      "strokes": 4,
+      "counterTexels": 10,
+      "span": 40,
+      "ratio": 0.25,
+      "advance": 51.563,
+      "px": {
+        "11": 1.25,
+        "15": 1.705,
+        "22": 2.5,
+        "32": 3.636,
+        "48": 5.455,
+        "72": 8.182,
+        "96": 10.909
+      }
+    },
+    "o": {
+      "present": true,
+      "row": 291,
+      "strokes": 2,
+      "counterTexels": 6,
+      "span": 36,
+      "ratio": 0.167,
+      "advance": 51.563,
+      "px": {
+        "11": 0.75,
+        "15": 1.023,
+        "22": 1.5,
+        "32": 2.182,
+        "48": 3.273,
+        "72": 4.909,
+        "96": 6.545
+      }
+    }
+  },
+  "ladder": {
+    "cuts": [
+      {
+        "name": "400",
+        "atlas": "assets/atlas.png",
+        "order": 400
+      }
+    ],
+    "values": [
+      0.75
+    ],
+    "pass": false,
+    "detail": "the narrowest counter is 0.75 px, under 1.2 px",
+    "note": "one cut is baked, so there is no ladder to compare: the five instances are owed by the bake (v3 W6)",
+    "narrowest": 0.75
+  },
+  "method": "widest interior background run on the glyph optical midline of the baked MSDF atlas, in texels, scaled by size / emSize"
+}
