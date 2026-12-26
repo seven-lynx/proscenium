@@ -577,8 +577,9 @@ function boot() {
   hooks.setChapter = (index) => {
     const range = sync.ranges[Math.max(0, Math.min(CHAPTER_IDS.length - 1, index))];
     // Scroll so the chapter's top sits just below the reading line: the scene
-    // under review is the chapter, not the next one.
-    window.scrollTo(0, Math.max(0, range.start - size.cssH * 0.28 + 8));
+    // under review is the chapter, not the next one. Instant, so a measurement
+    // does not sample a smooth scroll.
+    window.scrollTo({ top: Math.max(0, range.start - size.cssH * 0.28 + 8), behavior: 'instant' });
     lastY = window.scrollY;
     lastT = performance.now();
     lastScroll = lastT;

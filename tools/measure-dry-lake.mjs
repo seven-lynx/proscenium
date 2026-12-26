@@ -392,7 +392,11 @@ async function measureLongFrames(cdp, base) {
   await waitFor(cdp, 'window.__DL__ && window.__DL__.ready', 20000, 'ready');
   await assertGpu(cdp);
   await evaluate(cdp, 'window.__DL__.setChapter(1); window.__DL__.settle()', 'settle on the crust');
+  await sleep(400);
   const sample = await evaluate(cdp, 'window.__DL__.sampleIdle(5000)', 'idle sample');
+  if (sample.samples < 250) {
+    throw new Error(`the page was throttled: ${sample.samples} rAF samples in 5 s is not a measurement`);
+  }
   return {
     over33: sample.over33,
     over50: sample.over50,
