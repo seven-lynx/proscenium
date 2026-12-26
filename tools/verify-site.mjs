@@ -58,7 +58,7 @@ export const SITES = {
     rows: ['stage-pinned'],
     record: 'showcase/measurements.json',
   },
-  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step', pixels: true, assets: true },
+  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step', pixels: true, canvas: true, assets: true },
   'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false, stage: 'fixed' },
   interval: { column: 'hybrid', shape: 'hybrid', audio: true, stage: 'stations' },
 };
@@ -72,6 +72,7 @@ const ID_RULES = [
   ['long-frames', /^Long frames/],
   ['ink-structure', /^Ink structure/],
   ['contrast-on-surface', /^Contrast on surface/],
+  ['canvas-visibility', /^Canvas visibility/],
   ['frame-pacing', /^Frame pacing/],
   ['bundle', /^Bundle, brotli/],
   ['asset-bytes', /^Asset bytes before first frame/],
@@ -95,7 +96,7 @@ const PERFORMANCE = new Set(['first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'lo
 const MEASURED = new Set([...PERFORMANCE, 'stage-pinned', 'wheel-step', 'touch-step', 'chapter-text-fallback']);
 // The pixel rows read `showcase/<site>/review.json`, the record `tools/review-site.mjs` writes,
 // and not `measurements.json`: a row computed from a capture has to name the capture.
-const VISUAL = new Set(['ink-structure', 'contrast-on-surface', 'frame-pacing']);
+const VISUAL = new Set(['ink-structure', 'contrast-on-surface', 'frame-pacing', 'canvas-visibility']);
 
 function idOf(target) {
   const rule = ID_RULES.find(([, pattern]) => pattern.test(target.trim()));
@@ -181,6 +182,7 @@ function applicable(site, row) {
   if (row.id === 'wheel-step' && SITES[site].wheel !== 'step') return false;
   if (row.id === 'touch-step' && SITES[site].touch !== 'step') return false;
   if (VISUAL.has(row.id) && SITES[site].pixels !== true) return false;
+  if (row.id === 'canvas-visibility' && SITES[site].canvas !== true) return false;
   // The asset rows are owed by a page that ships a texture set; a hybrid site carries its text in
   // the DOM and ships no atlas, and the page says so.
   if ((row.id === 'asset-bytes' || row.id === 'chapter-text-fallback') && SITES[site].assets !== true) return false;
@@ -249,7 +251,7 @@ function targetText(id, target, site) {
 
 function measuredText(id, record, site) {
   if (!record) return 'missing';
-  if (id === 'ink-structure' || id === 'contrast-on-surface' || id === 'frame-pacing') {
+  if (id === 'ink-structure' || id === 'contrast-on-surface' || id === 'frame-pacing' || id === 'canvas-visibility') {
     return String(record.measured ?? 'recorded');
   }
   if (id === 'first-frame' || id === 'lcp' || id === 'inp' || id === 'idle-p95') {

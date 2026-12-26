@@ -70,10 +70,10 @@ const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
 test('dry-lake reads eleven hybrid rows and skips the canvas-only and shape rows', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 21, 'the page gained five rows: ink structure, contrast on surface, frame pacing, asset bytes and chapter text fallback');
+  assert.equal(rows.length, 22, 'the page gained six rows: ink structure, contrast on surface, canvas visibility, frame pacing, asset bytes and chapter text fallback');
   const ids = rows.map((row) => row.id);
   assert.deepEqual(ids, ROW_IDS);
-  const hybrid = ids.filter((id) => !['audio', 'shell-twin', 'stage-pinned', 'wheel-step', 'touch-step', 'ink-structure', 'contrast-on-surface', 'frame-pacing', 'asset-bytes', 'chapter-text-fallback'].includes(id));
+  const hybrid = ids.filter((id) => !['audio', 'shell-twin', 'stage-pinned', 'wheel-step', 'touch-step', 'ink-structure', 'contrast-on-surface', 'frame-pacing', 'canvas-visibility', 'asset-bytes', 'chapter-text-fallback'].includes(id));
   assert.equal(hybrid.length, 11);
   assert.deepEqual(hybrid, [
     'first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames',

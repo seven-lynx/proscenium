@@ -49,6 +49,7 @@ with no source is a proposal and says so.
 | Long frames | no frame over 33 ms in a 5 s idle sample, none over 50 ms across a full route set | same, across the five chapters | Proposal |
 | Ink structure | at or under 0 px of ink in the outer 1% band, ink share between 1.5 and 14%, a nav-column band at or under 1.35x its median and a run at or under 3x its median, read from `showcase/<site>/review.json` at 1440x900 and 390x844 [proposal]; the run is sampled in the x-height midline band of the densest line, not on the densest row (ruling 2026-12-26) | same, and it sees GL text because it reads pixels | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 4 checks 1, 2, 4, 5, 6 and 8, measured on Counterform v1 at 1984 px of edge ink (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
 | Contrast on surface | every line box at or above 4.5:1 against its own backdrop, large text at or above 3:1, sampled from the capture rather than the DOM | same, and it is the only row that can see a GL-drawn label | WCAG 1.4.3 via `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md`; Counterform v1 measured 2.12:1 on seven line boxes while axe reported zero violations (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
+| Canvas visibility | the canvas changes at or above 1.5 percent of the viewport at 3:1 or more, measured by hiding every canvas in the same settled frame and differencing the two captures | same | research 18 section 4 check 5 (a screen under 1.5% ink is "mostly empty") and check 3 (3:1 is the floor at which a mark is legible on its surface; WCAG 1.4.11 non-text); measured 2026-12-26 on the pinned GPU: Dry Lake 0.00-0.06%, Interval 0.00-9.30%, Counterform 2.15% (cmd: node tools\review-site.mjs --site <site> --rows G, 2026-12-26) |
 | Frame pacing across transitions | no frame over 33 ms and Long Animation Frame blocking at or under 100 ms [proposal], sampled during a chapter or route change rather than in an idle window | same, across the five chapters | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 5 row C and https://web.dev/articles/smoothness (accessed 2026-12-25) |
 | Bundle, brotli | 200 KB JS per route, 250 KB total per site | 260 KB total [proposal] | Showcase total 183,748 B brotli, of which 164,106 B is JS, `docs\showcase.md`; 250 KB is this repo's own ceiling |
 | Asset bytes before first frame | at or under 1500000 B before the first interactive frame and at or under 9000000 B fully paged [proposal], counted from the resource list; the 260 KB above is a code ceiling and cannot see a texture | same, and the four-guarantee paging rule below is the other half of the row | `reports\2026-12-25-proscenium-research-21-crossbrowser-lowend.md` section 6, which states the asset ceiling beside the code one; Counterform ships 221280 B of atlas today (cmd: (Get-Item showcase\counterform\assets\atlas.png).Length, 2026-12-26) |
@@ -123,11 +124,24 @@ is where that is said.
 They read `showcase/<site>/review.json`, the record `tools\review-site.mjs` writes, because a row
 computed from a capture is only as good as the capture it names: every row stores the PNG it judged,
 and a page that carries the row fails without a record or with a record taken on a software renderer
-rather than skipping either. Counterform carries all three today. Dry Lake and Interval owe a capture
-set each and are not on the bar for these rows until those records exist; that is an open item, written
-here so it cannot be mistaken for a pass. Research 18 also proposed a fourth row, `Gesture step
-conformance`; the property is already carried by `Wheel steps` and `Touch steps` below, written from
-the owner's own report after research 18 was drafted, so it is one row here and not two.
+rather than skipping either. Counterform carries all three today. Dry Lake and Interval now ship a
+capture set each at both viewports (`showcase/dry-lake/review.json`, `showcase/interval/review.harness.json`)
+and are red on the pixel rows for the reasons recorded there: Dry Lake's canvas changes 0.00 to 0.06
+percent of the viewport, and Interval's phone card carries a 613 px rule and 2.37:1 muted lines. They
+are not yet wired into `verify-site.mjs`, because the scoping questions below are the owner's; a red
+record that is quoted is not the same as a row a page can pass. Counterform carries canvas-visibility
+as a gated row today (2.15 percent, green).
+
+**How the pixel rows read a hybrid page.** A hybrid site's type is a DOM column, not GL geometry, so
+rows A and B read the text column (Dry Lake's sheet, Interval's plate) rather than the viewport; row G
+is the row that judges the canvas. The frame-edge sub-check of A is off for Dry Lake because a
+scrolling document's type cannot be clipped by the viewport edge without a horizontal scrollbar,
+which the phone row of `verify-site.mjs` already measures; the bottom of a sheet is continuation, not
+clipping. Rules and table lines are excluded from the run sample with `ignoreRules` (dry-lake) so a
+1 px rule is not read as a fused glyph. Two scoping questions remain for the owner: whether row A's
+run and edge sub-checks should apply to a DOM card at all (Interval's phone plate reports a 613 px
+rule as a run), and what value the Dry Lake field should hold, since making it visible at 3:1 is an
+art decision (research 19 section 7, Pattern 2) rather than a shader constant.
 
 The three scroll rows are carried by shape, not by column: `stage-pinned` is owed by a page that pins
 a stage, which today is the showcase page of the mini-site bench, and `wheel-step` and `touch-step`
