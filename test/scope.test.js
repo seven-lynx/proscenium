@@ -353,6 +353,15 @@ test('the module map carries the phase 203 cymatics budget row and export', () =
   assert.equal(pkg.exports?.['./cymatics'], './src/cymatics/index.js', 'package.json exports ./cymatics to the cymatics module');
 });
 
+test('the module map carries the phase 205 lensing budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./lensing`'));
+  assert.ok(row, 'the module map has a ./lensing row');
+  assert.match(row, /^\|\s*lensing\s*\|\s*`\.\/lensing`\s*\|/, 'the lensing row is named lensing and uses ./lensing');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the lensing row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./lensing'], './src/lensing/index.js', 'package.json exports ./lensing to the lensing module');
+});
+
 test('the module map carries the phase 204 starfield budget row and export', () => {
   const rows = mapRows(doc());
   const row = rows.find((line) => line.includes('`./starfield`'));

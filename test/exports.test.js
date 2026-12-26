@@ -1557,3 +1557,21 @@ test('the starfield subpath exports the documented helpers', async () => {
     assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
   }
 });
+
+test('the lensing subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/lensing');
+  const names = [
+    'resolveLensingTier',
+    'lensingSettings',
+    'lensField',
+    'ringGeometry',
+    'createLensingRig',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./lensing`);
+  }
+  const entry = await import('../src/index.js');
+  for (const name of names) {
+    assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
+  }
+});

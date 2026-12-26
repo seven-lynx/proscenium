@@ -99,7 +99,8 @@
     "./pipeline": "./src/pipeline/index.js",
     "./targets": "./src/targets/index.js",
     "./cymatics": "./src/cymatics/index.js",
-    "./starfield": "./src/starfield/index.js"
+    "./starfield": "./src/starfield/index.js",
+    "./lensing": "./src/lensing/index.js"
   },
   "scripts": {
     "test": "node --test",
