@@ -1,0 +1,4 @@
+The atlas page assets/atlas.png is a rasterized MSDF subset of Cascadia Code.
+Cascadia Code is Copyright (c) Microsoft Corporation and is licensed under the
+SIL Open Font License 1.1: https://github.com/microsoft/cascadia-code/blob/main/LICENSE
+The glyphs are embedded as a distance field; the font file itself is not shipped.

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Counterform</title>
+  <meta name="description" content="Counterform: a five chapter specimen drawn on one canvas, with a static reading twin at the same address.">
+  <script>
+    // Decide the mode before the first paint, so nothing shifts. Reduced motion is
+    // read first and short-circuits: under reduced motion no canvas is created.
+    (function () {
+      var root = document.documentElement;
+      var reduced = false;
+      try {
+        reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (error) {
+        reduced = false;
+      }
+      root.setAttribute('data-reduced-motion', reduced ? 'true' : 'false');
+      if (reduced) {
+        root.classList.add('twin-mode');
+        return;
+      }
+      var gl = false;
+      try {
+        var probe = document.createElement('canvas');
+        gl = !!(window.WebGL2RenderingContext && probe.getContext('webgl2'));
+      } catch (error) {
+        gl = false;
+      }
+      root.classList.add(gl ? 'gl' : 'twin-mode');
+    }());
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #08090c;
+      --paper: #f2efe6;
+      --muted: rgba(242, 239, 230, .62);
+      --rule: rgba(242, 239, 230, .18);
+      --signal: #ff5a3c;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--ink); color: var(--paper); }
+    body {
+      font-family: "Cascadia Code", "Cascadia Mono", Consolas, "Courier New", monospace;
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    html.gl, html.gl body { height: 100%; overflow: hidden; }
+    a { color: var(--paper); text-underline-offset: 3px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+    .twin {
+      max-width: 68ch;
+      margin: 0 auto;
+      padding: 56px 24px 96px;
+    }
+    .twin-note {
+      margin: 0 0 36px;
+      padding: 12px 14px;
+      border-left: 3px solid var(--signal);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    h1 { margin: 0 0 12px; font-size: clamp(28px, 5vw, 46px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 700; }
+    h2 { margin: 40px 0 8px; font-size: 18px; letter-spacing: .02em; }
+    p { margin: 0 0 14px; }
+    nav ol { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 24px 0 8px; padding: 0; list-style: none; }
+    nav a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+    nav a:hover { color: var(--paper); border-color: var(--signal); }
+    html.gl .twin { display: none; }
+    html.gl .skip { display: inline-flex; }
+    .skip {
+      display: none;
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 3;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background: rgba(8, 9, 12, .72);
+      color: var(--paper);
+      font: inherit;
+      font-size: 13px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .skip:hover { border-color: var(--signal); }
+    #stage-box {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: var(--ink);
+    }
+    html.gl #stage-box { display: block; }
+    #stage-box canvas { display: block; width: 100%; height: 100%; }
+    .status {
+      position: fixed;
+      left: 24px;
+      bottom: 22px;
+      z-index: 2;
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    html:not(.gl) .status { display: none; }
+    .text-layer {
+      position: fixed;
+      left: 10%;
+      top: 30%;
+      z-index: 2;
+      color: transparent;
+      background: transparent;
+      white-space: pre-wrap;
+      overflow: hidden;
+      pointer-events: auto;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .text-layer::selection { background: rgba(255, 90, 60, .35); color: transparent; }
+    [hidden] { display: none !important; }
+    .context-card {
+      position: fixed;
+      inset: 50% auto auto 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      width: min(520px, calc(100vw - 48px));
+      padding: 24px;
+      border: 1px solid rgba(242, 239, 230, .28);
+      border-radius: 3px;
+      background: #111318;
+      color: var(--paper);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .55);
+    }
+    .context-card h2 { margin: 0 0 8px; font-size: 20px; }
+    .context-card p { margin: 0 0 18px; color: var(--muted); }
+    .card-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .card-actions button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid rgba(242, 239, 230, .35);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--paper);
+      font: inherit;
+      cursor: pointer;
+    }
+    .card-actions button:first-child { border-color: var(--signal); }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <button type="button" id="skip-intro" class="skip">Skip intro</button>
+  <div id="stage-box" role="img" tabindex="0" aria-label="Counterform specimen, drawn on one canvas"></div>
+  <p id="status" class="status" aria-hidden="true">Loading</p>
+
+  <main class="shell sr" data-shell-text>
+    <h1>Counterform</h1>
+    <p>A specimen in five chapters on one canvas. There is no page to scroll; the camera is the page.</p>
+    <nav aria-label="Chapters">
+      <ol>
+        <li><a href="#chapter-1" id="chapter-link-1">One glyph</a></li>
+        <li><a href="#chapter-2" id="chapter-link-2">The field</a></li>
+        <li><a href="#chapter-3" id="chapter-link-3">Weight</a></li>
+        <li><a href="#chapter-4" id="chapter-link-4">Margin</a></li>
+        <li><a href="#chapter-5" id="chapter-link-5">Context</a></li>
+      </ol>
+    </nav>
+    <section id="chapter-1">
+      <h2>One glyph</h2>
+      <p>Every letter starts as a set of strokes that have not yet agreed to become a shape. This one assembles while the machinery behind it reports what is actually ready, not what a timer hopes is ready.</p>
+    </section>
+    <section id="chapter-2">
+      <h2>The field</h2>
+      <p>A thousand outlines recede through the camera and resolve into fill as they arrive. The measure never changes: one world unit is one pixel at the focal plane, so a 40 pixel letter is 40 pixels at every density.</p>
+    </section>
+    <section id="chapter-3">
+      <h2>Weight</h2>
+      <p>One axis carries the family from thin to black. The join where two forms meet is a seam of light, and the line that crosses it reads right to left in the document while the canvas shows the transliteration it can shape.</p>
+      <p dir="rtl" lang="he">&#1513;&#1500;&#1493;&#1501;</p>
+    </section>
+    <section id="chapter-4">
+      <h2>Margin</h2>
+      <p>Reading is the hard part. This column is drawn in the same canvas as everything else, and it is still text: selectable, copyable, and announced by a live region when the chapter changes.</p>
+      <p>A caret follows the chapter progress and then recedes. Five labels along the margin take a pointer, a keyboard walk, and one focus ring that meets contrast against the ink.</p>
+    </section>
+    <section id="chapter-5">
+      <h2>Context</h2>
+      <p>If the graphics context goes away, the chapter stays. The card that replaces it says what happened, offers a way back, and never pretends the page was never there. With no usable context, or with reduced motion asked for, the twin at this URL carries all of it as plain reading.</p>
+    </section>
+  </main>
+
+  <div class="twin" id="twin">
+    <p class="twin-note">This is the static reading page at the same address. It is used when the canvas cannot run: WebGL2 is unavailable, the graphics context was lost for good, or reduced motion was requested.</p>
+    <div data-twin-text>
+    <h1>Counterform</h1>
+    <p>A specimen in five chapters on one canvas. There is no page to scroll; the camera is the page.</p>
+    <nav aria-label="Chapters">
+      <ol>
+        <li><a href="#chapter-1" id="chapter-link-1">One glyph</a></li>
+        <li><a href="#chapter-2" id="chapter-link-2">The field</a></li>
+        <li><a href="#chapter-3" id="chapter-link-3">Weight</a></li>
+        <li><a href="#chapter-4" id="chapter-link-4">Margin</a></li>
+        <li><a href="#chapter-5" id="chapter-link-5">Context</a></li>
+      </ol>
+    </nav>
+    <section id="twin-chapter-1">
+      <h2>One glyph</h2>
+      <p>Every letter starts as a set of strokes that have not yet agreed to become a shape. This one assembles while the machinery behind it reports what is actually ready, not what a timer hopes is ready.</p>
+    </section>
+    <section id="twin-chapter-2">
+      <h2>The field</h2>
+      <p>A thousand outlines recede through the camera and resolve into fill as they arrive. The measure never changes: one world unit is one pixel at the focal plane, so a 40 pixel letter is 40 pixels at every density.</p>
+    </section>
+    <section id="twin-chapter-3">
+      <h2>Weight</h2>
+      <p>One axis carries the family from thin to black. The join where two forms meet is a seam of light, and the line that crosses it reads right to left in the document while the canvas shows the transliteration it can shape.</p>
+      <p dir="rtl" lang="he">&#1513;&#1500;&#1493;&#1501;</p>
+    </section>
+    <section id="twin-chapter-4">
+      <h2>Margin</h2>
+      <p>Reading is the hard part. This column is drawn in the same canvas as everything else, and it is still text: selectable, copyable, and announced by a live region when the chapter changes.</p>
+      <p>A caret follows the chapter progress and then recedes. Five labels along the margin take a pointer, a keyboard walk, and one focus ring that meets contrast against the ink.</p>
+    </section>
+    <section id="twin-chapter-5">
+      <h2>Context</h2>
+      <p>If the graphics context goes away, the chapter stays. The card that replaces it says what happened, offers a way back, and never pretends the page was never there. With no usable context, or with reduced motion asked for, the twin at this URL carries all of it as plain reading.</p>
+    </section>
+  </div>
+  </div>
+
+  <p id="live" class="sr" aria-live="polite" aria-atomic="true"></p>
+
+  <div id="context-card" class="context-card" role="alertdialog" aria-labelledby="card-title" aria-describedby="card-body" hidden>
+    <h2 id="card-title"></h2>
+    <p id="card-body"></p>
+    <div class="card-actions">
+      <button type="button" id="card-retry">Retry</button>
+      <button type="button" id="card-read">Read the page</button>
+    </div>
+  </div>
+
+  <script type="module" src="dist/counterform.js"></script>
+</body>
+</html>

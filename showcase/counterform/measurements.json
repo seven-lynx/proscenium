@@ -1,0 +1,503 @@
+{
+  "site": "counterform",
+  "environment": {
+    "kind": "pinned-gpu",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T03:09:21.334Z",
+    "viewport": "1440x900 @ DPR 1.75",
+    "browser": "Chrome headless=new, ANGLE D3D11",
+    "bundleSha256": "4c991097c589deae0d392fa98dde24c879603a39889f5acf274d87cc44a1ff3a"
+  },
+  "rows": {
+    "first-frame": {
+      "value": 1336.199999988079,
+      "unit": "ms",
+      "runs": [
+        1273.2999999523163,
+        1336.199999988079,
+        1390.1000000238419
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3"
+    },
+    "idle-p95": {
+      "value": 0.9,
+      "unit": "ms",
+      "p50": 0.4,
+      "max": 1.4,
+      "frames": 300,
+      "canvas": [
+        2520,
+        1575
+      ],
+      "dpr": 1.75,
+      "chapters": [
+        {
+          "chapter": 0,
+          "p50": 0.3,
+          "p95": 0.6,
+          "max": 0.7,
+          "quads": 44
+        },
+        {
+          "chapter": 1,
+          "p50": 0.7,
+          "p95": 1.2,
+          "max": 1.4,
+          "quads": 419
+        },
+        {
+          "chapter": 2,
+          "p50": 0.3,
+          "p95": 0.5,
+          "max": 0.7,
+          "quads": 49
+        },
+        {
+          "chapter": 3,
+          "p50": 0.5,
+          "p95": 0.9,
+          "max": 1,
+          "quads": 333
+        },
+        {
+          "chapter": 4,
+          "p50": 0.2,
+          "p95": 0.4,
+          "max": 0.4,
+          "quads": 41
+        }
+      ],
+      "method": "60 measured frames per chapter after 10 warm-up frames each, gl.finish() inside the timed region, p95 over all 300"
+    },
+    "long-frames": {
+      "over33": 0,
+      "over50": 0,
+      "sampleSeconds": 5,
+      "samples": 300,
+      "max": 20.7
+    },
+    "bundle": {
+      "bytes": 197051,
+      "files": [
+        {
+          "file": "showcase/counterform/index.html",
+          "raw": 11213,
+          "brotli": 2597
+        },
+        {
+          "file": "showcase/counterform/dist/counterform.js",
+          "raw": 43160,
+          "brotli": 14448
+        },
+        {
+          "file": "showcase/counterform/assets/atlas.json",
+          "raw": 16346,
+          "brotli": 1588
+        },
+        {
+          "file": "showcase/counterform/assets/atlas.LICENSE.txt",
+          "raw": 327,
+          "brotli": 184
+        },
+        {
+          "file": "showcase/counterform/assets/atlas.png",
+          "raw": 221280,
+          "brotli": 178234
+        }
+      ],
+      "raw": 292326
+    },
+    "accessibility": {
+      "pass": true,
+      "audit": {
+        "pass": true,
+        "keyboardParity": true,
+        "targets44": true,
+        "mirrorInSync": true,
+        "linksPass": true,
+        "twinReachable": true,
+        "reducedPath": true
+      },
+      "axe": {
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "keyboardParity": true,
+      "targets44": true,
+      "mirrorInSync": true,
+      "linksPass": true,
+      "twinReachable": true,
+      "reducedPath": true,
+      "keyboard": {
+        "order": [
+          "chapter-link-1",
+          "chapter-link-2",
+          "chapter-link-3",
+          "chapter-link-4",
+          "chapter-link-5"
+        ],
+        "orderOk": true,
+        "focusedRing": 4,
+        "afterEnter": {
+          "chapter": 1,
+          "hash": "#chapter-2"
+        },
+        "afterSpace": {
+          "chapter": 3,
+          "hash": "#chapter-4"
+        }
+      },
+      "links": {
+        "deep": {
+          "chapter": 3,
+          "hash": "#chapter-4",
+          "live": "Chapter 4 of 5: Margin"
+        },
+        "atFive": {
+          "chapter": 4,
+          "hash": "#chapter-5"
+        },
+        "afterBack": {
+          "chapter": 3,
+          "hash": "#chapter-4",
+          "live": "Chapter 4 of 5: Margin"
+        },
+        "afterForward": {
+          "chapter": 4,
+          "hash": "#chapter-5"
+        }
+      },
+      "mirror": {
+        "chapter": 3,
+        "focus": 3,
+        "shellChapter": 3,
+        "shellFocus": "",
+        "ariaCurrent": 3,
+        "label": "Counterform, chapter 4 of 5: Margin"
+      },
+      "targets": [
+        {
+          "index": 0,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 1,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 2,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 3,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 4,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        }
+      ]
+    },
+    "reduced-motion": {
+      "pass": true,
+      "canvasCreated": false,
+      "twin": true,
+      "reduced": true,
+      "textLength": 1651
+    },
+    "tier-fallback": {
+      "pass": true,
+      "redirect": false,
+      "twin": true,
+      "explained": true,
+      "href": "http://127.0.0.1:50891/showcase/counterform/index.html?measure=fallback&cb=1798253797895",
+      "requested": "http://127.0.0.1:50891/showcase/counterform/index.html?measure=fallback&cb=1798253797895",
+      "restore": {
+        "forced": true,
+        "lost": {
+          "phase": "lost",
+          "chapter": 2,
+          "attempt": 0,
+          "terminal": false,
+          "card": {
+            "title": "The view stopped",
+            "body": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. You can try once more, or read the same content on the static page.",
+            "kept": "Chapter 3 is kept.",
+            "retry": true,
+            "read": true,
+            "chapter": 2,
+            "kind": "context",
+            "terminal": false
+          },
+          "cardVisible": true,
+          "cardTitle": "The view stopped",
+          "cardBody": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. You can try once more, or read the same content on the static page.",
+          "retryVisible": true
+        },
+        "afterRetry": {
+          "chapter": 2,
+          "hash": "#chapter-3",
+          "firstFrameMs": 85.5
+        },
+        "second": {
+          "phase": "lost",
+          "chapter": 2,
+          "attempt": 1,
+          "terminal": true,
+          "card": {
+            "title": "The view stopped again",
+            "body": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. Retrying this session would loop, so this time the static reading page is the way on.",
+            "kept": "Chapter 3 is kept.",
+            "retry": false,
+            "read": true,
+            "chapter": 2,
+            "kind": "context",
+            "terminal": true
+          },
+          "cardVisible": true,
+          "cardTitle": "The view stopped again",
+          "cardBody": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. Retrying this session would loop, so this time the static reading page is the way on.",
+          "retryVisible": false
+        }
+      },
+      "restorePass": true
+    },
+    "cls": {
+      "value": 0,
+      "page": "twin"
+    },
+    "lcp": {
+      "value": 0.064,
+      "unit": "s",
+      "page": "twin"
+    },
+    "inp": {
+      "value": 48,
+      "unit": "ms",
+      "samples": 26,
+      "canvas": [
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 48
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        }
+      ],
+      "twin": [
+        {
+          "name": "keydown",
+          "duration": 16
+        },
+        {
+          "name": "keydown",
+          "duration": 16
+        },
+        {
+          "name": "keydown",
+          "duration": 16
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        }
+      ],
+      "method": "Event Timing durations for real CDP key presses on the canvas page and the twin; max is the recorded INP"
+    },
+    "shell-twin": {
+      "equalAfterWhitespace": true,
+      "shellLength": 1463,
+      "twinLength": 1463
+    },
+    "memory": {
+      "pass": true,
+      "minutes": 10,
+      "growthMb": 0.98,
+      "peakMb": 24.78,
+      "floorMb": 1.84,
+      "slopeMbPerMinute": 0.098,
+      "firstHalfPeakMb": 22.7,
+      "secondHalfPeakMb": 24.78,
+      "samples": [
+        {
+          "minute": 0,
+          "bytes": 1924675
+        },
+        {
+          "minute": 0.5,
+          "bytes": 23802051
+        },
+        {
+          "minute": 1,
+          "bytes": 6942491
+        },
+        {
+          "minute": 1.5,
+          "bytes": 13933195
+        },
+        {
+          "minute": 2,
+          "bytes": 16278791
+        },
+        {
+          "minute": 2.5,
+          "bytes": 10506263
+        },
+        {
+          "minute": 3,
+          "bytes": 11247931
+        },
+        {
+          "minute": 3.5,
+          "bytes": 16573943
+        },
+        {
+          "minute": 4,
+          "bytes": 10631259
+        },
+        {
+          "minute": 4.5,
+          "bytes": 2668879
+        },
+        {
+          "minute": 5,
+          "bytes": 7115079
+        },
+        {
+          "minute": 5.5,
+          "bytes": 14824507
+        },
+        {
+          "minute": 6,
+          "bytes": 25984075
+        },
+        {
+          "minute": 6.5,
+          "bytes": 12695391
+        },
+        {
+          "minute": 7,
+          "bytes": 24349207
+        },
+        {
+          "minute": 7.5,
+          "bytes": 10571651
+        },
+        {
+          "minute": 8,
+          "bytes": 15495463
+        },
+        {
+          "minute": 8.5,
+          "bytes": 19463095
+        },
+        {
+          "minute": 9,
+          "bytes": 5050351
+        },
+        {
+          "minute": 9.5,
+          "bytes": 7348003
+        },
+        {
+          "minute": 10,
+          "bytes": 10423471
+        }
+      ],
+      "method": "usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak"
+    }
+  }
+}

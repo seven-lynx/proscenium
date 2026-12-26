@@ -1,0 +1,370 @@
+#!/usr/bin/env node
+// Verify one acceptance site against its column of docs/site-parity.md.
+//
+// One checker for the three site gates: `--check counterform`, `--check dry-lake` and
+// `--check interval` read the same page and the same measurement record shape. Every row of
+// the page's parity table is a check; nothing is hard-coded except which page column a site
+// reads and which row id names a row.
+//
+// A row with a number compares the measured value against the page's target. A row without
+// one reads a named evidence record and checks the facts the page states. The measurement
+// record is evidence from one run, never a claim this tool makes:
+//
+//   showcase/<site>/measurements.json
+//   {
+//     "site": "counterform",
+//     "environment": { "kind": "pinned-gpu", "renderer": "NVIDIA ...",
+//                      "measuredAt": "...", "viewport": "1440x900 @ DPR 1.75" },
+//     "rows": {
+//       "first-frame": { "value": 2100, "unit": "ms" },
+//       "lcp": { "value": 1.9, "unit": "s" },
+//       "cls": { "value": 0.05 },
+//       "inp": { "value": 120, "unit": "ms" },
+//       "idle-p95": { "value": 5.5, "unit": "ms" },
+//       "long-frames": { "over33": 0, "over50": 0, "sampleSeconds": 5 },
+//       "bundle": { "bytes": 250000 },
+//       "accessibility": { "audit": { "pass": true }, "axe": { "critical": 0, "serious": 0 },
+//                          "keyboardParity": true, "targets44": true,
+//                          "mirrorInSync": true, "twinReachable": true, "reducedPath": true },
+//       "shell-twin": { "equalAfterWhitespace": true },
+//       "reduced-motion": { "pass": true, "canvasCreated": false, "twin": true },
+//       "tier-fallback": { "pass": true, "redirect": false, "twin": true, "explained": true },
+//       "memory": { "pass": true, "minutes": 10, "growthMb": 2 },
+//       "audio": { "audioContextBeforeGesture": false, "muteAriaPressed": true }
+//     }
+//   }
+//
+// A headless software-GL run may prove correctness rows (bytes, accessibility, reduced
+// motion, tier fallback, the shell-equals-twin test), and is refused for every timed or
+// memory row: it is never a performance number. A missing site or a missing row is a
+// failure that names that row, not a skip.
+
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+
+export const SITES = {
+  counterform: { column: 'canvas', shape: 'full-canvas', audio: false },
+  'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false },
+  interval: { column: 'hybrid', shape: 'hybrid', audio: true },
+};
+
+const ID_RULES = [
+  ['first-frame', /^First interactive frame/],
+  ['lcp', /^LCP/],
+  ['cls', /^CLS/],
+  ['inp', /^INP/],
+  ['idle-p95', /^Idle frame work p95/],
+  ['long-frames', /^Long frames/],
+  ['bundle', /^Bundle, brotli/],
+  ['accessibility', /^Accessibility/],
+  ['shell-twin', /^Shell and twin text/],
+  ['reduced-motion', /^Reduced motion/],
+  ['tier-fallback', /^Tier fallback/],
+  ['memory', /^Memory/],
+  ['audio', /^Audio/],
+];
+
+export const ROW_IDS = ID_RULES.map(([id]) => id);
+
+const PERFORMANCE = new Set(['first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames', 'memory']);
+
+function idOf(target) {
+  const rule = ID_RULES.find(([, pattern]) => pattern.test(target.trim()));
+  if (!rule) throw new Error(`the parity page carries an unknown target: ${target}`);
+  return rule[0];
+}
+
+/** The parity table, one row per target, with the row id the checker uses. */
+export function parseParityTable(text) {
+  const lines = String(text).split(/\r?\n/);
+  const start = lines.findIndex((line) => line.startsWith('| Target |'));
+  if (start < 0) throw new Error('docs/site-parity.md has no parity table');
+  const rows = [];
+  for (let index = start + 2; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.startsWith('|')) break;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length < 4) continue;
+    rows.push({ id: idOf(cells[0]), target: cells[0], hybrid: cells[1], canvas: cells[2], source: cells[3] });
+  }
+  if (rows.length === 0) throw new Error('docs/site-parity.md parity table has no rows');
+  return rows;
+}
+
+function cellFor(row, site) {
+  return SITES[site].column === 'canvas' ? row.canvas : row.hybrid;
+}
+
+function numbersIn(text, pattern) {
+  return [...String(text).matchAll(pattern)].map((match) => Number(match[1]));
+}
+
+/** The target one site reads from one parity row, in the units the row states. */
+export function targetFor(row, site) {
+  const cell = cellFor(row, site);
+  if (row.id === 'first-frame' || row.id === 'lcp' || row.id === 'inp' || row.id === 'idle-p95') {
+    const match = cell.match(/at or under ([\d.]+)\s*(ms|s)\b/);
+    if (!match) throw new Error(`row ${row.id} has no time target in the ${site} column`);
+    const value = Number(match[1]) * (match[2] === 's' ? 1000 : 1);
+    return { kind: 'time', value, unit: 'ms' };
+  }
+  if (row.id === 'cls') {
+    const match = cell.match(/at or under ([\d.]+)/);
+    if (!match) throw new Error(`row cls has no target in the ${site} column`);
+    return { kind: 'number', value: Number(match[1]) };
+  }
+  if (row.id === 'bundle') {
+    const kb = numbersIn(cell, /([\d.]+)\s*KB/g);
+    if (kb.length === 0) throw new Error(`row bundle has no byte target in the ${site} column`);
+    return { kind: 'bytes', bytes: (cell.includes('total') ? kb[kb.length - 1] : kb[0]) * 1000 };
+  }
+  if (row.id === 'long-frames') {
+    let limits = numbersIn(cell, /over ([\d.]+) ms/g);
+    if (limits.length === 0 && /^same\b/i.test(cell)) {
+      limits = numbersIn(row.hybrid, /over ([\d.]+) ms/g);
+    }
+    if (limits.length < 2) throw new Error(`row long-frames has no two limits in the ${site} column`);
+    return { kind: 'long', over33: limits[0], over50: limits[1] };
+  }
+  return { kind: 'evidence' };
+}
+
+function applicable(site, row) {
+  const cell = cellFor(row, site);
+  if (row.id === 'audio' && !SITES[site].audio) return false;
+  if (row.id === 'shell-twin' && SITES[site].column === 'hybrid') return false;
+  if (/^not applicable\b/i.test(cell) && !/at or under/.test(cell)) return false;
+  return true;
+}
+
+function ascii(text) {
+  return String(text).replace(/[^\x00-\x7f]/g, '');
+}
+
+function targetText(id, target, site) {
+  if (target.kind === 'time') return `<= ${target.value} ms`;
+  if (target.kind === 'bytes') return `<= ${target.bytes} B`;
+  if (target.kind === 'number') return `<= ${target.value}`;
+  if (target.kind === 'long') return `0 over ${target.over33} ms, 0 over ${target.over50} ms`;
+  switch (id) {
+    case 'accessibility':
+      return SITES[site].column === 'canvas'
+        ? 'axe 0/0, keyboard, targets, mirror, twin'
+        : 'axe 0/0, keyboard, targets';
+    case 'shell-twin': return 'every character matches the twin';
+    case 'reduced-motion':
+      return SITES[site].column === 'canvas'
+        ? 'twin is the page; no canvas'
+        : '0 idle rAF, 1 static frame, no travel';
+    case 'tier-fallback': return 'downgrade, never eject';
+    case 'memory': return 'flat over 10 minutes';
+    case 'audio': return 'no AudioContext before a gesture';
+    default: return 'evidence';
+  }
+}
+
+function measuredText(id, record) {
+  if (!record) return 'missing';
+  if (id === 'first-frame' || id === 'lcp' || id === 'inp' || id === 'idle-p95') {
+    const value = Number(record.value) * (record.unit === 's' ? 1000 : 1);
+    return `${value} ms`;
+  }
+  if (id === 'cls') return String(record.value);
+  if (id === 'bundle') return `${record.bytes} B`;
+  if (id === 'long-frames') return `over33 ${record.over33}, over50 ${record.over50}`;
+  if (id === 'accessibility') {
+    return `audit ${record.audit?.pass === true ? 'pass' : 'fail'}, axe ${record.axe?.critical}/${record.axe?.serious}`;
+  }
+  if (id === 'shell-twin') return `equal ${record.equalAfterWhitespace === true}`;
+  if (id === 'reduced-motion') {
+    return SITES[record.site]?.column === 'canvas' || record.canvasCreated !== undefined
+      ? `twin ${record.twin === true}, canvas ${record.canvasCreated === true}`
+      : `idle rAF ${record.idleRaf}, static ${record.staticFrames}`;
+  }
+  if (id === 'tier-fallback') return `redirect ${record.redirect === true}, twin ${record.twin === true}`;
+  if (id === 'memory') return `growth ${record.growthMb ?? '?'} MB / ${record.minutes ?? '?'} min`;
+  if (id === 'audio') return `pre-gesture ${record.audioContextBeforeGesture === true}, aria-pressed ${record.muteAriaPressed === true}`;
+  return 'recorded';
+}
+
+function evidencePass(id, site, record) {
+  if (!record) return { ok: false, detail: 'missing' };
+  let ok = false;
+  if (id === 'accessibility') {
+    ok = record.audit?.pass === true
+      && record.axe?.critical === 0
+      && record.axe?.serious === 0
+      && record.keyboardParity === true
+      && record.targets44 === true;
+    if (ok && SITES[site].column === 'canvas') {
+      ok = record.mirrorInSync === true && record.twinReachable === true && record.reducedPath === true;
+    }
+  } else if (id === 'shell-twin') {
+    ok = record.equalAfterWhitespace === true;
+  } else if (id === 'reduced-motion') {
+    ok = record.pass === true;
+    if (ok && SITES[site].column === 'canvas') ok = record.canvasCreated === false && record.twin === true;
+    if (ok && SITES[site].column === 'hybrid') {
+      ok = record.idleRaf === 0 && Number(record.staticFrames) >= 1 && record.travel === false;
+    }
+  } else if (id === 'tier-fallback') {
+    ok = record.pass === true && record.redirect === false;
+    if (ok && SITES[site].column === 'canvas') ok = record.twin === true && record.explained === true;
+  } else if (id === 'memory') {
+    ok = record.pass === true;
+  } else if (id === 'audio') {
+    ok = record.audioContextBeforeGesture === false && record.muteAriaPressed === true;
+  }
+  return { ok, detail: ok ? '' : 'evidence record does not meet the row' };
+}
+
+function evaluate(site, row, measurements) {
+  const target = targetFor(row, site);
+  const record = measurements?.rows?.[row.id];
+  const env = measurements?.environment ?? {};
+  if (PERFORMANCE.has(row.id) && record) {
+    if (env.kind === 'software-gl') {
+      return { state: 'fail', detail: 'software GL is not a performance number', target };
+    }
+    if (env.kind !== 'pinned-gpu') {
+      return { state: 'fail', detail: `no pinned-GPU measurement (environment: ${env.kind ?? 'unknown'})`, target };
+    }
+  }
+  if (!record) return { state: 'missing', detail: `missing (no measurement for ${row.id})`, target };
+  if (target.kind === 'time') {
+    const value = Number(record.value) * (record.unit === 's' ? 1000 : 1);
+    if (!Number.isFinite(value)) return { state: 'fail', detail: `${row.id} has no numeric value`, target };
+    return value <= target.value
+      ? { state: 'ok', target }
+      : { state: 'fail', detail: `${value} ms > ${target.value} ms`, target };
+  }
+  if (target.kind === 'number') {
+    const value = Number(record.value);
+    if (!Number.isFinite(value)) return { state: 'fail', detail: `${row.id} has no numeric value`, target };
+    return value <= target.value
+      ? { state: 'ok', target }
+      : { state: 'fail', detail: `${value} > ${target.value}`, target };
+  }
+  if (target.kind === 'bytes') {
+    const bytes = Number(record.bytes);
+    if (!Number.isFinite(bytes)) return { state: 'fail', detail: `${row.id} has no byte count`, target };
+    return bytes <= target.bytes
+      ? { state: 'ok', target }
+      : { state: 'fail', detail: `${bytes} B > ${target.bytes} B`, target };
+  }
+  if (target.kind === 'long') {
+    const over33 = Number(record.over33);
+    const over50 = Number(record.over50);
+    if (!Number.isFinite(over33) || !Number.isFinite(over50)) {
+      return { state: 'fail', detail: 'long-frames has no frame counts', target };
+    }
+    return over33 === 0 && over50 === 0
+      ? { state: 'ok', target }
+      : { state: 'fail', detail: `${over33} over ${target.over33} ms, ${over50} over ${target.over50} ms`, target };
+  }
+  const evidence = evidencePass(row.id, site, record);
+  return evidence.ok
+    ? { state: 'ok', target }
+    : { state: 'fail', detail: evidence.detail, target };
+}
+
+function usage(message) {
+  return { code: 2, text: `${message}\nusage: node tools/verify-site.mjs --check <counterform|dry-lake|interval> [--row <id>] [--measurements FILE] [--parity FILE]` };
+}
+
+/**
+ * Run the checker: `{code, text}`. `code` is 0 when every selected row passes, 1 when the
+ * first unmet row is named, and 2 for a usage or parse error.
+ */
+export function runCli(argv, { root = ROOT } = {}) {
+  const args = [...argv];
+  let site = '';
+  let rowId = '';
+  let measurementsPath = '';
+  let parityPath = path.join(root, 'docs', 'site-parity.md');
+  for (let index = 0; index < args.length; index += 1) {
+    const name = args[index];
+    const value = args[index + 1];
+    if (name === '--check') {
+      site = value ?? '';
+      index += 1;
+    } else if (name === '--row') {
+      rowId = value ?? '';
+      index += 1;
+    } else if (name === '--measurements') {
+      measurementsPath = value ?? '';
+      index += 1;
+    } else if (name === '--parity') {
+      parityPath = value ?? '';
+      index += 1;
+    } else {
+      return usage(`unknown argument: ${name}`);
+    }
+  }
+  if (!SITES[site]) return usage(`unknown site: ${site || '(none)'}`);
+  if (!existsSync(parityPath)) return usage(`no parity page at ${parityPath}`);
+  let rows;
+  try {
+    rows = parseParityTable(readFileSync(parityPath, 'utf8'));
+  } catch (error) {
+    return usage(String(error.message));
+  }
+  rows = rows.filter((row) => applicable(site, row));
+  if (rowId !== '') {
+    if (!ROW_IDS.includes(rowId)) return usage(`unknown row: ${rowId} (known: ${ROW_IDS.join(', ')})`);
+    const row = rows.find((entry) => entry.id === rowId);
+    if (!row) return usage(`${rowId} is not applicable to ${site}`);
+    rows = [row];
+  }
+  const measurementFile = measurementsPath || path.join(root, 'showcase', site, 'measurements.json');
+  let measurements = null;
+  if (existsSync(measurementFile)) {
+    try {
+      measurements = JSON.parse(readFileSync(measurementFile, 'utf8'));
+    } catch (error) {
+      return usage(`cannot read ${measurementFile}: ${error.message}`);
+    }
+    if (measurements.site && measurements.site !== site) {
+      return usage(`${measurementFile} measures ${measurements.site}, not ${site}`);
+    }
+  }
+  const env = measurements?.environment ?? {};
+  const header = `verify-site  ${site}  ${SITES[site].shape}  ${env.kind ?? 'unmeasured'}  ${env.renderer ?? 'no renderer'}`;
+  const lines = [ascii(header)];
+  const width = Math.max(...rows.map((row) => row.id.length), 3);
+  lines.push(`${'row'.padEnd(width)}  ${'measured'.padEnd(34)}  ${'target'.padEnd(38)}  state`);
+  let firstUnmet = null;
+  for (const row of rows) {
+    const result = evaluate(site, row, measurements);
+    const measured = measuredText(row.id, measurements?.rows?.[row.id]);
+    lines.push([
+      row.id.padEnd(width),
+      measured.padEnd(34),
+      targetText(row.id, result.target, site).padEnd(38),
+      result.state,
+    ].join('  '));
+    if (result.state !== 'ok' && firstUnmet === null) {
+      firstUnmet = { id: row.id, detail: result.detail };
+    }
+  }
+  if (measurements === null) {
+    lines.push(`no measurement file at ${measurementFile}`);
+  }
+  if (firstUnmet) {
+    lines.push(`first unmet row: ${firstUnmet.id} - ${firstUnmet.detail}`);
+    return { code: 1, text: ascii(lines.join('\n')) };
+  }
+  lines.push(`ok - verify-site --check ${site} (${rows.length} rows)`);
+  return { code: 0, text: ascii(lines.join('\n')) };
+}
+
+const invoked = process.argv[1] ? path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) : false;
+if (invoked) {
+  const result = runCli(process.argv.slice(2));
+  if (result.code === 2) process.stderr.write(`${result.text}\n`);
+  else process.stdout.write(`${result.text}\n`);
+  process.exitCode = result.code;
+}

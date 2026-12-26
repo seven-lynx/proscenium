@@ -114,7 +114,9 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "esbuild": "0.28.2",
+    "msdf-bmfont-xml": "^2.8.0",
     "three": "0.188.0"
   }
 }
