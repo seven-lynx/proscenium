@@ -103,6 +103,27 @@
     }
     .stage canvas.on { opacity: 1; }
     .backdrop { position: absolute; inset: 0; display: none; }
+    html.no-gl .stage { background: var(--chalk); }
+    html.no-gl .backdrop { display: block; }
+    html.no-gl .stage canvas { display: none; }
+    @media (forced-colors: active) {
+      .stage canvas, .marker-layer { display: none !important; }
+      .stage, .backdrop {
+        display: block !important;
+        background: Canvas !important;
+        background-image: none !important;
+      }
+      .sheet, .controls button, .marker-label {
+        background: Canvas !important;
+        color: CanvasText !important;
+        border-color: CanvasText !important;
+      }
+      body, h1, h2, p, li, td, th, summary, .rail-value, .rail-chapter { color: CanvasText !important; }
+      a, .rail a[aria-current="true"], .notes a { color: LinkText !important; }
+      .rail a, .rail a[aria-current="true"] { border-color: LinkText !important; }
+      .scale, .scale span { border-color: CanvasText !important; }
+      :focus-visible { outline-color: Highlight !important; }
+    }
     .document {
       position: relative;
       z-index: 1;
@@ -262,6 +283,9 @@
       transform: translateY(-50%);
       z-index: 4;
       width: 148px;
+      padding: 10px 0 12px 14px;
+      background: rgba(247, 245, 239, .93);
+      border-left: 1px solid var(--rule);
       font: 11.5px/1.5 var(--mono);
       font-variant-numeric: tabular-nums;
       color: var(--muted);
@@ -328,6 +352,7 @@
       color: var(--ink);
       white-space: nowrap;
     }
+    .marker[data-side="left"] .marker-label { left: auto; right: 9px; }
     @media (max-width: 980px) {
       .marker-layer { display: none; }
     }

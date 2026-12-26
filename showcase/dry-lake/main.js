@@ -16,6 +16,7 @@ import { READINGS, liftFor, markerFor } from './readings.js';
 import { createMirrorClock } from './disclosure.js';
 import { createRailModel, focusIntent, railState } from './rail.js';
 import { motionPolicy, pauseState, posterFor } from './motion.js';
+import { backdropFor } from './backdrop.js';
 import {
   CHAPTER_IDS,
   chapterAt,
@@ -63,10 +64,47 @@ function fallbackMode(reason) {
   hooks.ready = true;
   root.classList.remove('gl');
   root.classList.add('no-gl');
-  if (backdrop) backdrop.hidden = false;
+  if (backdrop) {
+    backdrop.hidden = false;
+    backdrop.style.backgroundImage = backdropFor(0).backgroundImage;
+  }
   const canvas = stage ? stage.querySelector('canvas') : null;
   if (canvas) canvas.remove();
   if (live) live.textContent = '';
+  trackWithoutCanvas();
+}
+
+/**
+ * The no-WebGL2 fallback still knows which chapter is being read: the backdrop
+ * changes with the document, and every word stays exactly where it was. Five
+ * rects are read once, and again only on a width change.
+ */
+function trackWithoutCanvas() {
+  let tops = [];
+  let current = -1;
+  const measure = () => {
+    tops = CHAPTER_IDS.map((id) => {
+      const section = document.getElementById(id);
+      return section ? section.getBoundingClientRect().top + window.scrollY : 0;
+    });
+  };
+  const update = () => {
+    if (tops.length === 0) measure();
+    const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const y = window.scrollY + height * 0.4;
+    let index = 0;
+    for (let step = 0; step < tops.length; step += 1) if (y >= tops[step]) index = step;
+    if (index !== current && backdrop) {
+      current = index;
+      root.setAttribute('data-chapter', String(index));
+      backdrop.style.backgroundImage = backdropFor(index).backgroundImage;
+    }
+  };
+  measure();
+  update();
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', () => { measure(); update(); }, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', update, { passive: true });
 }
 
 if (!root.classList.contains('gl')) {
@@ -179,6 +217,7 @@ function boot() {
       state.chapter = chapter;
       root.setAttribute('data-chapter', String(chapter));
       if (live) live.textContent = `Chapter ${chapter + 1} of ${CHAPTER_IDS.length}`;
+      if (chapter !== 0 && state.marker >= 0 && typeof clearMarker === 'function') clearMarker();
     }
     if (railModel) railModel.update(progress);
     return progress;
@@ -263,12 +302,12 @@ function boot() {
     const dt = Math.min(0.05, Math.max(0, (now - (lastFrame || now)) / 1000));
     lastFrame = now;
     if (now - lastScroll > 90) velocity = decayVelocity(velocity, dt);
+    readProgress();
     for (const entry of disclosures) {
       entry.clock.frame(dt * 1000);
       writeDisclosure(entry);
     }
     state.panel = panelHeight();
-    readProgress();
     const moving = update(dt);
     draw();
     if (moving || disclosures.some((entry) => entry.clock.moving)) {
@@ -321,11 +360,12 @@ function boot() {
     [...document.querySelectorAll('[data-marker]')].map((node) => [node.getAttribute('data-marker'), node]),
   );
   const markers = READINGS.map((row, index) => {
-    const marker = markerFor(index);
+    const marker = markerFor(index, { left: 0.50, right: 0.78 });
     const node = markerNodes.get(row.id) || null;
     if (node) {
       node.style.setProperty('--mx', String(marker.x));
       node.style.setProperty('--my', String(marker.y));
+      node.setAttribute('data-side', marker.x > 0.68 ? 'left' : 'right');
     }
     return { ...marker, node };
   });
@@ -347,6 +387,15 @@ function boot() {
       kick();
     }
     return found;
+  }
+
+  /** The marker belongs to the readings table: away from its chapter, it goes. */
+  function clearMarker() {
+    for (const marker of markers) {
+      if (marker.node) marker.node.setAttribute('data-active', 'false');
+    }
+    state.marker = -1;
+    state.lift = 0;
   }
 
   document.addEventListener('focusin', (event) => {
@@ -385,10 +434,15 @@ function boot() {
 
   // A native details owns its state. The mirror panel is a clock that follows
   // it; the summary mirrors the same boolean, written in the same turn.
-  const disclosures = [...document.querySelectorAll('details')].map((details) => ({
-    details,
-    clock: createMirrorClock({ reducedMotion: hooks.reducedMotion }),
-  }));
+  const disclosures = [...document.querySelectorAll('details')].map((details) => {
+    const section = details.closest('.chapter');
+    const id = section ? section.id : '';
+    return {
+      details,
+      chapter: CHAPTER_IDS.indexOf(id),
+      clock: createMirrorClock({ reducedMotion: hooks.reducedMotion }),
+    };
+  });
 
   function writeDisclosure(entry) {
     const snap = entry.clock.snapshot();
@@ -398,7 +452,9 @@ function boot() {
 
   function panelHeight() {
     let value = 0;
-    for (const entry of disclosures) value = Math.max(value, entry.clock.height);
+    for (const entry of disclosures) {
+      if (entry.chapter === state.chapter) value = Math.max(value, entry.clock.height);
+    }
     return value;
   }
 

@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T03:38:05.388Z",
+    "measuredAt": "2026-12-26T03:44:55.357Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "c16767a5a4f86d1336b473b32f62c09c805487ec89e6ca08a5587a8bb0a65a22"
+    "bundleSha256": "88eea6febdce73cc8074da2e3238f52c41076cbd0029e41ca7d22f8f4e52cfc5"
   },
   "rows": {
     "cls": {
@@ -268,6 +268,47 @@
       "tilt": 0,
       "shimmer": 0,
       "reduced": true
+    },
+    "first-frame": {
+      "value": 1380,
+      "unit": "ms",
+      "runs": [
+        1137.9,
+        1380,
+        1413.2
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "compileMs": 159.5,
+      "lcpElement": "",
+      "method": "navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3"
+    },
+    "bundle": {
+      "bytes": 16411,
+      "files": [
+        {
+          "file": "showcase/dry-lake/index.html",
+          "raw": 26718,
+          "brotli": 6032
+        },
+        {
+          "file": "showcase/dry-lake/dist/dry-lake.js",
+          "raw": 30537,
+          "brotli": 10379
+        }
+      ],
+      "raw": 57255,
+      "routes": [
+        "/showcase/dry-lake/index.html"
+      ]
+    },
+    "tier-fallback": {
+      "pass": true,
+      "redirect": false,
+      "canvas": 0,
+      "backdrop": 3,
+      "textLength": 4885,
+      "href": "http://127.0.0.1:49236/showcase/dry-lake/index.html?measure=fallback&cb=1798256694664",
+      "requested": "http://127.0.0.1:49236/showcase/dry-lake/index.html?measure=fallback&cb=1798256694664"
     }
   },
   "samples": {
@@ -275,13 +316,19 @@
       "dpr": 1,
       "idleP95": 0.02,
       "drawP95": 0.02,
-      "drawMax": 0.02,
+      "drawMax": 0.14,
       "canvas": [
         1440,
         900
       ],
       "frames": 300,
       "method": "the same 60 at-rest frame bodies per chapter at DPR 1, the low rung of the DPR ladder"
+    },
+    "hitch": {
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "compileMs": 159.5,
+      "firstFrameMs": 1380,
+      "attributed": "compile"
     }
   }
 }
