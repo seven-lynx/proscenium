@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T10:22:12.149Z",
+    "measuredAt": "2026-12-26T10:27:54.939Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,6 +13,34 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
+    "frame-pacing": {
+      "samples": 51,
+      "p50": 17.6,
+      "p95": 18.2,
+      "max": 18.3,
+      "over33": 0,
+      "over50": 0,
+      "percentDropped": 0,
+      "loaf": 0,
+      "loafOver50": 0,
+      "blockingMs": 0,
+      "pass": true,
+      "measured": "p95 18.2 ms, max 18.3 ms, 0 over 33 ms, 0 LoAF / 0 ms",
+      "target": "0 over 33 ms, blocking <= 100 ms",
+      "detail": ""
+    },
+    "gesture-step": {
+      "burst": 0,
+      "notch": 1,
+      "flick": 1,
+      "reverse": 1,
+      "repeat": 2,
+      "ceiling": 4,
+      "pass": true,
+      "detail": "",
+      "measured": "burst 0, notch 1, flick 1, reverse 1, repeat 2",
+      "target": "0 / 1 / <= 1 / 1 / under the lock"
+    },
     "ink-structure": {
       "states": 10,
       "failing": 0,
@@ -36,6 +64,14 @@
       "detail": "",
       "measured": "0 px changed across 10 states",
       "target": "0 px changed at rest"
+    },
+    "visual-regression": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "10 of 10 states within tolerance",
+      "target": "<= 0.06 pHash, >= 0.99 SSIM"
     }
   },
   "states": {
@@ -121,6 +157,13 @@
           "worst": [],
           "pass": true,
           "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "8c72738e638cce9871c39c72638f8c66631f8e3878e071ce8e38718c718fa71e",
+          "target": "baseline",
+          "detail": ""
         }
       }
     },
@@ -133,7 +176,7 @@
       "rows": {
         "ink-structure": {
           "inkShare": 0.0372,
-          "inkPixels": 147667,
+          "inkPixels": 147710,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -171,7 +214,7 @@
           "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 28,
+          "lines": 30,
           "worst": {
             "ratio": 5.02,
             "box": {
@@ -205,6 +248,13 @@
           "boxes": 0,
           "worst": [],
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "9c2f86ce7b907bf0d24d2929a6938c2f98ce6338c63679c0669108f2f3cd863e",
+          "target": "baseline",
           "detail": ""
         }
       }
@@ -291,6 +341,13 @@
           "worst": [],
           "pass": true,
           "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "2817251adfa0d6e0d2cd297b2d332017c85e695a6d9ad6a4d6e0db69695f2896",
+          "target": "baseline",
+          "detail": ""
         }
       }
     },
@@ -375,6 +432,13 @@
           "boxes": 0,
           "worst": [],
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "8493849e7f645b64c8d93c32c3a7a2179c9a6d846b645b687ff068e5e01f8c9a",
+          "target": "baseline",
           "detail": ""
         }
       }
@@ -461,6 +525,13 @@
           "worst": [],
           "pass": true,
           "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "849fe30e5e607362c92d9c9c63d38c1da41f3cd859e067b26b64d8f861978c1e",
+          "target": "baseline",
+          "detail": ""
         }
       }
     },
@@ -472,8 +543,8 @@
       "chapter": 0,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0577,
-          "inkPixels": 58213,
+          "inkShare": 0.0573,
+          "inkPixels": 57851,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -503,7 +574,7 @@
           "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 16,
+          "lines": 17,
           "worst": {
             "ratio": 8.89,
             "box": {
@@ -537,6 +608,13 @@
           "boxes": 0,
           "worst": [],
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "8f079ce270f8e318dce2cf1e639cc38e78d4e39c7398619870f0787878f07078",
+          "target": "baseline",
           "detail": ""
         }
       }
@@ -615,6 +693,13 @@
           "worst": [],
           "pass": true,
           "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "805388f67b0c8e006f8cd308dde2739e5de473846ff0613ef19ccde4e7184f44",
+          "target": "baseline",
+          "detail": ""
         }
       }
     },
@@ -691,6 +776,13 @@
           "boxes": 0,
           "worst": [],
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "204b25ea9eb8da165fac3fc0df94db34d394de16d8144f0c661672324d3c2de8",
+          "target": "baseline",
           "detail": ""
         }
       }
@@ -769,6 +861,13 @@
           "worst": [],
           "pass": true,
           "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "20cf207cdb3b39665f320f805f34de18e434d23c99c4d336df9c6e32d65807e0",
+          "target": "baseline",
+          "detail": ""
         }
       }
     },
@@ -845,6 +944,13 @@
           "boxes": 0,
           "worst": [],
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "804773ce5cb98e707e3c41de3e601c387b907cd23f701c903fc0783ecc98dc6e",
+          "target": "baseline",
           "detail": ""
         }
       }
