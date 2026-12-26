@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T09:55:31.917Z",
+    "measuredAt": "2026-12-26T10:00:27.222Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,6 +13,34 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
+    "frame-pacing": {
+      "samples": 51,
+      "p50": 18,
+      "p95": 18.1,
+      "max": 18.7,
+      "over33": 0,
+      "over50": 0,
+      "percentDropped": 0,
+      "loaf": 0,
+      "loafOver50": 0,
+      "blockingMs": 0,
+      "pass": true,
+      "measured": "p95 18.1 ms, max 18.7 ms, 0 over 33 ms, 0 LoAF / 0 ms",
+      "target": "0 over 33 ms, blocking <= 100 ms",
+      "detail": ""
+    },
+    "gesture-step": {
+      "burst": 0,
+      "notch": 1,
+      "flick": 1,
+      "reverse": 1,
+      "repeat": 2,
+      "ceiling": 4,
+      "pass": true,
+      "detail": "",
+      "measured": "burst 0, notch 1, flick 1, reverse 1, repeat 2",
+      "target": "0 / 1 / <= 1 / 1 / under the lock"
+    },
     "ink-structure": {
       "states": 10,
       "failing": 3,
@@ -28,6 +56,22 @@
       "detail": "",
       "measured": "min 5.02:1, 0 line(s) under",
       "target": ">= 4.5:1 text, >= 3:1 large"
+    },
+    "shimmer-at-rest": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "0 px changed across 10 states",
+      "target": "0 px changed at rest"
+    },
+    "visual-regression": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "10 of 10 states within tolerance",
+      "target": "<= 0.06 pHash, >= 0.99 SSIM"
     }
   },
   "states": {
@@ -97,6 +141,22 @@
           "failingBoxes": [],
           "min": 5.02,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "8c72738e638cce9871c39c72638f8c66631f8e3878e071ce8e38718c718fa71e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -168,6 +228,22 @@
           "min": 5.02,
           "pass": true,
           "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "9c2f86ce7b907bf0d2cd2929a6938c2f98ce6318c63679c066911872f3cd863e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -237,6 +313,22 @@
           "failingBoxes": [],
           "min": 5.02,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "2817251adfa0d6e0d2cd297b2d332017c85e695a6d9ad6a4d6e0db69695f2896",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -308,6 +400,22 @@
           "min": 5.02,
           "pass": true,
           "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "8493849e7f645b64c8d93c32c3a7a2179c9a6d846b645b687ff068e5e01f8c9a",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -378,6 +486,22 @@
           "min": 5.02,
           "pass": true,
           "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "849fe30e5e607362c92d9c9c63d38c1da41f3cd859e067b26b64d8f861978c1e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -439,6 +563,22 @@
           "failingBoxes": [],
           "min": 8.89,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "8f079ce270f8e318dce2cf1e639ccb8e78d4e39c7398619870f0787838f07870",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -502,6 +642,22 @@
           "min": 8.49,
           "pass": true,
           "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "805388f67b0c8e006f8cd308dde2739e5de473846ff0613ef19ccde4e7184f44",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -563,6 +719,22 @@
           "failingBoxes": [],
           "min": 8.89,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "204b25ea9eb8da165fac3fc0df94db34d394de16d8144f0c661672324d3c2de8",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -626,6 +798,22 @@
           "min": 8.89,
           "pass": true,
           "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "20cf207cdb3b39665f320f805f34de18e434d23c99c4d336df9c6e32d65807e0",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -687,6 +875,22 @@
           "failingBoxes": [],
           "min": 8.89,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "804773ce5cb98e707e3c41de3e601c387b907cd23f701c903fc0783ecc98dc6e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }

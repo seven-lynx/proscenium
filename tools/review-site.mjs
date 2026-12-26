@@ -756,10 +756,15 @@ async function gestureSteps(browser, page, ready, { ceiling = 4 } = {}) {
 
   await reset();
   const flickBefore = await chapterOf();
+  // The flick is one gesture: 31 events about 16 ms apart. Awaiting each CDP round trip turns it
+  // into a 1.2 s held repeat, which is a different shape and a different row (the repeat row).
+  // The socket keeps its order, so the events still arrive newest-last at the sent cadence.
+  const flickSent = [];
   for (let index = 0; index < 31; index += 1) {
-    await wheel(13);
+    flickSent.push(wheel(13));
     await sleep(12);
   }
+  await Promise.all(flickSent);
   await sleep(1000);
   measured.flick = (await chapterOf()) - flickBefore;
 
