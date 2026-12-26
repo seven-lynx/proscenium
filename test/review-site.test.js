@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import {
+  LIMITS,
+  ROWS,
+  contrastRatio,
+  contrastRow,
+  frameOf,
+  hashDistance,
+  inkMask,
+  inkRow,
+  inkVerdict,
+  paceRow,
+  pHash,
+  shimmerRow,
+  ssim,
+  stepRow,
+  textLines,
+} from '../tools/review-site.mjs';
+
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const RECORD = path.join(ROOT, 'showcase', 'counterform', 'review.json');
+const EVIDENCE = path.join(ROOT, '.rundown', 'evidence', 'counterform', 'review');
+const NO_EVIDENCE = 'the captures are git-ignored local evidence; run tools/review-site.mjs --site counterform on the pinned GPU';
+
+const GROUND = [8, 9, 12];
+const DIM = [0x45, 0x46, 0x4c];
+const PAPER = [242, 239, 230];
+
+/** A glyph-like stroke pattern: half the columns inked, so a line box is not a solid shape. */
+const stroke = (x) => x % 4 < 2;
+
+/** A synthetic frame: `paint(x, y)` returns the RGB triple at that pixel. */
+function frame(width, height, paint) {
+  const data = Buffer.alloc(width * height * 4, 0);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const rgb = paint(x, y);
+      const at = (y * width + x) * 4;
+      data[at] = rgb[0];
+      data[at + 1] = rgb[1];
+      data[at + 2] = rgb[2];
+      data[at + 3] = 255;
+    }
+  }
+  return frameOf({ width, height, data });
+}
+
+test('the contrast rule reproduces the 2.12:1 label the report measured with axe blind to it', () => {
+  const ratio = contrastRatio(DIM, GROUND);
+  assert.equal(Number(ratio.toFixed(2)), 2.12, '0x45464c on 0x08090c is 2.12:1');
+  assert.ok(ratio < LIMITS.contrastText, 'and it is under the 4.5:1 text threshold');
+  assert.ok(contrastRatio([250, 250, 250], GROUND) > 19, 'the active label is 19.08:1');
+});
+
+test('ink is a pixel far from the ground, so a 1.41:1 hairline is not type', () => {
+  const withRule = frame(200, 100, (x, y) => (y === 50 ? [0x2a, 0x2c, 0x2f] : GROUND));
+  assert.equal(inkMask(withRule).count, 0, 'a rule at 1.41:1 is below the ink tolerance');
+  const withType = frame(200, 100, (x, y) => (y >= 40 && y < 52 && x >= 20 && x < 120 ? PAPER : GROUND));
+  assert.equal(inkMask(withType).count, 12 * 100, 'paper on ink is ink');
+});
+
+test('row A names edge ink, a nav band and a run that two glyphs fused into', () => {
+  const clipped = frame(400, 200, (x, y) => (x >= 380 && y >= 20 && y < 30 ? PAPER : GROUND));
+  const row = inkRow(clipped, { dpr: 1 });
+  assert.equal(row.edgePixels, 4 * 10, 'four columns inside the 1% right band, ten rows');
+  assert.equal(row.edges.right, 40);
+  assert.equal(row.edges.left, 0);
+  const verdict = inkVerdict(row);
+  assert.equal(verdict.pass, false);
+  assert.match(verdict.detail, /px of ink on the frame edge/);
+
+  const bands = frame(400, 200, (x, y) => {
+    const inColumn = x >= 10 && x < 60;
+    const band = (y >= 20 && y < 28) || (y >= 60 && y < 68) || (y >= 100 && y < 130);
+    return inColumn && band ? PAPER : GROUND;
+  });
+  const bandRow = inkRow(bands, { dpr: 1, navColumn: [10, 50] });
+  assert.deepEqual(bandRow.navBands, [8, 8, 30]);
+  assert.equal(bandRow.maxBand, 30);
+  assert.equal(bandRow.medianBand, 8);
+  assert.ok(bandRow.bandRatio > LIMITS.bandRatio);
+
+  const fused = frame(400, 200, (x, y) => {
+    if (y < 100 || y >= 112) return GROUND;
+    if (x < 40 || (x >= 44 && x < 48) || (x >= 52 && x < 58) || (x >= 80 && x < 84)) return PAPER;
+    return GROUND;
+  });
+  const fusedRow = inkRow(fused, { dpr: 1 });
+  assert.equal(fusedRow.runs, 4);
+  assert.equal(fusedRow.longestRun, 40);
+  assert.equal(fusedRow.medianRun, 5);
+
+  const runVerdict = inkVerdict({ inkShare: 0.05, edgePixels: 0, navBands: [], bandRatio: 0, longestRun: 40, medianRun: 4 });
+  assert.equal(runVerdict.pass, false, 'a run 8x the median is two or more glyphs fused');
+  assert.match(runVerdict.detail, /40 px at 10\.00x the 4 px median/);
+
+  const glyphs = frame(400, 200, (x, y) => {
+    if (y < 100 || y >= 112) return GROUND;
+    return x % 10 < 5 ? PAPER : GROUND;
+  });
+  const glyphRow = inkRow(glyphs, { dpr: 1 });
+  assert.equal(glyphRow.medianRun, 5);
+  assert.equal(glyphRow.longestRun, 5);
+  assert.equal(glyphRow.runs, 40);
+});
+
+test('row B measures the line box against its own backdrop, not the page ground', () => {
+  const dim = frame(400, 200, (x, y) => (y >= 40 && y < 52 && x >= 20 && x < 220 && stroke(x) ? DIM : GROUND));
+  const lines = textLines(dim).lines;
+  assert.equal(lines.length, 1, 'one line box');
+  assert.equal(lines[0].h, 12);
+  const row = contrastRow(dim, { dpr: 1, lines });
+  assert.equal(row.failing, 1);
+  assert.equal(row.min, 2.12);
+  assert.equal(row.pass, false);
+  assert.match(row.detail, /2\.12:1/);
+
+  const bright = frame(400, 200, (x, y) => (y >= 40 && y < 52 && x >= 20 && x < 220 && stroke(x) ? [250, 250, 250] : GROUND));
+  const litLines = textLines(bright).lines;
+  assert.equal(contrastRow(bright, { dpr: 1, lines: litLines }).pass, true, '19:1 passes');
+});
+
+test('row D counts only the pixels that move inside a line box', () => {
+  const before = frame(400, 200, (x, y) => (y >= 40 && y < 52 && x >= 20 && x < 220 && stroke(x) ? PAPER : GROUND));
+  const same = frame(400, 200, (x, y) => (y >= 40 && y < 52 && x >= 20 && x < 220 && stroke(x) ? PAPER : GROUND));
+  const lines = textLines(before).lines;
+  assert.deepEqual(shimmerRow(before, same, lines).pass, true);
+  assert.equal(shimmerRow(before, same, lines).changed, 0);
+  const moved = frame(400, 200, (x, y) => (y >= 41 && y < 53 && x >= 20 && x < 220 && stroke(x) ? PAPER : GROUND));
+  const changed = shimmerRow(before, moved, lines);
+  assert.equal(changed.pass, false);
+  assert.ok(changed.changed > 0);
+});
+
+test('row E separates a still frame from a changed one', () => {
+  const a = frame(320, 180, (x, y) => (x < 40 && y < 30 ? PAPER : GROUND));
+  const b = frame(320, 180, (x, y) => (x < 40 && y < 30 ? PAPER : GROUND));
+  assert.equal(hashDistance(pHash(a), pHash(b)), 0);
+  assert.equal(ssim(a, b), 1);
+  const c = frame(320, 180, (x, y) => ((x + y) % 2 === 0 ? PAPER : GROUND));
+  assert.ok(hashDistance(pHash(a), pHash(c)) > LIMITS.pHashDistance);
+  assert.ok(ssim(a, c) < LIMITS.ssimMin);
+  assert.equal(hashDistance('', ''), 1, 'a missing hash never passes');
+});
+
+test('row C reports the transition distribution and refuses a stall', () => {
+  const smooth = paceRow(Array.from({ length: 54 }, () => 16.7), []);
+  assert.equal(smooth.over33, 0);
+  assert.equal(smooth.pass, true);
+  const stalled = paceRow([...Array.from({ length: 53 }, () => 16.7), 41], []);
+  assert.equal(stalled.over33, 1);
+  assert.equal(stalled.pass, false);
+  const blocked = paceRow(Array.from({ length: 54 }, () => 16.7), [
+    { duration: 90, blockingDuration: 60 },
+    { duration: 70, blockingDuration: 60 },
+  ]);
+  assert.equal(blocked.loaf, 2);
+  assert.equal(blocked.loafOver50, 2);
+  assert.equal(blocked.pass, false, 'a 120 ms of blocking is a long frame the row must name');
+});
+
+test('row F holds one gesture to one chapter', () => {
+  const good = { burst: 0, notch: 1, flick: 1, reverse: 1, repeat: 2, ceiling: 3 };
+  assert.equal(stepRow(good).pass, true);
+  const bursty = { ...good, burst: 4 };
+  assert.equal(stepRow(bursty).pass, false);
+  assert.match(stepRow(bursty).detail, /burst of four 8 px events stepped 4/);
+  assert.equal(stepRow({ ...good, notch: 2 }).pass, false);
+  assert.equal(stepRow({ ...good, repeat: 6 }).pass, false);
+});
+
+test('a usage error exits 2 and names the flag', () => {
+  const result = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'review-site.mjs'), '--site', 'nope'], { encoding: 'utf8' });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /no site directory/);
+});
+
+test('the review record names its renderer and every row it judged', { skip: !existsSync(RECORD) && 'no review record yet; run tools/review-site.mjs --site counterform on the pinned GPU' }, () => {
+  const record = JSON.parse(readFileSync(RECORD, 'utf8'));
+  assert.equal(record.site, 'counterform');
+  assert.equal(record.environment.kind, 'pinned-gpu');
+  assert.ok(record.environment.renderer.length > 10);
+  assert.equal(/swiftshader|llvmpipe|warp/i.test(record.environment.renderer), false);
+  assert.deepEqual(record.environment.viewports, ['desktop', 'phone']);
+  for (const id of Object.values(ROWS)) {
+    assert.ok(record.rows[id], `row ${id} is in the record`);
+    assert.equal(typeof record.rows[id].pass, 'boolean', `row ${id} states its verdict`);
+  }
+  assert.ok(Object.keys(record.states).length >= 10, 'every chapter at both viewports');
+});
+
+test('every capture named by the record exists at the size it states', { skip: (!existsSync(RECORD) || !existsSync(EVIDENCE)) && NO_EVIDENCE }, () => {
+  const record = JSON.parse(readFileSync(RECORD, 'utf8'));
+  for (const file of record.files) {
+    const full = path.join(ROOT, file.split('/').join(path.sep));
+    assert.ok(existsSync(full), file);
+    const bytes = readFileSync(full);
+    assert.equal(bytes.toString('ascii', 1, 4), 'PNG', `${file} is a PNG`);
+    const width = bytes.readUInt32BE(16);
+    const height = bytes.readUInt32BE(20);
+    assert.ok(width === Math.round(1440 * 1.75) || width === Math.round(390 * 1.75), `${file} is ${width}x${height}`);
+    assert.ok(height === Math.round(900 * 1.75) || height === Math.round(844 * 1.75), `${file} is ${width}x${height}`);
+  }
+});

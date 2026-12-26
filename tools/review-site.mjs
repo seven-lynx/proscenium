@@ -1,0 +1,1009 @@
+#!/usr/bin/env node
+// The visual review harness: one PNG per chapter or route state at two viewports, and the
+// computable rows of docs/site-parity.md measured from those pixels. Specification:
+// reports\2026-12-25-proscenium-research-18-judging-visual-quality.md section 6.
+//
+//   node tools\review-site.mjs --site counterform [--rows A,B,C,D,E,F] [--update]
+//                              [--viewports desktop,phone] [--record-only] [--states FILE]
+//
+// Rows, all computed from the captured frame, never from the DOM:
+//   A ink-structure        ink share, ink on the frame edge, bands in the nav column, run widths
+//                          on the densest row, and what the chrome band does across states.
+//   B contrast-on-surface  brightest text pixel against the median backdrop inside the same line
+//                          box, WCAG relative luminance. Sees GL-drawn text, which axe cannot.
+//   C frame-pacing         rAF deltas sampled DURING a chapter change, plus Long Animation Frames.
+//   D shimmer-at-rest      pixels that change inside a text box between two captures 250 ms apart.
+//   E visual-regression    pHash and SSIM against a stored baseline; --update writes it.
+//   F gesture-step         a wheel burst, a notch, the recorded flick and a reversal.
+//
+// Exit 0 every selected row within its threshold; 1 the first unmet row is named; 2 usage or
+// configuration; 3 the renderer is software or there is no GPU context, and no measurement is
+// written; 4 a baseline is missing and --update was not given.
+//
+// The pixels reach this file without an image library: the page decodes its own PNG through
+// createImageBitmap, reads it back from an OffscreenCanvas and posts the raw RGBA to the local
+// server, so the metric code below is ordinary Node and every row can be tested without a GPU.
+
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { launch } from './lib/browser.mjs';
+
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|warp/i;
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+/** Row letter to the parity row id `tools/verify-site.mjs` also knows. */
+export const ROWS = Object.freeze({
+  A: 'ink-structure',
+  B: 'contrast-on-surface',
+  C: 'frame-pacing',
+  D: 'shimmer-at-rest',
+  E: 'visual-regression',
+  F: 'gesture-step',
+});
+
+export const VIEWPORTS = Object.freeze({
+  desktop: { width: 1440, height: 900, dpr: 1.75, mobile: false },
+  phone: { width: 390, height: 844, dpr: 1.75, mobile: true },
+});
+
+// Thresholds. Every one research 18 proposed is marked [proposal] there and here; the contrast
+// thresholds are WCAG 1.4.3 and the ink-share band is the report's 1.5 to 14 percent.
+export const LIMITS = Object.freeze({
+  inkShareMin: 0.015,
+  inkShareMax: 0.14,
+  edgePixels: 0,
+  bandRatio: 1.35,
+  runRatio: 3.0,
+  contrastText: 4.5,
+  contrastLarge: 3.0,
+  largeTextPx: 24,
+  paceOver33: 0,
+  paceBlockingMs: 100,
+  shimmerPixels: 0,
+  pHashDistance: 0.06,
+  ssimMin: 0.99,
+});
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const ascii = (text) => String(text).replace(/[^\x00-\x7f]/g, '');
+const round = (value, places = 3) => Number(Number(value).toFixed(places));
+
+// ---------------------------------------------------------------- pixel metrics
+
+function srgbChannel(byte) {
+  const value = byte / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+/** WCAG relative luminance of an RGB triple, 0 to 1. */
+export function relativeLuminance([r, g, b]) {
+  return 0.2126 * srgbChannel(r) + 0.7152 * srgbChannel(g) + 0.0722 * srgbChannel(b);
+}
+
+/** WCAG contrast ratio between two RGB triples. */
+export function contrastRatio(a, b) {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  const light = Math.max(la, lb);
+  const dark = Math.min(la, lb);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** A frame of RGBA bytes with a cached perceptual luminance channel, 0 to 1. */
+export function frameOf({ width, height, data }) {
+  const lum = new Float32Array(width * height);
+  for (let index = 0, at = 0; index < lum.length; index += 1, at += 4) {
+    lum[index] = (0.2126 * data[at] + 0.7152 * data[at + 1] + 0.0722 * data[at + 2]) / 255;
+  }
+  return { width, height, data, lum };
+}
+
+/** The frame's ground: the most common luminance bucket, in perceptual units. */
+export function groundOf(frame) {
+  const buckets = new Uint32Array(64);
+  for (let index = 0; index < frame.lum.length; index += 1) {
+    buckets[Math.min(63, Math.floor(frame.lum[index] * 64))] += 1;
+  }
+  let best = 0;
+  for (let index = 1; index < buckets.length; index += 1) {
+    if (buckets[index] > buckets[best]) best = index;
+  }
+  return (best + 0.5) / 64;
+}
+
+/** Ink is a pixel far enough from the ground to be drawn; a 1.41:1 hairline is not ink. */
+export function inkMask(frame, ground = groundOf(frame), tolerance = 0.18) {
+  const mask = new Uint8Array(frame.lum.length);
+  let count = 0;
+  for (let index = 0; index < mask.length; index += 1) {
+    if (Math.abs(frame.lum[index] - ground) > tolerance) {
+      mask[index] = 1;
+      count += 1;
+    }
+  }
+  return { mask, count, ground };
+}
+
+/** Contiguous runs of a per-axis count, as `{ start, length, count }`. */
+export function runsOf(counts, minimum = 1) {
+  const runs = [];
+  let start = -1;
+  for (let index = 0; index <= counts.length; index += 1) {
+    const inside = index < counts.length && counts[index] >= minimum;
+    if (inside && start < 0) start = index;
+    if (!inside && start >= 0) {
+      let sum = 0;
+      for (let at = start; at < index; at += 1) sum += counts[at];
+      runs.push({ start, length: index - start, count: sum });
+      start = -1;
+    }
+  }
+  return runs;
+}
+
+export function median(values) {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
+}
+
+/**
+ * Row A. `navColumn` is a CSS-px rect on the page (`[x, width]`), scaled here by the capture's
+ * own dpr: the nav column belongs to the layout, and the pixels do not know about it.
+ */
+export function inkRow(frame, { dpr = 1, navColumn = null } = {}) {
+  const { width, height } = frame;
+  const ink = inkMask(frame);
+  const rowCounts = new Uint32Array(height);
+  const columnCounts = new Uint32Array(width);
+  for (let y = 0; y < height; y += 1) {
+    let sum = 0;
+    for (let x = 0; x < width; x += 1) {
+      if (ink.mask[y * width + x]) {
+        sum += 1;
+        columnCounts[x] += 1;
+      }
+    }
+    rowCounts[y] = sum;
+  }
+  const bandX = Math.max(1, Math.round(width * 0.01));
+  const bandY = Math.max(1, Math.round(height * 0.01));
+  let edgePixels = 0;
+  const edges = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!ink.mask[y * width + x]) continue;
+      if (x < bandX) edges.left += 1;
+      else if (x >= width - bandX) edges.right += 1;
+      if (y < bandY) edges.top += 1;
+      else if (y >= height - bandY) edges.bottom += 1;
+    }
+  }
+  edgePixels = edges.left + edges.right + edges.top + edges.bottom;
+  let densest = 0;
+  for (let y = 1; y < height; y += 1) if (rowCounts[y] > rowCounts[densest]) densest = y;
+  const rowRuns = runsOf(Array.from({ length: width }, (_, x) => (ink.mask[densest * width + x] ? 1 : 0)));
+  const runWidths = rowRuns.map((run) => run.length);
+  const bandHeights = [];
+  if (navColumn) {
+    const x0 = Math.max(0, Math.round(navColumn[0] * dpr));
+    const x1 = Math.min(width, Math.round((navColumn[0] + navColumn[1]) * dpr));
+    const column = new Uint32Array(height);
+    for (let y = 0; y < height; y += 1) {
+      let sum = 0;
+      for (let x = x0; x < x1; x += 1) if (ink.mask[y * width + x]) sum += 1;
+      column[y] = sum;
+    }
+    for (const band of runsOf(Array.from(column))) bandHeights.push(band.length);
+  }
+  const medianBand = median(bandHeights);
+  const maxBand = bandHeights.length > 0 ? Math.max(...bandHeights) : 0;
+  return {
+    inkShare: round(ink.count / (width * height), 4),
+    inkPixels: ink.count,
+    ground: round(ink.ground, 4),
+    edgePixels,
+    edges,
+    densestRow: densest,
+    runs: runWidths.length,
+    longestRun: runWidths.length > 0 ? Math.max(...runWidths) : 0,
+    medianRun: round(runWidths.length > 0 ? median(runWidths) : 0, 1),
+    navBands: bandHeights,
+    maxBand,
+    medianBand,
+    bandRatio: medianBand > 0 ? round(maxBand / medianBand, 2) : 0,
+    columns: width,
+  };
+}
+
+/** Whether one state's ink row meets the report's thresholds; the detail names each fault. */
+export function inkVerdict(row) {
+  const fails = [];
+  if (row.inkShare < LIMITS.inkShareMin || row.inkShare > LIMITS.inkShareMax) {
+    fails.push(`ink share ${(row.inkShare * 100).toFixed(2)}% outside 1.5 to 14%`);
+  }
+  if (row.edgePixels > LIMITS.edgePixels) {
+    fails.push(`${row.edgePixels} px of ink on the frame edge (${row.edges.right} right, ${row.edges.bottom} bottom)`);
+  }
+  if (row.navBands.length > 0 && row.bandRatio > LIMITS.bandRatio) {
+    fails.push(`nav band ${row.maxBand} px at ${row.bandRatio}x the ${row.medianBand} px median`);
+  }
+  if (row.medianRun > 0 && row.longestRun > LIMITS.runRatio * row.medianRun) {
+    fails.push(`run ${row.longestRun} px at ${(row.longestRun / row.medianRun).toFixed(2)}x the ${row.medianRun} px median`);
+  }
+  return { pass: fails.length === 0, detail: fails.join('; ') };
+}
+
+/**
+ * The lines of text in a frame: a band of rows with ink, split where the gap between ink columns
+ * is wider than 2.5 line heights. Each box is one visual line, which is the box contrast needs.
+ */
+export function textLines(frame, { minimumPixels = 24, minimumHeight = 6, ground } = {}) {
+  const { width, height } = frame;
+  const ink = inkMask(frame, ground ?? groundOf(frame));
+  const rowCounts = new Uint32Array(height);
+  for (let y = 0; y < height; y += 1) {
+    let sum = 0;
+    for (let x = 0; x < width; x += 1) if (ink.mask[y * width + x]) sum += 1;
+    rowCounts[y] = sum;
+  }
+  const lines = [];
+  for (const band of runsOf(Array.from(rowCounts), 2)) {
+    if (band.length < minimumHeight) continue;
+    const columns = new Uint32Array(width);
+    for (let y = band.start; y < band.start + band.length; y += 1) {
+      for (let x = 0; x < width; x += 1) if (ink.mask[y * width + x]) columns[x] += 1;
+    }
+    const groups = [];
+    let group = null;
+    for (const block of runsOf(Array.from(columns))) {
+      if (!group) group = { start: block.start, end: block.start + block.length, count: block.count };
+      else if (block.start - group.end <= band.length * 2.5) {
+        group.end = block.start + block.length;
+        group.count += block.count;
+      } else {
+        groups.push(group);
+        group = { start: block.start, end: block.start + block.length, count: block.count };
+      }
+    }
+    if (group) groups.push(group);
+    for (const entry of groups) {
+      const box = { x: entry.start, y: band.start, w: entry.end - entry.start, h: band.length, ink: entry.count };
+      if (box.ink < minimumPixels || box.w < 8) continue;
+      box.fill = round(box.ink / (box.w * box.h), 3);
+      if (box.fill > 0.6) continue;
+      lines.push(box);
+    }
+  }
+  return { lines, mask: ink.mask, ground: ink.ground };
+}
+
+/**
+ * Row B: for every line, the brightest text pixel against the median backdrop pixel inside the
+ * line's own box. This is the row that sees a GL label that axe structurally cannot.
+ */
+export function contrastRow(frame, { dpr = 1, lines = null, ground = null } = {}) {
+  const found = textLines(frame, { ground: ground ?? undefined });
+  const boxes = lines ?? found.lines;
+  const base = ground ?? found.ground;
+  const measurements = [];
+  for (const box of boxes) {
+    let best = -1;
+    let bestAt = 0;
+    const backdrop = [];
+    for (let y = box.y; y < box.y + box.h; y += 1) {
+      for (let x = box.x; x < box.x + box.w; x += 1) {
+        const at = y * frame.width + x;
+        const lum = frame.lum[at];
+        if (Math.abs(lum - base) > 0.18) {
+          if (lum > best) {
+            best = lum;
+            bestAt = at;
+          }
+        } else {
+          backdrop.push(at);
+        }
+      }
+    }
+    if (best < 0 || backdrop.length === 0) continue;
+    const channelMedian = (indices, channel) => {
+      const values = indices.map((at) => frame.data[at * 4 + channel]).sort((a, b) => a - b);
+      return values[Math.floor(values.length / 2)];
+    };
+    const text = [0, 1, 2].map((channel) => frame.data[bestAt * 4 + channel]);
+    const surface = [0, 1, 2].map((channel) => channelMedian(backdrop, channel));
+    const ratio = contrastRatio(text, surface);
+    const large = box.h / dpr >= LIMITS.largeTextPx;
+    measurements.push({
+      box,
+      cssHeight: round(box.h / dpr, 1),
+      large,
+      ratio: round(ratio, 2),
+      text,
+      surface,
+      min: large ? LIMITS.contrastLarge : LIMITS.contrastText,
+      pass: ratio >= (large ? LIMITS.contrastLarge : LIMITS.contrastText),
+    });
+  }
+  const worst = measurements.reduce((low, entry) => (low === null || entry.ratio < low.ratio ? entry : low), null);
+  const failing = measurements.filter((entry) => !entry.pass);
+  return {
+    lines: measurements.length,
+    worst: worst ? { ratio: worst.ratio, box: worst.box, text: worst.text, surface: worst.surface, large: worst.large } : null,
+    failing: failing.length,
+    failingBoxes: failing.slice(0, 6).map((entry) => ({ ratio: entry.ratio, box: entry.box, min: entry.min })),
+    min: worst ? worst.ratio : null,
+    pass: measurements.length > 0 && failing.length === 0,
+    detail: failing.length > 0
+      ? `${failing[0].ratio}:1 on a line ${failing[0].cssHeight} px tall, under ${failing[0].min}:1 (${failing.length} of ${measurements.length})`
+      : '',
+  };
+}
+
+/** Row D: pixels that changed inside a line box between two captures of a static state. */
+export function shimmerRow(before, after, lines) {
+  if (before.width !== after.width || before.height !== after.height) {
+    return { pass: false, changed: -1, boxes: 0, detail: 'the two captures are different sizes' };
+  }
+  let changed = 0;
+  const boxes = [];
+  for (const box of lines) {
+    let boxChanged = 0;
+    for (let y = box.y; y < box.y + box.h; y += 1) {
+      for (let x = box.x; x < box.x + box.w; x += 1) {
+        const at = (y * before.width + x) * 4;
+        const delta = Math.abs(before.data[at] - after.data[at])
+          + Math.abs(before.data[at + 1] - after.data[at + 1])
+          + Math.abs(before.data[at + 2] - after.data[at + 2]);
+        if (delta > 24) boxChanged += 1;
+      }
+    }
+    if (boxChanged > 0) boxes.push({ box, changed: boxChanged });
+    changed += boxChanged;
+  }
+  return {
+    changed,
+    boxes: boxes.length,
+    worst: boxes.sort((a, b) => b.changed - a.changed).slice(0, 4),
+    pass: changed <= LIMITS.shimmerPixels,
+    detail: changed > 0 ? `${changed} px changed inside ${boxes.length} line box(es) at rest` : '',
+  };
+}
+
+/** A square box-average grayscale of a frame, 0 to 255. */
+function thumbnail(frame, size = 32) {
+  const out = new Float64Array(size * size);
+  for (let ty = 0; ty < size; ty += 1) {
+    const y0 = Math.floor((ty * frame.height) / size);
+    const y1 = Math.max(y0 + 1, Math.floor(((ty + 1) * frame.height) / size));
+    for (let tx = 0; tx < size; tx += 1) {
+      const x0 = Math.floor((tx * frame.width) / size);
+      const x1 = Math.max(x0 + 1, Math.floor(((tx + 1) * frame.width) / size));
+      let sum = 0;
+      let count = 0;
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          sum += frame.lum[y * frame.width + x];
+          count += 1;
+        }
+      }
+      out[ty * size + tx] = (sum / Math.max(1, count)) * 255;
+    }
+  }
+  return out;
+}
+
+/** Row E: pHash over a 32 x 32 DCT, 16 x 16 low-frequency coefficients, as hex digits. */
+export function pHash(frame) {
+  const size = 32;
+  const gray = thumbnail(frame, size);
+  const cos = Array.from({ length: size }, (_, x) => Array.from({ length: size }, (_, u) => Math.cos((((2 * x + 1) * u * Math.PI) / (2 * size)))));
+  const coefficients = [];
+  for (let v = 0; v < 16; v += 1) {
+    for (let u = 0; u < 16; u += 1) {
+      if (u === 0 && v === 0) continue;
+      let sum = 0;
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) sum += gray[y * size + x] * cos[y][u] * cos[x][v];
+      }
+      coefficients.push(sum);
+    }
+  }
+  const sorted = [...coefficients].sort((a, b) => a - b);
+  const middle = sorted[Math.floor(sorted.length / 2)];
+  let bits = '';
+  for (const value of coefficients) bits += value > middle ? '1' : '0';
+  let hex = '';
+  for (let index = 0; index < bits.length; index += 4) {
+    hex += parseInt(bits.slice(index, index + 4).padEnd(4, '0'), 2).toString(16);
+  }
+  return hex;
+}
+
+/** Hamming distance between two pHashes, as a fraction of their length. */
+export function hashDistance(a, b) {
+  if (!a || !b || a.length !== b.length || a.length === 0) return 1;
+  let distance = 0;
+  for (let index = 0; index < a.length; index += 1) {
+    let left = parseInt(a[index], 16);
+    let right = parseInt(b[index], 16);
+    for (let bit = 0; bit < 4; bit += 1) {
+      if ((left & 1) !== (right & 1)) distance += 1;
+      left >>= 1;
+      right >>= 1;
+    }
+  }
+  return distance / (a.length * 4);
+}
+
+/** Row E: SSIM over 8 x 8 windows of a 64 x 64 grayscale, mean over windows. */
+export function ssim(a, b) {
+  if (a.width !== b.width || a.height !== b.height) return 0;
+  const size = 64;
+  const left = thumbnail(a, size);
+  const right = thumbnail(b, size);
+  const C1 = (0.01 * 255) ** 2;
+  const C2 = (0.03 * 255) ** 2;
+  let total = 0;
+  let windows = 0;
+  for (let y = 0; y + 8 <= size; y += 4) {
+    for (let x = 0; x + 8 <= size; x += 4) {
+      let meanLeft = 0;
+      let meanRight = 0;
+      for (let dy = 0; dy < 8; dy += 1) {
+        for (let dx = 0; dx < 8; dx += 1) {
+          meanLeft += left[(y + dy) * size + x + dx];
+          meanRight += right[(y + dy) * size + x + dx];
+        }
+      }
+      meanLeft /= 64;
+      meanRight /= 64;
+      let varLeft = 0;
+      let varRight = 0;
+      let covariance = 0;
+      for (let dy = 0; dy < 8; dy += 1) {
+        for (let dx = 0; dx < 8; dx += 1) {
+          const l = left[(y + dy) * size + x + dx] - meanLeft;
+          const r = right[(y + dy) * size + x + dx] - meanRight;
+          varLeft += l * l;
+          varRight += r * r;
+          covariance += l * r;
+        }
+      }
+      varLeft /= 64;
+      varRight /= 64;
+      covariance /= 64;
+      total += ((2 * meanLeft * meanRight + C1) * (2 * covariance + C2))
+        / ((meanLeft ** 2 + meanRight ** 2 + C1) * (varLeft + varRight + C2));
+      windows += 1;
+    }
+  }
+  return windows === 0 ? 0 : total / windows;
+}
+
+/** Row C: the frame-state distribution of one transition, in the framing web.dev argues for. */
+export function paceRow(deltas, loaf = [], interval = 1000 / 60) {
+  const sorted = [...deltas].sort((a, b) => a - b);
+  const at = (fraction) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] ?? 0;
+  const over = (limit) => sorted.filter((value) => value > limit).length;
+  const dropped = sorted.filter((value) => value > interval * 1.5);
+  const blocking = loaf.reduce((sum, entry) => sum + Number(entry.blockingDuration ?? 0), 0);
+  const loafOver50 = loaf.filter((entry) => Number(entry.duration ?? 0) > 50).length;
+  return {
+    samples: sorted.length,
+    p50: round(at(0.5), 2),
+    p95: round(at(0.95), 2),
+    max: round(sorted[sorted.length - 1] ?? 0, 2),
+    over33: over(33),
+    over50: over(50),
+    percentDropped: round((dropped.length / Math.max(1, sorted.length)) * 100, 1),
+    loaf: loaf.length,
+    loafOver50,
+    blockingMs: round(blocking, 1),
+    pass: over(33) <= LIMITS.paceOver33 && blocking <= LIMITS.paceBlockingMs,
+  };
+}
+
+/** Row F: what the site did with a burst, a notch, a flick and a reversal. */
+export function stepRow(measured) {
+  const fails = [];
+  if (Number(measured.burst) !== 0) fails.push(`a burst of four 8 px events stepped ${measured.burst}`);
+  if (Number(measured.notch) !== 1) fails.push(`a 120 px notch stepped ${measured.notch}`);
+  if (Number(measured.flick) > 1) fails.push(`the 31-event flick stepped ${measured.flick}`);
+  if (Number(measured.reverse) !== 1) fails.push(`a direction change stepped ${measured.reverse}`);
+  if (Number(measured.repeat) > Number(measured.ceiling)) {
+    fails.push(`a held repeat stepped ${measured.repeat} over ${measured.ceiling}`);
+  }
+  return { pass: fails.length === 0, detail: fails.join('; ') };
+}
+
+// ---------------------------------------------------------------- usage
+
+function usage(message) {
+  return {
+    code: 2,
+    text: `${message}\nusage: node tools/review-site.mjs --site <counterform|dry-lake|interval> [--rows A,B,C,D,E,F] [--update] [--viewports desktop,phone] [--record-only] [--states FILE]`,
+  };
+}
+
+function argument(argv, name) {
+  const at = argv.indexOf(`--${name}`);
+  if (at < 0) return '';
+  const value = argv[at + 1];
+  return value === undefined || value.startsWith('--') ? '' : value;
+}
+
+// ---------------------------------------------------------------- the page's own decode
+
+const DECODE = `async (url, key) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('decode: ' + response.status + ' for ' + url);
+  const bitmap = await createImageBitmap(await response.blob());
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(bitmap, 0, 0);
+  const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+  const posted = await fetch('/__pixels?key=' + encodeURIComponent(key), { method: 'POST', body: pixels });
+  if (!posted.ok) throw new Error('decode: pixel post failed');
+  return { width: bitmap.width, height: bitmap.height };
+}`;
+
+const LOAF_SAMPLER = `(() => {
+  window.__REVIEW_LOAF__ = [];
+  try {
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        window.__REVIEW_LOAF__.push({ duration: entry.duration, blockingDuration: entry.blockingDuration });
+      }
+    });
+    observer.observe({ type: 'long-animation-frame', buffered: true });
+    window.__REVIEW_LOAF_OBSERVER__ = observer;
+  } catch (error) {
+    window.__REVIEW_LOAF__ = [];
+  }
+})()`;
+
+// ---------------------------------------------------------------- capture
+
+function startServer() {
+  const incoming = new Map();
+  const server = createServer((request, response) => {
+    const url = new URL(request.url, 'http://127.0.0.1');
+    if (url.pathname === '/__pixels' && request.method === 'POST') {
+      const chunks = [];
+      request.on('data', (chunk) => chunks.push(chunk));
+      request.on('end', () => {
+        incoming.set(url.searchParams.get('key') ?? '', Buffer.concat(chunks));
+        response.writeHead(204);
+        response.end();
+      });
+      return;
+    }
+    try {
+      const file = path.resolve(ROOT, decodeURIComponent(url.pathname).replace(/^\/+/, ''));
+      if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
+        response.writeHead(403);
+        response.end('forbidden');
+        return;
+      }
+      const body = readFileSync(file);
+      response.writeHead(200, {
+        'content-type': MIME[path.extname(file)] ?? 'application/octet-stream',
+        'cache-control': 'no-store',
+      });
+      response.end(body);
+    } catch {
+      response.writeHead(404);
+      response.end('not found');
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, pixels: incoming }));
+  });
+}
+
+async function waitFor(cdp, expression, timeout, label) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (await cdp.evaluate(expression)) return true;
+    await sleep(60);
+  }
+  throw new Error(`timeout waiting for ${label}`);
+}
+
+/** Capture the page as it stands, write the PNG, and hand its pixels back to Node. */
+async function shoot(browser, file, key, pixels) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  const { data } = await browser.cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+  writeFileSync(file, Buffer.from(data, 'base64'));
+  const relative = `/${path.relative(ROOT, file).split(path.sep).join('/')}`;
+  const size = await browser.cdp.evaluate(`(${DECODE})(${JSON.stringify(relative)}, ${JSON.stringify(key)})`);
+  const buffer = pixels.get(key);
+  pixels.delete(key);
+  if (!buffer) throw new Error(`decode: no pixels for ${key}`);
+  if (buffer.length !== size.width * size.height * 4) {
+    throw new Error(`decode: ${buffer.length} bytes for ${size.width} x ${size.height}`);
+  }
+  return frameOf({ width: size.width, height: size.height, data: buffer });
+}
+
+async function runActions(cdp, actions = []) {
+  for (const action of actions) {
+    if (action.type === 'wait') await sleep(Number(action.ms ?? 300));
+    else if (action.type === 'eval') await cdp.evaluate(action.expression);
+    else if (action.type === 'key') {
+      const code = Number(action.code ?? 0);
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: action.key, code: action.key, windowsVirtualKeyCode: code });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: action.key, code: action.key, windowsVirtualKeyCode: code });
+    } else if (action.type === 'wheel') {
+      await cdp.send('Input.dispatchMouseEvent', {
+        type: 'mouseWheel',
+        x: Number(action.x ?? 720),
+        y: Number(action.y ?? 450),
+        deltaX: 0,
+        deltaY: Number(action.delta ?? 100),
+      });
+    } else {
+      throw new Error(`unknown action: ${action.type}`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- rows that need the live page
+
+/** Row C: rAF deltas sampled while a chapter change runs, not in an idle window. */
+async function paceTransition(browser, page, ready) {
+  await browser.cdp.send('Page.navigate', { url: `${page}?review=pace-${Date.now()}` });
+  await waitFor(browser.cdp, 'document.readyState === "complete"', 20000, 'document complete');
+  await waitFor(browser.cdp, ready, 25000, 'first frame');
+  await browser.cdp.evaluate(LOAF_SAMPLER);
+  await browser.cdp.evaluate(`
+    window.__REVIEW_RAF__ = null;
+    (() => {
+      const deltas = [];
+      let last = performance.now();
+      const deadline = last + 900;
+      const tick = (now) => {
+        deltas.push(now - last);
+        last = now;
+        if (now < deadline) requestAnimationFrame(tick);
+        else window.__REVIEW_RAF__ = deltas;
+      };
+      requestAnimationFrame(tick);
+    })();
+    'started'`);
+  await sleep(90);
+  await browser.cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 450, deltaX: 0, deltaY: 100 });
+  const started = Date.now();
+  let deltas = null;
+  while (Date.now() - started < 5000) {
+    deltas = await browser.cdp.evaluate('window.__REVIEW_RAF__');
+    if (deltas) break;
+    await sleep(80);
+  }
+  const loaf = (await browser.cdp.evaluate('window.__REVIEW_LOAF__')) ?? [];
+  if (!deltas) throw new Error('row C: the rAF sampler never finished');
+  const pacing = paceRow(deltas.slice(1), loaf);
+  return {
+    ...pacing,
+    measured: `p95 ${pacing.p95} ms, max ${pacing.max} ms, ${pacing.over33} over 33 ms, ${pacing.loaf} LoAF / ${pacing.blockingMs} ms`,
+    target: `0 over 33 ms, blocking <= ${LIMITS.paceBlockingMs} ms`,
+    detail: pacing.pass ? '' : `${pacing.over33} frame(s) over 33 ms during the transition`,
+  };
+}
+
+/** Row F: a burst that must not step, a notch that must step once, and the recorded flick. */
+async function gestureSteps(browser, page, ready, { ceiling = 4 } = {}) {
+  const chapterOf = async () => browser.cdp.evaluate('window.__CF__ ? window.__CF__.state().chapter : -1');
+  const wheel = async (delta) => browser.cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseWheel', x: 720, y: 450, deltaX: 0, deltaY: delta,
+  });
+  const reset = async () => {
+    await browser.cdp.evaluate('window.__CF__.home(); window.__CF__.settle()');
+    await sleep(500);
+  };
+  await browser.cdp.send('Page.navigate', { url: `${page}?review=gesture-${Date.now()}` });
+  await waitFor(browser.cdp, ready, 25000, 'first frame');
+  const measured = {};
+
+  await reset();
+  const burstBefore = await chapterOf();
+  for (let index = 0; index < 4; index += 1) {
+    await wheel(8);
+    await sleep(60);
+  }
+  await sleep(800);
+  measured.burst = (await chapterOf()) - burstBefore;
+
+  await reset();
+  const notchBefore = await chapterOf();
+  await wheel(120);
+  await sleep(1000);
+  measured.notch = (await chapterOf()) - notchBefore;
+
+  await reset();
+  const flickBefore = await chapterOf();
+  for (let index = 0; index < 31; index += 1) {
+    await wheel(13);
+    await sleep(12);
+  }
+  await sleep(1000);
+  measured.flick = (await chapterOf()) - flickBefore;
+
+  await reset();
+  const reverseBefore = await chapterOf();
+  await wheel(120);
+  await sleep(120);
+  await wheel(-120);
+  await sleep(1000);
+  measured.reverse = (await chapterOf()) - reverseBefore;
+
+  await reset();
+  const repeatBefore = await chapterOf();
+  for (let index = 0; index < 9; index += 1) {
+    await wheel(120);
+    await sleep(80);
+  }
+  await sleep(1000);
+  measured.repeat = (await chapterOf()) - repeatBefore;
+  measured.ceiling = ceiling;
+  return { ...measured, ...stepRow(measured) };
+}
+
+// ---------------------------------------------------------------- the run
+
+function measuredSummary(id, entries) {
+  if (id === ROWS.A) {
+    const shares = entries.map((entry) => entry.inkShare);
+    return `ink ${(Math.min(...shares) * 100).toFixed(2)}-${(Math.max(...shares) * 100).toFixed(2)}%, edge ${Math.max(...entries.map((entry) => entry.edgePixels))} px`;
+  }
+  if (id === ROWS.B) {
+    const ratios = entries.map((entry) => entry.min).filter((value) => typeof value === 'number');
+    return `min ${ratios.length ? Math.min(...ratios).toFixed(2) : '?'}:1, ${entries.reduce((sum, entry) => sum + entry.failing, 0)} line(s) under`;
+  }
+  if (id === ROWS.D) return `${entries.reduce((sum, entry) => sum + entry.changed, 0)} px changed across ${entries.length} states`;
+  if (id === ROWS.E) return `${entries.filter((entry) => entry.pass).length} of ${entries.length} states within tolerance`;
+  return 'recorded';
+}
+
+function targetSummary(id) {
+  if (id === ROWS.A) return '1.5-14% ink, 0 edge, 1.35x band, 3x run';
+  if (id === ROWS.B) return `>= ${LIMITS.contrastText}:1 text, >= ${LIMITS.contrastLarge}:1 large`;
+  if (id === ROWS.D) return '0 px changed at rest';
+  if (id === ROWS.E) return `<= ${LIMITS.pHashDistance} pHash, >= ${LIMITS.ssimMin} SSIM`;
+  return 'evidence';
+}
+
+export function rowLines(record) {
+  const lines = [];
+  for (const id of Object.values(ROWS)) {
+    const row = record.rows[id];
+    if (!row) continue;
+    lines.push(`${id.padEnd(22)}  ${String(row.measured ?? '').padEnd(44)}  ${String(row.target ?? '').padEnd(30)}  ${row.pass ? 'ok' : 'FAIL'}`);
+    if (!row.pass && row.detail) lines.push(`  ${id}: ${row.detail}`);
+  }
+  return lines;
+}
+
+async function main(argv) {
+  const site = argument(argv, 'site');
+  if (site === '' || !/^[a-z][a-z-]*$/.test(site)) return usage('no --site');
+  const siteDir = path.join(ROOT, 'showcase', site);
+  if (!existsSync(siteDir)) return usage(`no site directory at showcase/${site}`);
+  const statesFile = argument(argv, 'states') || path.join(siteDir, 'review.states.json');
+  if (!existsSync(statesFile)) return usage(`no states file at ${statesFile}`);
+  let plan;
+  try {
+    plan = JSON.parse(readFileSync(statesFile, 'utf8'));
+  } catch (error) {
+    return usage(`cannot read ${statesFile}: ${error.message}`);
+  }
+  const requested = (argument(argv, 'rows') || 'A,B,C,D,E,F').split(',').map((row) => row.trim().toUpperCase()).filter(Boolean);
+  for (const letter of requested) if (!ROWS[letter]) return usage(`unknown row: ${letter}`);
+  const wanted = (argument(argv, 'viewports') || 'desktop,phone').split(',').map((name) => name.trim()).filter(Boolean);
+  for (const name of wanted) if (!VIEWPORTS[name]) return usage(`unknown viewport: ${name}`);
+  const update = argv.includes('--update');
+  const recordOnly = argv.includes('--record-only');
+  const evidence = path.join(ROOT, '.rundown', 'evidence', site, 'review');
+  const recordPath = path.join(siteDir, 'review.json');
+  const ready = plan.ready || 'Boolean(window.__CF__ && (window.__CF__.fallback || window.__CF__.firstFrameMs > 0))';
+
+  const { server, port, pixels } = await startServer();
+  const base = `http://127.0.0.1:${port}`;
+  const page = `${base}${plan.page ?? `/showcase/${site}/index.html`}`;
+  const states = {};
+  const rowState = {};
+  let renderer = '';
+  let browser = null;
+  try {
+    browser = await launch({ width: VIEWPORTS.desktop.width, height: VIEWPORTS.desktop.height, dpr: VIEWPORTS.desktop.dpr });
+    renderer = await browser.cdp.evaluate(`(() => {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl2');
+      if (!gl) return '';
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    })()`);
+    if (!renderer) return { code: 3, text: 'review-site: no GPU context, so there is nothing to measure\n' };
+    if (SOFTWARE.test(renderer)) {
+      return { code: 3, text: `review-site: a software renderer is not a measurement: ${renderer}\n` };
+    }
+    const baselines = path.join(evidence, 'baseline');
+    if (requested.includes('E') && !update) {
+      const missing = (plan.states ?? []).filter((state) => !existsSync(path.join(baselines, `${state.id}.png`)));
+      if (missing.length > 0) {
+        return { code: 4, text: `review-site: no baseline for ${missing.map((state) => state.id).join(', ')}; run with --update\n` };
+      }
+    }
+
+    for (const viewportName of wanted) {
+      const viewport = VIEWPORTS[viewportName];
+      if (viewport.mobile !== VIEWPORTS.desktop.mobile || viewport.width !== VIEWPORTS.desktop.width) {
+        await browser.close();
+        browser = await launch({ width: viewport.width, height: viewport.height, dpr: viewport.dpr });
+      }
+      await browser.cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: viewport.width,
+        height: viewport.height,
+        deviceScaleFactor: viewport.dpr,
+        mobile: viewport.mobile,
+        screenWidth: viewport.width,
+        screenHeight: viewport.height,
+      });
+      for (const state of plan.states ?? []) {
+        if ((state.viewport ?? 'desktop') !== viewportName) continue;
+        const id = String(state.id);
+        const url = `${page}?review=${viewportName}-${id}-${Date.now()}`;
+        await browser.cdp.send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-motion', value: state.reducedMotion ? 'reduce' : 'no-preference' }],
+        });
+        await browser.cdp.send('Page.navigate', { url });
+        await waitFor(browser.cdp, 'document.readyState === "complete"', 20000, 'document complete');
+        await waitFor(browser.cdp, ready, 25000, `ready for ${id}`);
+        await browser.cdp.evaluate(LOAF_SAMPLER);
+        await runActions(browser.cdp, state.actions ?? []);
+        await sleep(Number(state.settle ?? 700));
+        const file = path.join(evidence, viewportName, `${id}.png`);
+        const frame = await shoot(browser, file, `${viewportName}-${id}-a`, pixels);
+        const record = {
+          id,
+          viewport: viewportName,
+          size: `${viewport.width}x${viewport.height} at DPR ${viewport.dpr}`,
+          file: path.relative(ROOT, file).split(path.sep).join('/'),
+          chapter: await browser.cdp.evaluate('window.__CF__ && window.__CF__.state ? window.__CF__.state().chapter : null'),
+          rows: {},
+        };
+        const dpr = viewport.dpr;
+        if (requested.includes('A')) {
+          const row = inkRow(frame, { dpr, navColumn: Array.isArray(state.navColumn) ? state.navColumn : null });
+          record.rows[ROWS.A] = { ...row, ...inkVerdict(row) };
+        }
+        const lines = textLines(frame).lines;
+        if (requested.includes('B')) record.rows[ROWS.B] = contrastRow(frame, { dpr, lines });
+        if (requested.includes('D')) {
+          await sleep(250);
+          const still = await shoot(browser, path.join(evidence, viewportName, `still-${id}.png`), `${viewportName}-${id}-b`, pixels);
+          record.rows[ROWS.D] = shimmerRow(frame, still, lines);
+        }
+        if (requested.includes('E')) {
+          const baselineFile = path.join(baselines, `${id}.png`);
+          const hash = pHash(frame);
+          if (update) {
+            mkdirSync(baselines, { recursive: true });
+            writeFileSync(baselineFile, readFileSync(file));
+            writeFileSync(path.join(baselines, `${id}.hash`), `${hash}\n`);
+            record.rows[ROWS.E] = { pass: true, measured: 'baseline written', baseline: hash, target: 'baseline', detail: '' };
+          } else {
+            const size = await browser.cdp.evaluate(`(${DECODE})(${JSON.stringify(`/${path.relative(ROOT, baselineFile).split(path.sep).join('/')}`)}, ${JSON.stringify(`${viewportName}-${id}-base`)})`);
+            const buffer = pixels.get(`${viewportName}-${id}-base`);
+            pixels.delete(`${viewportName}-${id}-base`);
+            const baseFrame = frameOf({ width: size.width, height: size.height, data: buffer });
+            const distance = hashDistance(hash, pHash(baseFrame));
+            const score = ssim(frame, baseFrame);
+            record.rows[ROWS.E] = {
+              pHash: hash,
+              distance: round(distance, 4),
+              ssim: round(score, 4),
+              pass: distance <= LIMITS.pHashDistance && score >= LIMITS.ssimMin,
+              measured: `pHash ${round(distance, 3)} away, SSIM ${round(score, 4)}`,
+              target: `<= ${LIMITS.pHashDistance} pHash, >= ${LIMITS.ssimMin} SSIM`,
+              detail: distance > LIMITS.pHashDistance || score < LIMITS.ssimMin
+                ? `drifted from the baseline: ${round(distance, 3)} pHash, ${round(score, 4)} SSIM`
+                : '',
+            };
+          }
+        }
+        states[`${viewportName}/${id}`] = record;
+      }
+    }
+
+    if (requested.includes('C')) rowState[ROWS.C] = await paceTransition(browser, page, ready);
+    if (requested.includes('F')) {
+      const steps = await gestureSteps(browser, page, ready, plan.gesture ?? {});
+      rowState[ROWS.F] = {
+        ...steps,
+        measured: `burst ${steps.burst}, notch ${steps.notch}, flick ${steps.flick}, reverse ${steps.reverse}, repeat ${steps.repeat}`,
+        target: '0 / 1 / <= 1 / 1 / under the lock',
+      };
+    }
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+
+  const rows = { ...rowState };
+  for (const id of Object.values(ROWS)) {
+    const entries = Object.values(states).map((state) => state.rows[id]).filter(Boolean);
+    if (entries.length === 0) continue;
+    const failing = entries.filter((entry) => !entry.pass);
+    rows[id] = {
+      ...(rows[id] ?? {}),
+      states: entries.length,
+      failing: failing.length,
+      pass: failing.length === 0,
+      detail: failing.length > 0
+        ? failing.map((entry) => entry.detail).filter(Boolean).slice(0, 3).join('; ')
+        : '',
+      measured: rows[id]?.measured ?? measuredSummary(id, entries),
+      target: rows[id]?.target ?? targetSummary(id),
+    };
+  }
+
+  const record = {
+    site,
+    environment: {
+      kind: 'pinned-gpu',
+      renderer,
+      measuredAt: new Date().toISOString(),
+      viewports: Object.keys(VIEWPORTS).filter((name) => wanted.includes(name)),
+      dpr: VIEWPORTS.desktop.dpr,
+      browser: 'Chrome headless=new, ANGLE D3D11, fresh profile per viewport',
+      tool: 'tools/review-site.mjs',
+    },
+    rows,
+    states,
+    files: Object.values(states).map((state) => state.file),
+  };
+  mkdirSync(path.dirname(recordPath), { recursive: true });
+  writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
+
+  const lines = [
+    `review-site  ${site}  ${renderer}`,
+    `states ${Object.keys(states).length}  rows ${Object.keys(rows).length}  viewports ${record.environment.viewports.join(',')}`,
+    `${'row'.padEnd(22)}  ${'measured'.padEnd(44)}  ${'target'.padEnd(30)}  state`,
+    ...rowLines(record),
+  ];
+  const firstUnmet = Object.entries(rows).find(([, row]) => row.pass !== true);
+  if (firstUnmet) {
+    lines.push(`first unmet row: ${firstUnmet[0]} - ${firstUnmet[1].detail || firstUnmet[1].measured || 'not met'}`);
+    if (recordOnly) {
+      lines.push('--record-only: the record is written and the exit code is 0');
+      return { code: 0, text: ascii(lines.join('\n')) };
+    }
+    return { code: 1, text: ascii(lines.join('\n')) };
+  }
+  lines.push(`ok - review-site --site ${site}`);
+  return { code: 0, text: ascii(lines.join('\n')) };
+}
+
+const invoked = process.argv[1] ? path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) : false;
+if (invoked) {
+  const result = await main(process.argv.slice(2));
+  if (result.code === 2 || result.code === 3 || result.code === 4) process.stderr.write(`${result.text}\n`);
+  else process.stdout.write(`${result.text}\n`);
+  process.exitCode = result.code;
+}
