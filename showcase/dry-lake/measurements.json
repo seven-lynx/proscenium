@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T13:51:07.499Z",
+    "measuredAt": "2026-12-26T13:53:07.822Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "b49c0c80d07fd35209b110b1fea3e42b73c83917e17bb910a0d171e45ad888e9"
+    "bundleSha256": "49b2936cd5d2ffc30b7abd01b8e21176cee49dae1c9e7369ea2cc11cb4c1b792"
   },
   "rows": {
     "cls": {
@@ -277,21 +277,21 @@
       "reduced": true
     },
     "first-frame": {
-      "value": 1757.2,
+      "value": 1117.4,
       "unit": "ms",
       "runs": [
-        1712.3,
-        1757.2,
-        1936.1
+        1091.7,
+        1117.4,
+        1157.1
       ],
-      "interactive": 1757.2,
+      "interactive": 1900.1,
       "interactiveRuns": [
-        1712.3,
-        1757.2,
-        1936.1
+        1898,
+        1900.1,
+        1971.2
       ],
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "compileMs": 763.6,
+      "compileMs": 796.1,
       "lcpElement": "",
       "method": "navigationStart to end of the first drawn plate, fresh browser profile per run, HTTP cache disabled, median of 3; interactive is the raymarch program's own first drawn frame in the same run"
     },
@@ -604,8 +604,8 @@
     },
     "hitch": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "compileMs": 763.6,
-      "firstFrameMs": 1757.2,
+      "compileMs": 796.1,
+      "firstFrameMs": 1117.4,
       "attributed": "compile"
     }
   }

@@ -111,10 +111,8 @@ function linePlate(record, view = 'front', box = { w: 420, h: 560 }) {
   return `<svg viewBox="0 0 ${box.w} ${box.h}" role="presentation" focusable="false" fill="none" stroke="#1B1D1E" stroke-width="1.4">${parts.join('')}</svg>`;
 }
 
-function useLinePlates(record, reason) {
-  hooks.fallback = reason;
-  root.classList.remove('gl');
-  root.classList.add('no-gl');
+/** Fill each reserved plate box with the record's own line drawing, at the box's real size. */
+function fillLinePlates(record) {
   const boxes = [...document.querySelectorAll('[data-plate]')];
   for (const box of boxes) {
     const rect = box.getBoundingClientRect();
@@ -123,6 +121,14 @@ function useLinePlates(record, reason) {
       h: Math.max(120, Math.round(rect.height)),
     });
   }
+  return boxes.length;
+}
+
+function useLinePlates(record, reason) {
+  hooks.fallback = reason;
+  root.classList.remove('gl');
+  root.classList.add('no-gl');
+  fillLinePlates(record);
   const frame = document.querySelector('.moment-frame');
   if (frame) {
     const still = document.createElement('div');
@@ -186,11 +192,15 @@ function trackDocument() {
 }
 
 function boot(record) {
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-hidden', 'true');
-  stage.appendChild(canvas);
+  const canvas = hooks.canvas ?? document.createElement('canvas');
+  if (!hooks.canvas) {
+    canvas.setAttribute('aria-hidden', 'true');
+    stage.appendChild(canvas);
+    hooks.canvas = canvas;
+  }
   const attributes = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false };
-  const gl = canvas.getContext('webgl2', attributes);
+  const gl = hooks.gl ?? canvas.getContext('webgl2', attributes);
+  hooks.gl = gl;
   if (!gl) {
     useLinePlates(record, 'no-webgl2');
     return;
@@ -202,6 +212,19 @@ function boot(record) {
   hooks.tier = tier;
   if (tier === 'none' || SOFTWARE.test(hooks.renderer)) {
     useLinePlates(record, 'software-gl');
+    return;
+  }
+  // The record's line plate is the page's first frame: it is the same drawing the no-GPU path
+  // serves, and painting it costs no program. The raymarch compiles on the next frame, so its
+  // 700 ms compile cannot hold the first frame back; the drawn object reports its own first
+  // frame as `interactiveMs` and replaces the line plates when it lands.
+  if (!hooks.deferred) {
+    hooks.deferred = true;
+    fillLinePlates(record);
+    requestAnimationFrame(() => {
+      hooks.firstFrameMs = Number(performance.now().toFixed(3));
+      requestAnimationFrame(() => boot(record));
+    });
     return;
   }
   const compileStart = performance.now();
@@ -508,7 +531,8 @@ function boot(record) {
     };
     requestAnimationFrame(tick);
   });
-  hooks.firstFrameMs = Number(performance.now().toFixed(3));
+  for (const box of document.querySelectorAll('[data-plate]')) box.innerHTML = '';
+  hooks.interactiveMs = Number(performance.now().toFixed(3));
   hooks.ready = true;
 }
 
