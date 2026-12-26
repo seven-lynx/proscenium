@@ -309,7 +309,10 @@ function composeCover({ data, phone, content, frame, counters, text, textRight, 
   rule(phone ? x : x, ruleY, phone ? content.w : frame.content.w);
   if (mark) {
     disc(mark.x, mark.y, phone ? 4 : 5, TOKENS.signal, 1);
-    quad(Math.round(mark.x), mark.y, 1, ruleY - mark.y, TOKENS.signal, 0.9);
+    // On the phone the second wordmark line sits under the counter, so the leader ends above it
+    // instead of crossing the letters on its way to the rule.
+    const leaderBottom = phone ? Math.max(mark.y + 4, baselines[1] - capHeight - 14) : ruleY;
+    quad(Math.round(mark.x), mark.y, 1, leaderBottom - mark.y, TOKENS.signal, 0.9);
   }
   const counter = counterPx(counters, 'display', 'o', Math.round(mark?.size ?? fitSize));
   const counterText = counter === null ? '{counter} px at {size} px' : `${counter} px at ${Math.round(mark?.size ?? fitSize)} px`;
