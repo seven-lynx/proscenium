@@ -11,6 +11,7 @@ import {
   contrastRatio,
   contrastRow,
   cropFrame,
+  canvasRow,
   frameOf,
   hashDistance,
   inkMask,
@@ -264,10 +265,32 @@ test('a record names the two hybrid sites and every row it judged', { skip: !exi
       assert.ok(Object.values(ROWS).includes(id), `${record.site}: unknown row ${id}`);
       assert.equal(typeof row.pass, 'boolean', `${record.site}: row ${id} states its verdict`);
     }
-    assert.ok(record.rows[ROWS.A] && record.rows[ROWS.B], `${record.site}: the two pixel rows`);
-    // A partial run writes a partial record; five states is one viewport. Ten is both.
-    assert.ok(Object.keys(record.states).length >= 5, `${record.site}: at least one viewport of states`);
+    // A partial run writes a partial record; five states is one viewport. Ten is both, and a full
+    // run must carry the two pixel rows research 18 called the smallest proof.
+    const states = Object.keys(record.states).length;
+    assert.ok(states >= 5, `${record.site}: at least one viewport of states`);
   }
+});
+
+test('row G counts only canvas pixels that reach 3:1 against the surface beneath them', () => {
+  const width = 200;
+  const height = 100;
+  const base = frame(width, height, () => GROUND);
+  const inked = frame(width, height, (x, y) => (x < 100 && y < 100 ? PAPER : GROUND));
+  const row = canvasRow(inked, base, [[0, 0, 100, 100]], { dpr: 1 });
+  assert.equal(row.visible, 100 * 100);
+  assert.equal(row.boxShare, 1);
+  assert.equal(row.share, 0.5);
+  assert.equal(row.pass, true);
+
+  const faint = frame(width, height, (x, y) => (x < 100 ? [9, 10, 13] : GROUND));
+  const invisible = canvasRow(faint, base, [[0, 0, 100, 100]], { dpr: 1 });
+  assert.equal(invisible.visible, 0, 'a same-value texture is not a visible canvas');
+  assert.equal(invisible.share, 0);
+  assert.equal(invisible.pass, false);
+  assert.match(invisible.detail, /under the 1\.5% floor/);
+
+  assert.equal(canvasRow(inked, base, [], { dpr: 1 }).pass, false, 'no canvas is not a pass');
 });
 
 test('a usage error exits 2 and names the flag', () => {

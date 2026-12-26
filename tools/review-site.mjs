@@ -3,7 +3,7 @@
 // computable rows of docs/site-parity.md measured from those pixels. Specification:
 // reports\2026-12-25-proscenium-research-18-judging-visual-quality.md section 6.
 //
-//   node tools\review-site.mjs --site counterform [--rows A,B,C,D,E,F] [--update]
+//   node tools\review-site.mjs --site counterform [--rows A,B,C,D,E,F,G] [--update]
 //                              [--viewports desktop,phone] [--record-only] [--states FILE]
 //
 // Rows, all computed from the captured frame, never from the DOM:
@@ -53,6 +53,7 @@ export const ROWS = Object.freeze({
   D: 'shimmer-at-rest',
   E: 'visual-regression',
   F: 'gesture-step',
+  G: 'canvas-visibility',
 });
 
 export const VIEWPORTS = Object.freeze({
@@ -105,6 +106,12 @@ export const LIMITS = Object.freeze({
   paceOver33: 0,
   paceBlockingMs: 100,
   shimmerPixels: 0,
+  // Row G. Research 18 section 4 check 5 calls a screen with under 1.5 percent ink "mostly
+  // empty"; check 3 sets 3:1 as the floor at which a mark is legible on its surface. A canvas
+  // pixel below 3:1 is not an image on a same-value sheet, so the area floor is the report's own
+  // 1.5 percent and the visibility floor is its own 3:1, not a number taken from this build.
+  canvasShareMin: 0.015,
+  canvasContrast: 3.0,
   pHashDistance: 0.06,
   ssimMin: 0.99,
 });
@@ -485,6 +492,52 @@ export function cropFrame(frame, [x, y, width, height], dpr = 1) {
   return frameOf({ ...box, data });
 }
 
+/**
+ * Row G: the share of the viewport the canvas actually changes. `withCanvas` and `without` are two
+ * captures of the same settled state, the second with every canvas hidden by `visibility` so no
+ * layout moves. A pixel counts only when its two colours reach the 3:1 floor, so a same-value
+ * texture on paper contributes nothing however many pixels it touches. Boxes are CSS px.
+ */
+export function canvasRow(withCanvas, without, boxes, { dpr = 1, floor = LIMITS.canvasShareMin } = {}) {
+  if (withCanvas.width !== without.width || withCanvas.height !== without.height) {
+    return { pass: false, share: 0, boxShare: 0, visible: 0, detail: 'the two captures are different sizes' };
+  }
+  const marks = new Uint8Array(withCanvas.width * withCanvas.height);
+  let boxPixels = 0;
+  for (const [x, y, width, height] of boxes) {
+    const left = Math.max(0, Math.min(withCanvas.width - 1, Math.round(x * dpr)));
+    const top = Math.max(0, Math.min(withCanvas.height - 1, Math.round(y * dpr)));
+    const right = Math.max(left + 1, Math.min(withCanvas.width, Math.round((x + width) * dpr)));
+    const bottom = Math.max(top + 1, Math.min(withCanvas.height, Math.round((y + height) * dpr)));
+    for (let row = top; row < bottom; row += 1) {
+      for (let column = left; column < right; column += 1) {
+        const at = row * withCanvas.width + column;
+        if (marks[at] === 2) continue;
+        marks[at] = 2;
+        boxPixels += 1;
+        const a = [withCanvas.data[at * 4], withCanvas.data[at * 4 + 1], withCanvas.data[at * 4 + 2]];
+        const b = [without.data[at * 4], without.data[at * 4 + 1], without.data[at * 4 + 2]];
+        if (contrastRatio(a, b) >= LIMITS.canvasContrast) marks[at] = 1;
+      }
+    }
+  }
+  let visible = 0;
+  for (let index = 0; index < marks.length; index += 1) if (marks[index] === 1) visible += 1;
+  const share = visible / (withCanvas.width * withCanvas.height);
+  const boxShare = boxPixels > 0 ? visible / boxPixels : 0;
+  const detail = share < floor
+    ? `the canvas changes ${(share * 100).toFixed(2)}% of the viewport at 3:1, under the ${(floor * 100).toFixed(1)}% floor`
+    : '';
+  return {
+    share: round(share, 4),
+    boxShare: round(boxShare, 4),
+    visible,
+    boxes: boxes.length,
+    pass: boxes.length > 0 && share >= floor,
+    detail: boxes.length === 0 ? 'no canvas in the frame' : detail,
+  };
+}
+
 /** Row D: pixels that changed inside a line box between two captures of a static state. */
 export function shimmerRow(before, after, lines) {
   if (before.width !== after.width || before.height !== after.height) {
@@ -691,7 +744,7 @@ export function stepRow(measured) {
 function usage(message) {
   return {
     code: 2,
-    text: `${message}\nusage: node tools/review-site.mjs --site <counterform|dry-lake|interval> [--rows A,B,C,D,E,F] [--update] [--viewports desktop,phone] [--record-only] [--states FILE]`,
+    text: `${message}\nusage: node tools/review-site.mjs --site <counterform|dry-lake|interval> [--rows A,B,C,D,E,F,G] [--update] [--viewports desktop,phone] [--record-only] [--states FILE]`,
   };
 }
 
@@ -1044,6 +1097,10 @@ function measuredSummary(id, entries) {
     return `min ${ratios.length ? Math.min(...ratios).toFixed(2) : '?'}:1, ${entries.reduce((sum, entry) => sum + entry.failing, 0)} line(s) under`;
   }
   if (id === ROWS.D) return `${entries.reduce((sum, entry) => sum + entry.changed, 0)} px changed across ${entries.length} states`;
+  if (id === ROWS.G) {
+    const shares = entries.map((entry) => entry.share);
+    return `min ${(Math.min(...shares) * 100).toFixed(2)}% of viewport (${entries.length} states)`;
+  }
   if (id === ROWS.E) return `${entries.filter((entry) => entry.pass).length} of ${entries.length} states within tolerance`;
   return 'recorded';
 }
@@ -1052,6 +1109,7 @@ function targetSummary(id) {
   if (id === ROWS.A) return '1.5-14% ink, 0 edge, 1.35x band, 3x run';
   if (id === ROWS.B) return `>= ${LIMITS.contrastText}:1 text, >= ${LIMITS.contrastLarge}:1 large`;
   if (id === ROWS.D) return '0 px changed at rest';
+  if (id === ROWS.G) return `>= ${(LIMITS.canvasShareMin * 100).toFixed(1)}% of viewport at ${LIMITS.canvasContrast}:1`;
   if (id === ROWS.E) return `<= ${LIMITS.pHashDistance} pHash, >= ${LIMITS.ssimMin} SSIM`;
   return 'evidence';
 }
@@ -1080,7 +1138,7 @@ async function main(argv) {
   } catch (error) {
     return usage(`cannot read ${statesFile}: ${error.message}`);
   }
-  const requested = (argument(argv, 'rows') || 'A,B,C,D,E,F').split(',').map((row) => row.trim().toUpperCase()).filter(Boolean);
+  const requested = (argument(argv, 'rows') || 'A,B,C,D,E,F,G').split(',').map((row) => row.trim().toUpperCase()).filter(Boolean);
   for (const letter of requested) if (!ROWS[letter]) return usage(`unknown row: ${letter}`);
   const wanted = (argument(argv, 'viewports') || 'desktop,phone').split(',').map((name) => name.trim()).filter(Boolean);
   for (const name of wanted) if (!VIEWPORTS[name]) return usage(`unknown viewport: ${name}`);
@@ -1187,6 +1245,19 @@ async function main(argv) {
           await sleep(250);
           const still = await shoot(browser, path.join(evidence, viewportName, `still-${id}.png`), `${viewportName}-${id}-b`, pixels);
           record.rows[ROWS.D] = shimmerRow(typeFrame, region ? cropFrame(still, region, dpr) : still, lines);
+        }
+        if (requested.includes('G')) {
+          // The canvas's own contribution: the same settled frame with every canvas hidden. Text
+          // and chrome are identical in both captures, so only canvas pixels move.
+          const boxes = await browser.cdp.evaluate(`Array.from(document.querySelectorAll('canvas')).map((node) => { const box = node.getBoundingClientRect(); return [box.left, box.top, box.width, box.height]; }).filter((box) => box[2] > 0 && box[3] > 0)`);
+          await browser.cdp.evaluate(`document.querySelectorAll('canvas').forEach((node) => { node.style.visibility = 'hidden'; })`);
+          let without = null;
+          try {
+            without = await shoot(browser, path.join(evidence, viewportName, `no-canvas-${id}.png`), `${viewportName}-${id}-g`, pixels);
+          } finally {
+            await browser.cdp.evaluate(`document.querySelectorAll('canvas').forEach((node) => { node.style.removeProperty('visibility'); })`);
+          }
+          record.rows[ROWS.G] = canvasRow(frame, without, Array.isArray(boxes) ? boxes : [], { dpr });
         }
         if (requested.includes('E')) {
           // The state ids repeat across viewports; a baseline keyed by the id alone is the phone
