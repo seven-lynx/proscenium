@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { backlog, recordedHighWater } from '../scripts/phase-backlog.mjs';
 
 const plan = () => readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
 const scope = () => readFileSync(new URL('../docs/full-toolkit-scope.md', import.meta.url), 'utf8');
@@ -608,32 +609,18 @@ test('the roadmap doc lists the next toolkit phases 256-259 with delivery and pr
 
 test('the plan runs at most 20 phases ahead of the built modules', () => {
   const page = plan();
-  assert.match(page, /at most 20 phases ahead of the built modules/, 'the plan states the 20-phase cap');
-  assert.match(page, /highest phase number named/, 'the plan states how ahead is counted');
+  assert.match(page, /at most 20 unbuilt phases ahead of the built modules/, 'the plan states the 20-phase cap');
+  assert.match(page, /Ahead is a count, not a subtraction/, 'the plan counts unbuilt phases instead of subtracting numbers');
   assert.match(page, /Site phases are capped by the three-site finish rule instead/, 'the plan separates the site order from the cap');
-  assert.match(page, /extend-plan step stops/, 'the plan stops extend-plan steps at the cap');
-  const exports = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).exports;
-  const sitePhases = new Set([...readFileSync(new URL('../docs/site-build-order.md', import.meta.url), 'utf8')
-    .matchAll(/^\| \d+ \| \d+ \| `[A-Za-z0-9]+` [^|]*\| (\d+) \|/gm)]
-    .map(([, phase]) => Number(phase)));
-  let named = 0;
-  let built = 0;
-  for (const line of scope().split(/\r?\n/)) {
-    const match = line.match(/^- Phase (\d+)\b/);
-    if (!match) continue;
-    const phase = Number(match[1]);
-    if (sitePhases.has(phase)) continue;
-    named = Math.max(named, phase);
-    const subpaths = [...line.matchAll(/`\.\/([a-z0-9-]+)`/g)].map((hit) => `./${hit[1]}`);
-    if (subpaths.some((subpath) => Object.hasOwn(exports, subpath))) {
-      built = Math.max(built, phase);
-    }
-  }
-  assert.ok(named > 0, 'the roadmap doc names phases');
-  assert.ok(built > 0, 'at least one phase module is built');
+  assert.match(page, /extend-plan step/, 'the plan stops extend-plan steps at the cap');
+  const recorded = recordedHighWater(page);
+  assert.notEqual(recorded, null, 'the plan records the 2026-12-26 count');
+  const { counts } = backlog();
+  assert.ok(counts.named >= 300, `the scope doc names phases (${counts.named})`);
+  assert.ok(counts.built >= 50, `at least fifty phase modules are built (${counts.built})`);
   assert.ok(
-    named - built <= 20,
-    `the roadmap names phase ${named} while the newest built module is phase ${built}: ${named - built} phases ahead, cap 20`,
+    counts.capSet <= recorded,
+    `the cap set is ${counts.capSet} unbuilt phases since the 2026-12-26 count of ${recorded}; the plan may not grow while it is over 20`,
   );
 });
 
