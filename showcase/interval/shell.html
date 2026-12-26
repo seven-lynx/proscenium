@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{META}}">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body data-route="log">
+<a class="skip" href="#main">{{SKIP}}</a>
+<canvas id="field-canvas" aria-hidden="true"></canvas>
+<main id="main" tabindex="-1"></main>
+<div id="live" class="live" role="status" aria-live="polite"></div>
+<div id="seam" class="seam" aria-hidden="true"></div>
+<script type="module" src="./dist/interval.js"></script>
+</body>
+</html>
