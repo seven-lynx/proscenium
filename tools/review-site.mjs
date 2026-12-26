@@ -100,6 +100,11 @@ export const LIMITS = Object.freeze({
   edgePixels: 0,
   bandRatio: 1.35,
   runRatio: 3.0,
+  // Row H. Two glyph cells that share at least this share of the smaller cell are two glyphs in
+  // one place. A ligature or a kern shares an edge, which is zero area; the v1 chapter-3 wall and
+  // join share 90.96 percent, and v3's tightest kern shares 0.04 percent, so the line is far from
+  // both sides of the evidence.
+  glyphOverlapRatio: 0.08,
   contrastText: 4.5,
   contrastLarge: 3.0,
   largeTextPx: 24,
@@ -366,6 +371,78 @@ export function inkVerdict(row) {
     fails.push(`run ${row.longestRun} px at ${(row.longestRun / row.medianRun).toFixed(2)}x the ${row.medianRun} px median`);
   }
   return { pass: fails.length === 0, detail: fails.join('; ') };
+}
+
+/**
+ * Row H: a pairwise glyph overlap over the composition's own cells.
+ *
+ * A bitmap has no glyph identity, so a pixel formulation cannot separate a collision from a
+ * ligature or a tight kern. The text layer can. Each glyph carries the advance cell it was laid
+ * out in, with the ink's vertical band; two cells that share at least `ratio` of the smaller
+ * cell's area are two glyphs in one place. A ligature or a kern shares an edge, not a counter,
+ * and an `f`'s overhanging ink is inside its own cell.
+ *
+ * `quads` is a list of `{ char, x, y, w, h }`, the shape the Chapter 3 composition and the v1
+ * fixture both expose. The function is pure: no frame, no browser, no atlas.
+ */
+export function glyphOverlapRow(quads, { ratio = LIMITS.glyphOverlapRatio } = {}) {
+  if (!Array.isArray(quads)) throw new TypeError('glyphOverlapRow: quads must be an array');
+  if (!(ratio > 0) || !(ratio <= 1)) throw new TypeError('glyphOverlapRow: ratio must be in (0, 1]');
+  const boxes = quads.map((entry, index) => {
+    if (entry === null || typeof entry !== 'object') throw new TypeError(`glyphOverlapRow: box ${index} is not an object`);
+    const { char, x, y, w, h } = entry;
+    for (const [name, value] of Object.entries({ x, y, w, h })) {
+      if (!Number.isFinite(Number(value))) throw new TypeError(`glyphOverlapRow: box ${index} has a non-numeric ${name}`);
+    }
+    if (!(Number(w) > 0) || !(Number(h) > 0)) throw new TypeError(`glyphOverlapRow: box ${index} has no area`);
+    return {
+      char: typeof char === 'string' && char !== '' ? char : '?',
+      x: Number(x),
+      y: Number(y),
+      w: Number(w),
+      h: Number(h),
+    };
+  });
+
+  let pairs = 0;
+  let worst = null;
+  for (let a = 0; a < boxes.length; a += 1) {
+    for (let b = a + 1; b < boxes.length; b += 1) {
+      const one = boxes[a];
+      const two = boxes[b];
+      const overlapX = Math.max(0, Math.min(one.x + one.w, two.x + two.w) - Math.max(one.x, two.x));
+      const overlapY = Math.max(0, Math.min(one.y + one.h, two.y + two.h) - Math.max(one.y, two.y));
+      const area = overlapX * overlapY;
+      if (area <= 0) continue;
+      const smaller = Math.min(one.w * one.h, two.w * two.h);
+      const share = area / smaller;
+      if (share < ratio) continue;
+      pairs += 1;
+      if (worst === null || share > worst.share) {
+        worst = {
+          a: one.char,
+          b: two.char,
+          chars: `${one.char}/${two.char}`,
+          share: round(share, 4),
+          area: round(area, 2),
+          boxes: [one, two],
+        };
+      }
+    }
+  }
+
+  const target = `no pair at or above ${(ratio * 100).toFixed(0)}% of the smaller cell`;
+  return {
+    compared: boxes.length,
+    pairs,
+    worst,
+    pass: pairs === 0,
+    measured: `${pairs} pair(s) at or above ${(ratio * 100).toFixed(0)}% in ${boxes.length} cell(s)`,
+    target,
+    detail: worst
+      ? `${worst.chars} share ${(worst.share * 100).toFixed(2)}% of the smaller cell, ${worst.area} px2, in ${boxes.length} cells`
+      : '',
+  };
 }
 
 /**
