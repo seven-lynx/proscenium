@@ -3,28 +3,28 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T09:38:06.686Z",
+    "measuredAt": "2026-12-26T09:49:32.424Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
     "bundleSha256": "77a4dc1e04d0f1b815be6b708a303c80c70d8d197028f37cec8edab1a48a7ec3"
   },
   "rows": {
     "first-frame": {
-      "value": 1289.5999999642372,
+      "value": 1477.699999988079,
       "unit": "ms",
       "runs": [
-        1243.3999999761581,
-        1289.5999999642372,
-        1430.3999999761581
+        1390.300000011921,
+        1477.699999988079,
+        1517.5999999642372
       ],
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "method": "navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3"
     },
     "idle-p95": {
-      "value": 0.6,
+      "value": 0.5,
       "unit": "ms",
       "p50": 0.3,
-      "max": 1,
+      "max": 1.3,
       "frames": 300,
       "canvas": [
         2520,
@@ -34,37 +34,37 @@
       "chapters": [
         {
           "chapter": 0,
-          "p50": 0.3,
-          "p95": 0.6,
-          "max": 0.8,
+          "p50": 0.2,
+          "p95": 0.4,
+          "max": 0.4,
           "quads": 560
         },
         {
           "chapter": 1,
           "p50": 0.4,
           "p95": 0.7,
-          "max": 1,
+          "max": 1.3,
           "quads": 1464
         },
         {
           "chapter": 2,
-          "p50": 0.3,
-          "p95": 0.5,
-          "max": 0.7,
+          "p50": 0.2,
+          "p95": 0.4,
+          "max": 0.5,
           "quads": 741
         },
         {
           "chapter": 3,
           "p50": 0.3,
           "p95": 0.5,
-          "max": 0.9,
-          "quads": 1074
+          "max": 0.6,
+          "quads": 1024
         },
         {
           "chapter": 4,
-          "p50": 0.4,
-          "p95": 0.6,
-          "max": 0.9,
+          "p50": 0.3,
+          "p95": 0.5,
+          "max": 0.6,
           "quads": 1043
         }
       ],
@@ -75,16 +75,16 @@
       "over50": 0,
       "sampleSeconds": 2,
       "samples": 6554,
-      "max": 18.6,
+      "max": 19.8,
       "acrossTransition": true
     },
     "bundle": {
-      "bytes": 29263,
+      "bytes": 29260,
       "files": [
         {
           "file": "showcase/counterform/index.html",
-          "raw": 22806,
-          "brotli": 3996
+          "raw": 22686,
+          "brotli": 3993
         },
         {
           "file": "showcase/counterform/dist/counterform.js",
@@ -107,7 +107,7 @@
           "brotli": 1790
         }
       ],
-      "raw": 107615
+      "raw": 107495
     },
     "accessibility": {
       "pass": true,
@@ -308,17 +308,17 @@
       }
     },
     "lcp": {
-      "value": 0.056,
+      "value": 0.052,
       "unit": "s",
       "page": "twin",
       "surfaces": {
         "twin": {
-          "value": 0.056,
+          "value": 0.052,
           "unit": "s",
           "page": "twin"
         },
         "experience": {
-          "value": 0.064,
+          "value": 0.048,
           "unit": "s",
           "element": "reported"
         }
@@ -331,7 +331,7 @@
       "canvas": [
         {
           "name": "keydown",
-          "duration": 48
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -339,7 +339,7 @@
         },
         {
           "name": "keydown",
-          "duration": 48
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -347,7 +347,7 @@
         },
         {
           "name": "keydown",
-          "duration": 48
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -355,31 +355,7 @@
         },
         {
           "name": "keydown",
-          "duration": 48
-        },
-        {
-          "name": "keyup",
-          "duration": 48
-        },
-        {
-          "name": "keydown",
-          "duration": 48
-        },
-        {
-          "name": "keyup",
-          "duration": 48
-        },
-        {
-          "name": "keydown",
-          "duration": 48
-        },
-        {
-          "name": "keyup",
-          "duration": 48
-        },
-        {
-          "name": "keydown",
-          "duration": 48
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -387,7 +363,7 @@
         },
         {
           "name": "keydown",
-          "duration": 48
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -395,7 +371,7 @@
         },
         {
           "name": "keydown",
-          "duration": 48
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -427,7 +403,23 @@
         },
         {
           "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
           "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 48
         },
         {
           "name": "keyup",
@@ -439,7 +431,7 @@
         },
         {
           "name": "keyup",
-          "duration": 40
+          "duration": 32
         },
         {
           "name": "keydown",
@@ -447,41 +439,49 @@
         },
         {
           "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
           "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 32
         }
       ],
       "twin": [
         {
           "name": "keydown",
-          "duration": 32
+          "duration": 24
         },
         {
           "name": "keyup",
-          "duration": 32
+          "duration": 16
         },
         {
           "name": "keydown",
-          "duration": 32
+          "duration": 24
         },
         {
           "name": "keyup",
-          "duration": 32
+          "duration": 16
         },
         {
           "name": "keydown",
-          "duration": 32
+          "duration": 24
         },
         {
           "name": "keyup",
-          "duration": 32
+          "duration": 16
         },
         {
           "name": "keydown",
-          "duration": 32
+          "duration": 24
         },
         {
           "name": "keyup",
-          "duration": 32
+          "duration": 16
         }
       ],
       "method": "Event Timing durations for real CDP key presses on the canvas page and the twin; max is the recorded INP"
@@ -494,96 +494,96 @@
     "memory": {
       "pass": true,
       "minutes": 10,
-      "growthMb": 4.01,
-      "peakMb": 27.55,
-      "floorMb": 5.92,
-      "slopeMbPerMinute": 0.401,
-      "firstHalfPeakMb": 25.42,
-      "secondHalfPeakMb": 27.55,
+      "growthMb": 5.32,
+      "peakMb": 27.68,
+      "floorMb": 4.2,
+      "slopeMbPerMinute": 0.532,
+      "firstHalfPeakMb": 27.68,
+      "secondHalfPeakMb": 27.18,
       "samples": [
         {
           "minute": 0,
-          "bytes": 6210628
+          "bytes": 4401079
         },
         {
           "minute": 0.5,
-          "bytes": 16828268
+          "bytes": 5446114
         },
         {
           "minute": 1,
-          "bytes": 23989820
+          "bytes": 5674182
         },
         {
           "minute": 1.5,
-          "bytes": 19066853
+          "bytes": 18820287
         },
         {
           "minute": 2,
-          "bytes": 12408893
+          "bytes": 7054819
         },
         {
           "minute": 2.5,
-          "bytes": 15499537
+          "bytes": 15829451
         },
         {
           "minute": 3,
-          "bytes": 16993857
+          "bytes": 22749279
         },
         {
           "minute": 3.5,
-          "bytes": 23032413
+          "bytes": 19537647
         },
         {
           "minute": 4,
-          "bytes": 25762483
+          "bytes": 29020398
         },
         {
           "minute": 4.5,
-          "bytes": 26653112
+          "bytes": 8127214
         },
         {
           "minute": 5,
-          "bytes": 13641492
+          "bytes": 10142558
         },
         {
           "minute": 5.5,
-          "bytes": 20655516
+          "bytes": 14598374
         },
         {
           "minute": 6,
-          "bytes": 27266640
+          "bytes": 10339938
         },
         {
           "minute": 6.5,
-          "bytes": 14013344
+          "bytes": 21209322
         },
         {
           "minute": 7,
-          "bytes": 13181860
+          "bytes": 26427310
         },
         {
           "minute": 7.5,
-          "bytes": 18301516
+          "bytes": 7351226
         },
         {
           "minute": 8,
-          "bytes": 15204916
+          "bytes": 28497694
         },
         {
           "minute": 8.5,
-          "bytes": 28889776
+          "bytes": 8862154
         },
         {
           "minute": 9,
-          "bytes": 24087672
+          "bytes": 25040446
         },
         {
           "minute": 9.5,
-          "bytes": 16839604
+          "bytes": 9345026
         },
         {
           "minute": 10,
-          "bytes": 16902408
+          "bytes": 6332602
         }
       ],
       "method": "usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak"

@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T09:36:07.263Z",
+    "measuredAt": "2026-12-26T09:51:56.886Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,40 +13,12 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "frame-pacing": {
-      "samples": 52,
-      "p50": 18,
-      "p95": 18.2,
-      "max": 18.6,
-      "over33": 0,
-      "over50": 0,
-      "percentDropped": 0,
-      "loaf": 0,
-      "loafOver50": 0,
-      "blockingMs": 0,
-      "pass": true,
-      "measured": "p95 18.2 ms, max 18.6 ms, 0 over 33 ms, 0 LoAF / 0 ms",
-      "target": "0 over 33 ms, blocking <= 100 ms",
-      "detail": ""
-    },
-    "gesture-step": {
-      "burst": 0,
-      "notch": 1,
-      "flick": 1,
-      "reverse": 1,
-      "repeat": 2,
-      "ceiling": 4,
-      "pass": true,
-      "detail": "",
-      "measured": "burst 0, notch 1, flick 1, reverse 1, repeat 2",
-      "target": "0 / 1 / <= 1 / 1 / under the lock"
-    },
     "ink-structure": {
       "states": 10,
       "failing": 3,
       "pass": false,
       "detail": "run 21 px at 4.20x the 5 px median; run 10 px at 3.33x the 3 px median; run 21 px at 4.20x the 5 px median",
-      "measured": "ink 2.23-7.42%, edge 0 px",
+      "measured": "ink 2.18-7.42%, edge 0 px",
       "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
     },
     "contrast-on-surface": {
@@ -56,22 +28,6 @@
       "detail": "",
       "measured": "min 5.02:1, 0 line(s) under",
       "target": ">= 4.5:1 text, >= 3:1 large"
-    },
-    "shimmer-at-rest": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "0 px changed across 10 states",
-      "target": "0 px changed at rest"
-    },
-    "visual-regression": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "10 of 10 states within tolerance",
-      "target": "<= 0.06 pHash, >= 0.99 SSIM"
     }
   },
   "states": {
@@ -84,7 +40,7 @@
       "rows": {
         "ink-structure": {
           "inkShare": 0.0369,
-          "inkPixels": 146554,
+          "inkPixels": 146570,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -141,22 +97,6 @@
           "failingBoxes": [],
           "min": 5.02,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "8c72738e638cce9871c39c72638f8c66631f8e3878e071ce8e38718c718fa71e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -228,22 +168,6 @@
           "min": 5.02,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "9c2f86ce7b907bf0d2cd2929a6938c2f98ce6318c63679c066911872f3cd863e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -314,22 +238,6 @@
           "min": 5.02,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "2817251adfa0d6e0d2cd297b2d332017c85e695a6d9ad6a4d6e0db69695f2896",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -341,8 +249,8 @@
       "chapter": 3,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0229,
-          "inkPixels": 91020,
+          "inkShare": 0.0218,
+          "inkPixels": 86584,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -399,22 +307,6 @@
           "failingBoxes": [],
           "min": 5.02,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "8497849e7f607b69c0ddb632c98da093941a69866b6459e87ff061e5e09f9c98",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -486,22 +378,6 @@
           "min": 5.02,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "849fe30e5e607362c92d9c9c63d38c1da41f3cd859e067b26b64d8f861978c1e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -514,7 +390,7 @@
       "rows": {
         "ink-structure": {
           "inkShare": 0.0577,
-          "inkPixels": 58203,
+          "inkPixels": 58213,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -563,22 +439,6 @@
           "failingBoxes": [],
           "min": 8.89,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "8f079ce270f8e318dce2cf1e639ccb8e78d4e39c7398619870f0787838f07870",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -642,22 +502,6 @@
           "min": 8.49,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "805388f67b0c8e006f8cd308dde2739e5de473846ff0613ef19ccde4e7184f44",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -720,22 +564,6 @@
           "min": 8.89,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "204b25ea9eb8da165fac3fc0df94db34d394de16d8144f0c661672324d3c2de8",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -747,8 +575,8 @@
       "chapter": 3,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0637,
-          "inkPixels": 64253,
+          "inkShare": 0.0604,
+          "inkPixels": 60909,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -770,7 +598,7 @@
           "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 32,
+          "lines": 30,
           "worst": {
             "ratio": 8.89,
             "box": {
@@ -797,22 +625,6 @@
           "failingBoxes": [],
           "min": 8.89,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "20cf22c6d6b3396a5f301fc05e1cdc30ec7cd4b2bdd6d7069d906e08de122db8",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -875,22 +687,6 @@
           "failingBoxes": [],
           "min": 8.89,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "804773ce5cb98e707e3c41de3e601c387b907cd23f701c903fc0783ecc98dc6e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
