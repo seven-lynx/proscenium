@@ -87,17 +87,41 @@ test('C4 refuses filler and a slot that is only a placeholder', () => {
     chapters: [{ id: 'four', title: 'Measure', body: ['Lorem ipsum dolor sit amet.'] }],
   }));
   assert.ok(filler.c4.some((hit) => hit.startsWith('lorem')));
-  const short = checkContent(copy({ hebrew: { sentence: '\u05e9\u05dc\u05d5\u05dd', transliteration: 'shl' } }));
-  assert.ok(short.c4.some((hit) => hit.startsWith('short slot hebrew.transliteration')));
+  const short = checkContent(copy({ chapters: [{ id: 'four', title: 'Measure', body: ['abc'] }] }));
+  assert.ok(short.c4.some((hit) => hit.startsWith('short slot chapters.four.body.0')), 'a slot that is only a placeholder is refused');
 });
 
-test('the gate is red on the copy the site ships today, which is why it was built first', () => {
+test('the gate was red on the copy it replaced, and is clean on the copy it now holds', () => {
+  // The strings the site shipped before v3, kept here as the red proof: v3 W3 was built and seen
+  // red on 28 strings with C1 20 and C2 2 (rundown note, step 09).
+  const shipped = {
+    title: 'Counterform',
+    meta: 'Counterform: a five chapter specimen drawn on one canvas, with a static reading twin at the same address.',
+    chrome: { status: 'Loading' },
+    cover: { title: 'Counterform', deck: 'A specimen in five chapters on one canvas. There is no page to scroll; the camera is the page.' },
+    chapters: [
+      { id: 'one', title: 'One glyph', body: ['Every letter starts as a set of strokes that have not yet agreed to become a shape. This one assembles while the machinery behind it reports what is actually ready, not what a timer hopes is ready.'] },
+      { id: 'two', title: 'The field', body: ['one world unit is one pixel at the focal plane, so a 40 pixel letter'] },
+    ],
+    numbers: {},
+    specimen: [{ id: 'cover-wordmark', text: 'Counterform', cut: '400', master: 'display', size: 96 }],
+  };
+  const red = checkContent(shipped);
+  assert.equal(red.ok, false);
+  assert.ok(red.c1.length >= 4, `C1 hits ${red.c1.length}`);
+  assert.ok(red.c1.some((hit) => hit.startsWith('canvas in meta')));
+  assert.ok(red.c1.some((hit) => hit.includes('machinery')));
+  assert.ok(red.c2.some((hit) => hit.startsWith('40 in chapters.two.body.0')), 'the typed 40 pixel fails C2');
+
   const data = JSON.parse(readFileSync(DATA_PATH, 'utf8'));
   const result = checkContent(data);
-  assert.equal(result.ok, false, 'the shipped copy still describes the machinery');
-  assert.ok(result.c1.length > 0);
-  const strings = collectStrings(data).map((entry) => entry.text).join(' ');
-  assert.ok(BANNED.filter((word) => strings.toLowerCase().includes(word)).length > 0);
+  assert.deepEqual(result.c1, []);
+  assert.deepEqual(result.c2, []);
+  assert.deepEqual(result.c3, []);
+  assert.deepEqual(result.c4, []);
+  assert.equal(result.ok, true, 'the v3 copy describes the type');
+  assert.ok(result.strings > 90, `strings scanned ${result.strings}`);
+  assert.equal(result.specimen, 12, 'five size lines, five cut rows, the wordmark and the column');
 });
 
 test('every string the gate reads comes from the data file', () => {
@@ -107,5 +131,8 @@ test('every string the gate reads comes from the data file', () => {
   assert.ok(names.includes('cover.deck'));
   assert.ok(names.some((name) => name.startsWith('chapters.')));
   assert.ok(names.includes('colophon.licences'));
+  assert.ok(names.includes('hebrew.sentence'), 'the Hebrew run is data, not markup');
   assert.ok(!existsSync(path.join(ROOT, 'showcase', 'counterform', 'content', 'readings.json')), 'there is one content file, not two');
+  assert.equal(BANNED.includes('pixel'), false, 'the plain px of a measurement is not a banned word');
+  assert.ok(BANNED.includes('device pixel'), 'the rendering term is what C1 refuses');
 });

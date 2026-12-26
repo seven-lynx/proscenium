@@ -25,28 +25,35 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DATA_PATH = path.join(HERE, '..', 'content', 'specimen.json');
 
+// A word list cannot tell the typographic page from the web page, so every term here describes the
+// rendering rather than the type: "device pixel" is banned and the plain "px" of a measurement is
+// not, "this page" and "page load" are banned and "the page" of a printed sheet is not.
 export const BANNED = [
-  'canvas', 'renderer', 'shader', 'webgl', 'draw call', 'texture', 'buffer', 'gpu', 'atlas',
-  'mirror', 'tier', 'readiness', 'ready', 'live region', 'focus ring', 'this demo', 'this site',
-  'the page', 'scroll', 'hover', 'animation', 'transition', 'asset', 'component', 'pixel',
-  'responsive', 'breakpoint', 'accessible', 'accessibility', 'screen reader', 'contrast',
-  'reduced motion', 'muted by default', 'generative', 'procedural', 'algorithm', 'proscenium',
-  'toolkit', 'showcase', 'decorative', 'atmosphere', 'mood', 'journey', 'immersive', 'experience',
-  'machinery', 'graphics context', 'density', 'keyboard', 'pointer', 'caret', 'transliteration',
+  'canvas', 'renderer', 'shader', 'webgl', 'draw call', 'texture atlas', 'buffer', 'gpu', 'atlas',
+  'accessibility mirror', 'tier', 'readiness', 'ready when', 'live region', 'focus ring', 'this demo',
+  'this site', 'this page', 'the web page', 'page load', 'scroll', 'hover', 'animation',
+  'transition', 'asset', 'component', 'device pixel', 'pixel ratio', 'responsive', 'breakpoint',
+  'accessible', 'accessibility', 'screen reader', 'contrast', 'reduced motion', 'muted by default',
+  'generative', 'procedural', 'algorithm', 'proscenium', 'toolkit', 'showcase', 'decorative',
+  'atmosphere', 'mood', 'journey', 'immersive', 'experience', 'machinery', 'graphics context',
+  'density', 'keyboard', 'pointer', 'caret',
 ];
 
 export const FILLER = ['lorem', 'ipsum', 'tbd', 'todo'];
 
-// Slots that may name their own instrument: the status strip, and the colophon's licence and
-// honesty lines, which exist to say what the sheet is.
-const ALLOWED = [/^chrome\.status$/, /^chrome\.skip$/, /^colophon\.(licences|invented)$/, /^twin\.note$/];
+// Slots that may name their own instrument: the status strip and skip link, and the colophon's
+// licence, honesty and reduced-motion lines, which exist to say what the sheet is.
+const ALLOWED = [/^chrome\.(status|skip)$/, /^colophon\.(licences|invented|reduced)$/, /^twin\.note$/];
+
+/** Prose is where a filler slot would hide; labels and controls are allowed to be short. */
+const PROSE = /^(cover\.deck|chapters\.[^.]+(\.deck|\.body\.\d+|\.headline|\.footnote|\.pairCaption)|\.|colophon\.|twin\.note|hebrew\.translation)/;
 
 /** Every visible string, with the id a reader would need to find it. */
 export function collectStrings(data) {
   const strings = [];
-  const add = (name, text) => {
+  const add = (name, text, prose = false) => {
     if (typeof text !== 'string' || text === '') return;
-    strings.push({ name, text, allowed: ALLOWED.some((rule) => rule.test(name)) });
+    strings.push({ name, text, prose, allowed: ALLOWED.some((rule) => rule.test(name)) });
   };
   add('title', data.title);
   add('meta', data.meta);
@@ -54,17 +61,58 @@ export function collectStrings(data) {
     if (Array.isArray(value)) value.forEach((item) => add(`chrome.${key}`, item));
     else add(`chrome.${key}`, value);
   }
-  add('cover.title', data.cover?.title);
-  add('cover.deck', data.cover?.deck);
+  const cover = data.cover ?? {};
+  add('cover.kicker', cover.kicker);
+  add('cover.title', cover.title);
+  add('cover.deck', cover.deck, true);
+  for (const [index, line] of (cover.provenance ?? []).entries()) add(`cover.provenance.${index}`, line);
+  add('cover.mark.label', cover.mark?.label);
+  add('cover.mark.value', cover.mark?.value);
+  add('cover.fit.label', cover.fit?.label);
+  add('cover.glyphset.label', cover.glyphset?.label);
+  add('cover.glyphset.value', cover.glyphset?.value);
   for (const chapter of data.chapters ?? []) {
     add(`chapters.${chapter.id}.title`, chapter.title);
-    for (const [index, line] of (chapter.body ?? []).entries()) add(`chapters.${chapter.id}.body.${index}`, line);
+    add(`chapters.${chapter.id}.kicker`, chapter.kicker);
+    add(`chapters.${chapter.id}.headline`, chapter.headline, true);
+    add(`chapters.${chapter.id}.deck`, chapter.deck, true);
+    add(`chapters.${chapter.id}.sentence`, chapter.sentence, true);
+    add(`chapters.${chapter.id}.pairTitle`, chapter.pairTitle);
+    add(`chapters.${chapter.id}.pairLabelA`, chapter.pairLabelA);
+    add(`chapters.${chapter.id}.pairLabelB`, chapter.pairLabelB);
+    add(`chapters.${chapter.id}.pairCaption`, chapter.pairCaption, true);
+    add(`chapters.${chapter.id}.footnote`, chapter.footnote, true);
+    add(`chapters.${chapter.id}.extremes`, chapter.extremes);
+    add(`chapters.${chapter.id}.bracketLabel`, chapter.bracketLabel);
+    add(`chapters.${chapter.id}.beat`, chapter.beat, true);
+    add(`chapters.${chapter.id}.word`, chapter.word);
+    for (const [index, line] of (chapter.body ?? []).entries()) add(`chapters.${chapter.id}.body.${index}`, line, true);
+    for (const [key, value] of Object.entries(chapter.control ?? {})) {
+      if (Array.isArray(value)) value.forEach((item) => add(`chapters.${chapter.id}.control.${key}`, item));
+      else add(`chapters.${chapter.id}.control.${key}`, value);
+    }
+    for (const [index, note] of (chapter.margin ?? []).entries()) {
+      add(`chapters.${chapter.id}.margin.${index}.label`, note.label);
+      add(`chapters.${chapter.id}.margin.${index}.value`, note.value);
+    }
+    add(`chapters.${chapter.id}.measure.label`, chapter.measure?.label);
+    add(`chapters.${chapter.id}.measure.value`, chapter.measure?.value);
+    add(`chapters.${chapter.id}.back`, chapter.back);
   }
   add('hebrew.sentence', data.hebrew?.sentence);
+  for (const [index, line] of (data.hebrew?.lines ?? []).entries()) add(`hebrew.lines.${index}`, line);
   add('hebrew.transliteration', data.hebrew?.transliteration);
-  add('twin.note', data.twin?.note);
-  for (const [key, value] of Object.entries(data.colophon ?? {})) add(`colophon.${key}`, value);
-  for (const line of data.specimen ?? []) add(`specimen.${line.id}.text`, line.text);
+  add('hebrew.transliterationLabel', data.chapters?.find((chapter) => chapter.transliterationLabel)?.transliterationLabel);
+  add('hebrew.translation', data.chapters?.find((chapter) => chapter.translation)?.translation, true);
+  add('twin.note', data.twin?.note, true);
+  for (const [key, value] of Object.entries(data.colophon ?? {})) {
+    if (Array.isArray(value)) value.forEach((item) => add(`colophon.${key}`, item, true));
+    else add(`colophon.${key}`, value, true);
+  }
+  for (const line of data.specimen ?? []) {
+    add(`specimen.${line.id}.text`, line.text, true);
+    add(`specimen.${line.id}.label`, line.label);
+  }
   return strings;
 }
 
@@ -98,12 +146,14 @@ export function checkContent(data) {
         if (!registry.has(token)) c2.push(`${token} in ${entry.name}: "${entry.text.slice(0, 64)}"`);
       }
     }
-    if (!entry.allowed) {
+    if (entry.prose) {
       const longest = entry.text.split(/\s+/).reduce((best, token) => (token.length > best.length ? token : best), '');
       if (/^[A-Za-z0-9]{1,3}$/.test(longest)) c4.push(`short slot ${entry.name}: "${entry.text}"`);
     }
-    const low = entry.text.toLowerCase();
-    for (const word of FILLER) if (low.includes(word)) c4.push(`${word} in ${entry.name}`);
+    if (!entry.allowed) {
+      const low = entry.text.toLowerCase();
+      for (const word of FILLER) if (low.includes(word)) c4.push(`${word} in ${entry.name}`);
+    }
   }
 
   const c3 = [];

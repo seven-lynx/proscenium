@@ -1,77 +1,151 @@
 {
-  "title": "Counterform",
-  "meta": "Counterform: a five chapter specimen drawn on one canvas, with a static reading twin at the same address.",
+  "title": "Counterform: a specimen of Newsreader in five chapters",
+  "meta": "A specimen sheet for Newsreader: one text face measured at caption size and at display size, across five cuts, and in Hebrew.",
   "face": {
-    "family": "Cascadia Code",
-    "cuts": "400",
-    "licence": "SIL OFL 1.1"
+    "family": "Newsreader",
+    "cuts": "200 to 800",
+    "licence": "SIL Open Font License 1.1",
+    "masters": ["display", "text"]
   },
   "chrome": {
-    "status": "Loading",
-    "skip": "Skip intro",
-    "rail": ["One glyph", "The field", "Weight", "Margin", "Context"]
+    "status": "01 / 05",
+    "skip": "Skip to the reading version",
+    "railHeader": "Chapters",
+    "rail": ["The sheet", "Size", "Weight", "Measure", "Direction"]
   },
   "cover": {
+    "kicker": "Specimen 01 / Newsreader / Text and display",
     "title": "Counterform",
-    "deck": "A specimen in five chapters on one canvas. There is no page to scroll; the camera is the page."
+    "deck": "A letter is mostly hole. Newsreader keeps its counters open down to caption size, and this sheet measures what that costs at every size it is asked to hold.",
+    "provenance": [
+      "Newsreader, five cuts, 200 to 800",
+      "Latin, two optical masters; Hebrew, one",
+      "Length {words} words",
+      "Set in the face it measures"
+    ],
+    "mark": { "label": "the counter of the o", "value": "{counter} px at {size} px" },
+    "fit": { "label": "Fit {cap} px cap / {width} px wide" },
+    "glyphset": { "label": "Glyph set", "value": "{glyphs} characters, Latin; {hebrewGlyphs} Hebrew" }
   },
   "chapters": [
     {
-      "id": "one",
-      "title": "One glyph",
-      "body": [
-        "Every letter starts as a set of strokes that have not yet agreed to become a shape. This one assembles while the machinery behind it reports what is actually ready, not what a timer hopes is ready."
-      ]
+      "id": "sheet",
+      "number": 1,
+      "title": "The sheet",
+      "kicker": "01 / The sheet"
     },
     {
-      "id": "two",
-      "title": "The field",
-      "body": [
-        "A thousand outlines recede through the camera and resolve into fill as they arrive. The measure never changes: one world unit is one pixel at the focal plane, so a 40 pixel letter is 40 pixels at every density."
-      ]
+      "id": "size",
+      "number": 2,
+      "title": "Size",
+      "kicker": "02 / Size",
+      "headline": "The counter reads before the stroke does.",
+      "deck": "One sentence at five sizes, from poster to caption. Every line is labeled with its cut, its master and its size, and the counter is measured at each.",
+      "sentence": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "pairTitle": "One line, two masters, 11 px",
+      "pairLabelA": "display master, drawn at 72",
+      "pairLabelB": "text master, drawn at 11",
+      "pairCaption": "The display master was drawn for the cover and set at 11 px here. Its counters close and its hairlines thin. The text master was drawn for this size, and it is the one the rest of this sheet is set in.",
+      "control": { "label": "Master", "states": ["Text", "Display"], "hint": "Press to switch the pair." },
+      "footnote": "Counter width is measured at the optical midline of the o, in pixels at the size shown. At 22 px and below every line here is set from the text master; the pair is the one exception, and it exists to show why."
     },
     {
-      "id": "three",
+      "id": "weight",
+      "number": 3,
       "title": "Weight",
-      "body": [
-        "One axis carries the family from thin to black. The join where two forms meet is a seam of light, and the line that crosses it reads right to left in the document while the canvas shows the transliteration it can shape."
-      ]
+      "kicker": "03 / Weight",
+      "headline": "Weight is a loan against the counter.",
+      "deck": "One word, five cuts, 200 to 800. The stroke takes; the hole pays.",
+      "word": "aperture",
+      "extremes": "200 is the lightest cut the family ships; 800 the heaviest.",
+      "bracketLabel": "the loan",
+      "footnote": "Each bracket spans the counter of the a at the midline, in pixels at the size shown. The last row is the loan: the heaviest stroke in the family and the least room inside it. No caption on this sheet is set in 800.",
+      "beat": "The counter of the a at 200, drawn in depth. The camera passes through the hole the heavy cut fills."
     },
     {
-      "id": "four",
-      "title": "Margin",
+      "id": "measure",
+      "number": 4,
+      "title": "Measure",
+      "kicker": "04 / Measure",
+      "headline": "A column is a width before it is a face.",
+      "deck": "Newsreader 400, seventeen on twenty-eight, ragged right. The margin counts the line, and the count is the argument.",
       "body": [
-        "Reading is the hard part. This column is drawn in the same canvas as everything else, and it is still text: selectable, copyable, and announced by a live region when the chapter changes.",
-        "A caret follows the chapter progress and then recedes. Five labels along the margin take a pointer, a keyboard walk, and one focus ring that meets contrast against the ink."
-      ]
+        "Sixty to seventy characters is a habit of the eye, not a law of the page. Past eighty, the return gets lost and the reader takes the same line twice; under forty, the sentence breaks where it did not want to and the reader carries the break into the next line.",
+        "This column is set at seventeen on twenty-eight. At that size a letter is still mostly hole: the counters of e and a stay open, and the word spaces stay wider than the counters inside the words, which is what keeps a line from reading as a picket fence.",
+        "Set the same text at fifteen on twenty and the page still works, but the argument thins. The counters narrow, the word spaces look wider than they measure, and the paragraph becomes a texture you look at instead of a sentence you follow."
+      ],
+      "control": { "label": "Measure", "states": ["25 em", "30 em", "36 em"], "hint": "Press to change the column. The count follows." },
+      "margin": [
+        { "label": "Measure", "value": "{chars} characters / {px} px" },
+        { "label": "Leading", "value": "{leading} px, {ratio}" },
+        { "label": "Cut", "value": "Newsreader 400, text master, 17 px" }
+      ],
+      "footnote": "Measure bounds after Rutter, The Elements of Typographic Style Applied to the Web, 2.1.2 (webtypography.net/2.1.2)."
     },
     {
-      "id": "five",
-      "title": "Context",
-      "body": [
-        "If the graphics context goes away, the chapter stays. The card that replaces it says what happened, offers a way back, and never pretends the page was never there. With no usable context, or with reduced motion asked for, the twin at this URL carries all of it as plain reading."
-      ]
+      "id": "direction",
+      "number": 5,
+      "title": "Direction",
+      "kicker": "05 / Direction",
+      "headline": "The page turns. The letters do not.",
+      "deck": "The same claim in Hebrew, set in Frank Ruhl Libre and read from the right. Nothing is reflected; the line begins where the Latin line ends.",
+      "transliterationLabel": "Transliteration",
+      "transliteration": "ha-makom ha-reik she-betoch ha-ot eino reik; hu ma she-ha-ot shomeret.",
+      "translationLabel": "Translation",
+      "translation": "The empty space inside the letter is not empty; it is what the letter keeps.",
+      "measure": { "label": "Measure", "value": "Hebrew {heChars} characters, Latin {latChars} characters, both at 30 em" },
+      "back": "Back to the first line"
     }
   ],
   "hebrew": {
-    "sentence": "\u05e9\u05dc\u05d5\u05dd",
-    "transliteration": "shalom"
-  },
-  "twin": {
-    "note": "This is the static reading page at the same address. It is used when the canvas cannot run: WebGL2 is unavailable, the graphics context was lost for good, or reduced motion was requested."
+    "sentence": "\u05d4\u05de\u05e7\u05d5\u05dd \u05d4\u05e8\u05d9\u05e7 \u05e9\u05d1\u05ea\u05d5\u05da \u05d4\u05d0\u05d5\u05ea \u05d0\u05d9\u05e0\u05d5 \u05e8\u05d9\u05e7; \u05d4\u05d5\u05d0 \u05de\u05d4 \u05e9\u05d4\u05d0\u05d5\u05ea \u05e9\u05d5\u05de\u05e8\u05ea.",
+    "lines": [
+      "\u05d4\u05de\u05e7\u05d5\u05dd \u05d4\u05e8\u05d9\u05e7 \u05e9\u05d1\u05ea\u05d5\u05da",
+      "\u05d4\u05d0\u05d5\u05ea \u05d0\u05d9\u05e0\u05d5 \u05e8\u05d9\u05e7; \u05d4\u05d5\u05d0",
+      "\u05de\u05d4 \u05e9\u05d4\u05d0\u05d5\u05ea \u05e9\u05d5\u05de\u05e8\u05ea."
+    ]
   },
   "colophon": {
-    "licences": "Cascadia Code, SIL Open Font License 1.1, subset to the characters on this sheet.",
-    "invented": "The studio, the sheet and the copy are invented; the face is not."
+    "licences": "Both under the SIL Open Font License 1.1; the licence text ships beside the atlases, and the atlases are subsets.",
+    "invented": "The sheet is ours. The face is theirs. Every measurement on it is taken from the atlases that draw it.",
+    "reduced": "Under reduced motion this address serves the reading version of the sheet, with the same chapters in the same order.",
+    "rows": [
+      "Counterform, specimen 01",
+      "Newsreader, Production Type, five cuts, 200 to 800",
+      "Frank Ruhl Libre, The Frank Ruhl Libre Project Authors"
+    ]
   },
-  "numbers": {},
+  "numbers": {
+    "cuts": [200, 300, 400, 600, 800],
+    "sizes": [96, 76, 72, 48, 32, 22, 17, 15, 11],
+    "caption": 11,
+    "pairSize": 11,
+    "pairMaster": 72,
+    "rowSize": 76,
+    "leading": 28,
+    "measures": ["25 em", "30 em", "36 em"],
+    "position": "01 / 05",
+    "chapterKickers": ["01 / The sheet", "02 / Size", "03 / Weight", "04 / Measure", "05 / Direction"],
+    "cutsRange": "200 to 800",
+    "licenceVersion": "1.1",
+    "reference": "2.1.2",
+    "counters": [0.9, 1.1, 1.4, 2.2, 2.6],
+    "words": 184,
+    "glyphs": 95,
+    "hebrewGlyphs": 27
+  },
   "specimen": [
-    {
-      "id": "cover-wordmark",
-      "text": "Counterform",
-      "cut": "400",
-      "master": "display",
-      "size": 96
-    }
+    { "id": "cover-wordmark", "text": "Counterform", "cut": 400, "master": "display", "size": 96 },
+    { "id": "size-48", "text": "The counter is the part of the letter that is not ink,", "cut": 400, "master": "display", "size": 48, "label": "Newsreader 400 / display / 48 px / counter {c48} px" },
+    { "id": "size-32", "text": "The counter is the part of the letter that is not ink,", "cut": 400, "master": "display", "size": 32, "label": "Newsreader 400 / display / 32 px / counter {c32} px" },
+    { "id": "size-22", "text": "The counter is the part of the letter that is not ink,", "cut": 400, "master": "text", "size": 22, "label": "Newsreader 400 / text / 22 px / counter {c22} px" },
+    { "id": "size-15", "text": "The counter is the part of the letter that is not ink,", "cut": 400, "master": "text", "size": 15, "label": "Newsreader 400 / text / 15 px / counter {c15} px" },
+    { "id": "size-11", "text": "The counter is the part of the letter that is not ink,", "cut": 400, "master": "text", "size": 11, "label": "Newsreader 400 / text / 11 px / counter {c11} px" },
+    { "id": "weight-200", "text": "aperture", "cut": 200, "master": "display", "size": 76, "label": "Newsreader 200 / display / 76 px / counter {w200} px" },
+    { "id": "weight-300", "text": "aperture", "cut": 300, "master": "display", "size": 76, "label": "Newsreader 300 / display / 76 px / counter {w300} px" },
+    { "id": "weight-400", "text": "aperture", "cut": 400, "master": "display", "size": 76, "label": "Newsreader 400 / display / 76 px / counter {w400} px" },
+    { "id": "weight-600", "text": "aperture", "cut": 600, "master": "display", "size": 76, "label": "Newsreader 600 / display / 76 px / counter {w600} px" },
+    { "id": "weight-800", "text": "aperture", "cut": 800, "master": "display", "size": 76, "label": "Newsreader 800 / display / 76 px / counter {w800} px" },
+    { "id": "measure-column", "text": "Sixty to seventy characters is a habit of the eye,", "cut": 400, "master": "text", "size": 17 }
   ]
 }
