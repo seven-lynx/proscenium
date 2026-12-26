@@ -94,8 +94,10 @@ uniform float u_rotX;
 #define MAX_DISTANCE 4.0
 
 const vec3 PAPER = vec3(${PAPER.map((value) => value.toFixed(4)).join(', ')});
-const vec3 IRON = vec3(0.16, 0.165, 0.162);
-const vec3 PATCH = vec3(0.105, 0.085, 0.072);
+const vec3 IRON = vec3(0.145, 0.150, 0.146);
+// A lifted coat shows bare iron: lighter and smoother than the paint around it, with a lip that
+// catches the raking key. A darker patch would read as a shadow, not as damage.
+const vec3 PATCH = vec3(0.225, 0.205, 0.180);
 const vec3 DIAL = vec3(0.88, 0.87, 0.82);
 const vec3 BRASS = vec3(0.52, 0.40, 0.16);
 
@@ -111,6 +113,10 @@ float sdCylY(vec3 p, float halfHeight, float radius) {
   vec2 d = vec2(length(p.xz) - radius, abs(p.y) - halfHeight);
   return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
 }
+float sdCylX(vec3 p, float halfLength, float radius) {
+  vec2 d = vec2(length(p.yz) - radius, abs(p.x) - halfLength);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
 float sdCylZ(vec3 p, float halfDepth, float radius) {
   vec2 d = vec2(length(p.xy) - radius, abs(p.z) - halfDepth);
   return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
@@ -120,6 +126,13 @@ float sdTorusZ(vec3 p, float major, float minor) {
   return length(q) - minor;
 }
 vec2 opU(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
+
+// A rectangular ring in the xy plane: between an outer and an inner rectangle, with the inner
+// rectangle as the hole. Subtracting a deep inner box instead would fill the face with a phantom
+// slab, which is what flattened every plate to one shadowed value.
+float ring2(vec2 q, vec2 outer, vec2 inner) {
+  return max(max(abs(q.x) - outer.x, abs(q.y) - outer.y), -(max(abs(q.x) - inner.x, abs(q.y) - inner.y)));
+}
 
 vec2 map(vec3 p) {
   if (abs(u_rotX) > 0.0001) {
@@ -133,6 +146,21 @@ vec2 map(vec3 p) {
   vec3 plate = vec3(halfWidth, halfHeight, halfDepth);
 
   vec2 res = vec2(sdBox(p, plate), 1.0);
+  // A cast bevel on both faces: 5 mm proud, 2.5 mm thick. The edge is the only part of a flat
+  // backplate that can carry a highlight, and without it plate 4 was a black rectangle.
+  float frontFrame = max(
+    ring2(p.xy, vec2(halfWidth - 0.006, halfHeight - 0.006), vec2(halfWidth - 0.020, halfHeight - 0.024)),
+    abs(p.z - (halfDepth + 0.0025)) - 0.0025
+  );
+  res = opU(res, vec2(frontFrame, 1.0));
+  float backFrame = max(
+    ring2(p.xy, vec2(halfWidth - 0.006, halfHeight - 0.006), vec2(halfWidth - 0.022, halfHeight - 0.026)),
+    abs(p.z + halfDepth + 0.0035) - 0.0035
+  );
+  res = opU(res, vec2(backFrame, 1.0));
+  // The casting seam, a thin raised line below the dial; the rear shows it too.
+  res = opU(res, vec2(sdBox(p - vec3(0.0, -0.175, halfDepth + 0.0012), vec3(halfWidth - 0.024, 0.0012, 0.0012)), 1.0));
+  res = opU(res, vec2(sdBox(p - vec3(0.0, -0.175, -halfDepth - 0.0012), vec3(halfWidth - 0.024, 0.0012, 0.0012)), 1.0));
   // The scale slot is a shallow subtraction on the face, not a hole through the body.
   float slot = sdBox(p - vec3(-halfWidth + 0.024, -0.10, halfDepth), vec3(0.009, 0.15, 0.0016));
   res.x = max(res.x, -slot);
@@ -140,7 +168,8 @@ vec2 map(vec3 p) {
   // The bezel ring: an outer cylinder minus an inner one, 22 mm proud of the face.
   vec3 bezel = p - vec3(0.0, u_bezelY, halfDepth + 0.011);
   float ring = max(sdCylZ(bezel, 0.011, 0.084), -sdCylZ(bezel, 0.016, 0.074));
-  res = opU(res, vec2(ring, 4.0));
+  // The ring is the same painted iron as the plate; only the three lifted patches are bare metal.
+  res = opU(res, vec2(ring, 1.0));
 
   // The dial sits in a 4 mm recess under clear glass. The glass is drawn as the sheen on the dial,
   // not as a second opaque disc: a clear cover that hides the face is not clear.
@@ -161,10 +190,18 @@ vec2 map(vec3 p) {
   res = opU(res, vec2(sdBox(p - vec3(0.080, halfHeight - 0.030, -halfDepth - 0.006), vec3(0.030, 0.017, 0.006)), 1.0));
   res = opU(res, vec2(sdCylZ(p - vec3(-0.080, halfHeight - 0.030, -halfDepth - 0.012), 0.004, 0.008), 5.0));
   res = opU(res, vec2(sdCylZ(p - vec3(0.080, halfHeight - 0.030, -halfDepth - 0.012), 0.004, 0.008), 5.0));
-  res = opU(res, vec2(sdCylY(p - vec3(0.145, -0.160, 0.004), 0.120, 0.004), 5.0));
+  // The rear bosses that carry the thread: a 22 mm pad around each lug, so the rear view has two
+  // edges to read rather than two dots on a slab.
+  res = opU(res, vec2(sdCylZ(p - vec3(-0.080, halfHeight - 0.030, -halfDepth - 0.010), 0.006, 0.022), 1.0));
+  res = opU(res, vec2(sdCylZ(p - vec3(0.080, halfHeight - 0.030, -halfDepth - 0.010), 0.006, 0.022), 1.0));
+  // The brass pin lies on the paper at the foot of the plate, where a catalog photograph leaves it,
+  // rather than standing in mid-air beside the object.
+  res = opU(res, vec2(sdCylX(p - vec3(0.020, -halfHeight - 0.010, 0.020), 0.120, 0.004), 5.0));
 
   // Three patches where the coat has lifted, at the sizes the condition table prints.
-  res = opU(res, vec2(sdBox(p - u_patchA, vec3(0.0205, 0.0095, 0.0008)), 4.0));
+  // A is 41 mm along the ring and 10 mm across its face: the rest of the 19 mm wraps the ring's
+  // inner corner. A box 19 mm deep would cover the dial glass, which the table says is unclouded.
+  res = opU(res, vec2(sdBox(p - u_patchA, vec3(0.0205, 0.0050, 0.0008)), 4.0));
   res = opU(res, vec2(sdBox(p - u_patchB, vec3(0.0110, 0.0070, 0.0008)), 4.0));
   res = opU(res, vec2(sdBox(p - u_patchC, vec3(0.0045, 0.0030, 0.0008)), 4.0));
   return res;
@@ -231,22 +268,45 @@ void main() {
   if (material > 0.5) {
     vec3 p = u_eye + ray * t;
     vec3 n = normalAt(p);
+    vec3 viewDir = normalize(u_eye - p);
     float key = max(dot(n, light), 0.0);
-    float fill = u_fill * (0.5 + 0.5 * n.y);
+    // A low bounce from the paper keeps the underside from closing into a silhouette, and a
+    // hemispheric fill does the rest; neither is allowed to lift the face past the tone floor.
+    vec3 bounceDir = normalize(vec3(0.55, -0.42, 0.60));
+    float bounce = max(dot(n, bounceDir), 0.0) * 0.16;
+    float fill = u_fill * (0.55 + 0.45 * n.y);
+    float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+    // Cast iron is not one value: two cheap hashes at different scales vary the albedo by about
+    // nine percent, which is what stops a 210 mm plate reading as a flat fill.
+    float variation = 0.5 * hash(floor(p.xy * 1800.0)) + 0.5 * hash(floor(p.xy * 260.0) + 17.0);
     vec3 albedo = material > 4.5 ? BRASS : material > 3.5 ? PATCH : material > 1.5 ? DIAL : IRON;
-    colour = albedo * (0.55 + 0.55 * key + fill);
+    float roughness = material > 3.5 ? 0.62 : 0.30;
+    colour = albedo * (0.50 + 0.80 * key + fill + bounce) * (0.90 + 0.18 * variation);
+    // The cast edge: a grazing-angle term weighted by the key, so the plate has a lit lip on the
+    // side the light comes from and a quiet one opposite.
+    colour += albedo * fresnel * (0.55 + 0.45 * key) * 2.2;
+    vec3 halfDir = normalize(light + viewDir);
+    float spec = pow(max(dot(n, halfDir), 0.0), mix(96.0, 18.0, roughness));
+    colour += vec3(0.44, 0.44, 0.43) * spec * (material > 3.5 ? 0.18 : 0.50);
     if (material > 1.5 && material < 2.5) {
-      colour = mix(colour, PAPER, 0.75);
+      colour = mix(colour, PAPER, 0.82);
       float angle = atan(p.y - u_bezelY, p.x) / 6.2831853 + 0.5;
       float radius = length(p.xy - vec2(0.0, u_bezelY));
       float tick = step(0.86, fract(angle * 30.0)) * step(0.052, radius) * step(radius, 0.070);
       colour = mix(colour, DIAL * 0.25, tick * 0.8);
-      vec3 halfDir = normalize(light + (-ray));
+      // The glass: a raking sheen across the upper left of the dial, not a uniform white disc.
+      float sheen = smoothstep(0.10, 0.78, 0.55 * (1.0 - abs(local.x - 0.42)) + 0.45 * (1.0 - abs(local.y - 0.58)));
+      colour += vec3(0.10, 0.105, 0.11) * sheen;
       colour += vec3(0.30) * pow(max(dot(n, halfDir), 0.0), 64.0);
     }
 #if SHADOW
     colour *= shadowAt(p + n * 0.002, light);
 #endif
+    // The glass sits 8 mm inside the bezel, so the raking key throws the ring's shadow across it.
+    // A tide gauge's dial has to stay legible: the face keeps its own light under the shadow.
+    if (material > 1.5 && material < 2.5) {
+      colour = max(colour, DIAL * (0.62 + 0.20 * key));
+    }
   } else {
 #if SHADOW
     // The analytic contact darkening: the object stands on paper, and the shadow falls to its right.
@@ -324,9 +384,13 @@ export function createGauge(gl, { record, tier = 'high', onError = () => {} } = 
   const bezelY = (record.height * MM) / 2 - (record.bezel * MM) / 2 - 10 * MM;
   const wellX = (record.width * MM) / 2 - 35 * MM;
   const wellY = -(record.height * MM) / 2 + (record.travel * MM) / 2;
+  // The patches are a lifted coat, 0.8 mm of it: they sit on the paint, not 22 mm in front of the
+  // face where the old uniforms put them.
+  // A is on the bezel ring at ten o'clock, B on the plate's lower left, C on the float-well
+  // flange: the three places the condition table prints, at the sizes it prints.
   const patchA = [-0.0559, bezelY + 0.0559, (record.depth * MM) / 2 + 0.0228];
-  const patchB = [-0.0559, bezelY - 0.0559, (record.depth * MM) / 2 + 0.0228];
-  const patchC = [wellX, -(record.height * MM) / 2 + 0.045, (record.depth * MM) / 2 + 0.0268];
+  const patchB = [-0.045, -0.10, (record.depth * MM) / 2 + 0.0008];
+  const patchC = [wellX, -(record.height * MM) / 2 + 0.045, (record.depth * MM) / 2 + 0.0008];
   const dim = [record.width * MM, record.height * MM, record.depth * MM];
 
   function setCommon(rect, view) {
@@ -334,7 +398,19 @@ export function createGauge(gl, { record, tier = 'high', onError = () => {} } = 
     gl.uniform4f(uniforms.rect, rect.x, rect.y, rect.w, rect.h);
     gl.uniform3f(uniforms.eye, view.eye[0], view.eye[1], view.eye[2]);
     gl.uniform3f(uniforms.target, view.target[0], view.target[1], view.target[2]);
-    gl.uniform3f(uniforms.light, 0.42, 0.52, 0.74);
+    // Key from the upper left of the camera, eight degrees of elevation and twenty degrees off
+    // it, as the direction states. The light travels with the view: a world-fixed key leaves the
+    // rear plate facing away from it, which is why plate 4 was a black rectangle.
+    const forward = normalize3([view.target[0] - view.eye[0], view.target[1] - view.eye[1], view.target[2] - view.eye[2]]);
+    const upHint = Math.abs(forward[1]) > 0.98 ? [0, 0, -1] : [0, 1, 0];
+    const right = normalize3(cross3(forward, upHint));
+    const up = cross3(right, forward);
+    const light = normalize3([
+      -0.42 * right[0] + 0.55 * up[0] - 0.72 * forward[0],
+      -0.42 * right[1] + 0.55 * up[1] - 0.72 * forward[1],
+      -0.42 * right[2] + 0.55 * up[2] - 0.72 * forward[2],
+    ]);
+    gl.uniform3f(uniforms.light, light[0], light[1], light[2]);
     gl.uniform1f(uniforms.fill, fill);
     gl.uniform1f(uniforms.near, 0.05);
     gl.uniform1f(uniforms.far, 40.0);
