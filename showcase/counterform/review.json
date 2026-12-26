@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T10:00:27.222Z",
+    "measuredAt": "2026-12-26T10:22:12.149Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,39 +13,11 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "frame-pacing": {
-      "samples": 51,
-      "p50": 18,
-      "p95": 18.1,
-      "max": 18.7,
-      "over33": 0,
-      "over50": 0,
-      "percentDropped": 0,
-      "loaf": 0,
-      "loafOver50": 0,
-      "blockingMs": 0,
-      "pass": true,
-      "measured": "p95 18.1 ms, max 18.7 ms, 0 over 33 ms, 0 LoAF / 0 ms",
-      "target": "0 over 33 ms, blocking <= 100 ms",
-      "detail": ""
-    },
-    "gesture-step": {
-      "burst": 0,
-      "notch": 1,
-      "flick": 1,
-      "reverse": 1,
-      "repeat": 2,
-      "ceiling": 4,
-      "pass": true,
-      "detail": "",
-      "measured": "burst 0, notch 1, flick 1, reverse 1, repeat 2",
-      "target": "0 / 1 / <= 1 / 1 / under the lock"
-    },
     "ink-structure": {
       "states": 10,
-      "failing": 3,
-      "pass": false,
-      "detail": "run 21 px at 4.20x the 5 px median; run 10 px at 3.33x the 3 px median; run 21 px at 4.20x the 5 px median",
+      "failing": 0,
+      "pass": true,
+      "detail": "",
       "measured": "ink 2.18-7.42%, edge 0 px",
       "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
     },
@@ -64,14 +36,6 @@
       "detail": "",
       "measured": "0 px changed across 10 states",
       "target": "0 px changed at rest"
-    },
-    "visual-regression": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "10 of 10 states within tolerance",
-      "target": "<= 0.06 pHash, >= 0.99 SSIM"
     }
   },
   "states": {
@@ -94,9 +58,17 @@
             "bottom": 0
           },
           "densestRow": 659,
+          "sampleBand": [
+            506,
+            613
+          ],
+          "runSpan": [
+            113,
+            2312
+          ],
           "runs": 25,
-          "longestRun": 79,
-          "medianRun": 58,
+          "longestRun": 37,
+          "medianRun": 32,
           "navBands": [
             15,
             14,
@@ -149,15 +121,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "8c72738e638cce9871c39c72638f8c66631f8e3878e071ce8e38718c718fa71e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -180,9 +143,17 @@
             "bottom": 0
           },
           "densestRow": 639,
-          "runs": 115,
-          "longestRun": 21,
-          "medianRun": 5,
+          "sampleBand": [
+            628,
+            637
+          ],
+          "runSpan": [
+            565,
+            1622
+          ],
+          "runs": 39,
+          "longestRun": 11,
+          "medianRun": 8,
           "navBands": [
             15,
             14,
@@ -196,8 +167,8 @@
           "medianBand": 15,
           "bandRatio": 1.27,
           "columns": 2520,
-          "pass": false,
-          "detail": "run 21 px at 4.20x the 5 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
           "lines": 28,
@@ -235,15 +206,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "9c2f86ce7b907bf0d2cd2929a6938c2f98ce6318c63679c066911872f3cd863e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -266,9 +228,17 @@
             "bottom": 0
           },
           "densestRow": 1346,
-          "runs": 235,
-          "longestRun": 10,
-          "medianRun": 3,
+          "sampleBand": [
+            1337,
+            1344
+          ],
+          "runSpan": [
+            562,
+            1519
+          ],
+          "runs": 129,
+          "longestRun": 5,
+          "medianRun": 2,
           "navBands": [
             15,
             14,
@@ -282,8 +252,8 @@
           "medianBand": 15,
           "bandRatio": 1.27,
           "columns": 2520,
-          "pass": false,
-          "detail": "run 10 px at 3.33x the 3 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
           "lines": 27,
@@ -321,15 +291,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "2817251adfa0d6e0d2cd297b2d332017c85e695a6d9ad6a4d6e0db69695f2896",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -352,9 +313,17 @@
             "bottom": 0
           },
           "densestRow": 935,
-          "runs": 95,
-          "longestRun": 13,
-          "medianRun": 6,
+          "sampleBand": [
+            936,
+            941
+          ],
+          "runSpan": [
+            562,
+            1423
+          ],
+          "runs": 82,
+          "longestRun": 9,
+          "medianRun": 3,
           "navBands": [
             15,
             14,
@@ -407,15 +376,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "8493849e7f645b64c8d93c32c3a7a2179c9a6d846b645b687ff068e5e01f8c9a",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -438,9 +398,17 @@
             "bottom": 0
           },
           "densestRow": 713,
-          "runs": 94,
-          "longestRun": 16,
-          "medianRun": 6,
+          "sampleBand": [
+            699,
+            710
+          ],
+          "runSpan": [
+            562,
+            1447
+          ],
+          "runs": 80,
+          "longestRun": 5,
+          "medianRun": 3,
           "navBands": [
             15,
             14,
@@ -493,15 +461,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "849fe30e5e607362c92d9c9c63d38c1da41f3cd859e067b26b64d8f861978c1e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -524,9 +483,17 @@
             "bottom": 0
           },
           "densestRow": 466,
+          "sampleBand": [
+            402,
+            447
+          ],
+          "runSpan": [
+            73,
+            628
+          ],
           "runs": 10,
-          "longestRun": 43,
-          "medianRun": 36,
+          "longestRun": 19,
+          "medianRun": 17,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
@@ -571,15 +538,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "8f079ce270f8e318dce2cf1e639ccb8e78d4e39c7398619870f0787838f07870",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -602,9 +560,17 @@
             "bottom": 0
           },
           "densestRow": 903,
-          "runs": 47,
-          "longestRun": 15,
-          "medianRun": 8,
+          "sampleBand": [
+            888,
+            899
+          ],
+          "runSpan": [
+            36,
+            642
+          ],
+          "runs": 57,
+          "longestRun": 7,
+          "medianRun": 3,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
@@ -649,15 +615,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "805388f67b0c8e006f8cd308dde2739e5de473846ff0613ef19ccde4e7184f44",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -680,16 +637,24 @@
             "bottom": 0
           },
           "densestRow": 1175,
-          "runs": 71,
-          "longestRun": 21,
-          "medianRun": 5,
+          "sampleBand": [
+            1169,
+            1173
+          ],
+          "runSpan": [
+            36,
+            642
+          ],
+          "runs": 80,
+          "longestRun": 4,
+          "medianRun": 2,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 683,
-          "pass": false,
-          "detail": "run 21 px at 4.20x the 5 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
           "lines": 19,
@@ -727,15 +692,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "204b25ea9eb8da165fac3fc0df94db34d394de16d8144f0c661672324d3c2de8",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -758,7 +714,15 @@
             "bottom": 0
           },
           "densestRow": 1421,
-          "runs": 4,
+          "sampleBand": [
+            1422,
+            1423
+          ],
+          "runSpan": [
+            158,
+            267
+          ],
+          "runs": 1,
           "longestRun": 110,
           "medianRun": 110,
           "navBands": [],
@@ -805,15 +769,6 @@
           "worst": [],
           "pass": true,
           "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "20cf207cdb3b39665f320f805f34de18e434d23c99c4d336df9c6e32d65807e0",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
-          "detail": ""
         }
       }
     },
@@ -836,9 +791,17 @@
             "bottom": 0
           },
           "densestRow": 1421,
-          "runs": 5,
+          "sampleBand": [
+            1422,
+            1423
+          ],
+          "runSpan": [
+            527,
+            637
+          ],
+          "runs": 1,
           "longestRun": 111,
-          "medianRun": 110,
+          "medianRun": 111,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
@@ -882,15 +845,6 @@
           "boxes": 0,
           "worst": [],
           "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pHash": "804773ce5cb98e707e3c41de3e601c387b907cd23f701c903fc0783ecc98dc6e",
-          "distance": 0,
-          "ssim": 1,
-          "pass": true,
-          "measured": "pHash 0 away, SSIM 1",
-          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }

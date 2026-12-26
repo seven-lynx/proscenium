@@ -110,6 +110,37 @@ test('row A names edge ink, a nav band and a run that two glyphs fused into', ()
   assert.equal(glyphRow.runs, 40);
 });
 
+test('row A samples runs at the x-height midline, so a serif foot is not a fused glyph', () => {
+  // Five stems 5 px wide, four 5 px gaps: at the baseline two stems grow a serif foot 20 px
+  // wide, which makes the baseline the densest row. A serif foot is legitimate ink, so the
+  // run row must not sample it: the x-height midline band holds only the stems.
+  const serif = frame(200, 120, (x, y) => {
+    const stem = (x >= 20 && x < 25) || (x >= 35 && x < 40) || (x >= 50 && x < 55) || (x >= 65 && x < 70) || (x >= 80 && x < 85);
+    const foot = y >= 78 && y < 81 && ((x >= 12 && x < 32) || (x >= 57 && x < 77));
+    const body = y >= 40 && y < 81 && stem;
+    return body || foot ? PAPER : GROUND;
+  });
+  const serifRow = inkRow(serif, { dpr: 1 });
+  assert.ok(serifRow.densestRow >= 78, 'the serif feet make the baseline region the densest row');
+  assert.equal(serifRow.longestRun, 5, 'the baseline row is not sampled');
+  assert.equal(serifRow.medianRun, 5);
+  assert.deepEqual(serifRow.sampleBand, [50, 70], 'the band is the middle half of the stem extent');
+  assert.equal(inkVerdict(serifRow).pass, true, 'a 20 px foot at the baseline is not a fused glyph');
+
+  // The same line with two glyphs fused through the x-height: the run is still caught.
+  const fused = frame(200, 120, (x, y) => {
+    const solid = x >= 50 && x < 110;
+    const stem = (x >= 20 && x < 25) || (x >= 35 && x < 40) || (x >= 120 && x < 125) || (x >= 135 && x < 140);
+    return y >= 40 && y < 81 && (solid || stem) ? PAPER : GROUND;
+  });
+  const fusedRow = inkRow(fused, { dpr: 1 });
+  assert.equal(fusedRow.longestRun, 60);
+  assert.equal(fusedRow.medianRun, 5);
+  const fusedVerdict = inkVerdict(fusedRow);
+  assert.equal(fusedVerdict.pass, false, 'a 60 px run through the x-height is fused glyphs');
+  assert.match(fusedVerdict.detail, /run 60 px at 12\.00x the 5 px median/);
+});
+
 test('row B measures the line box against its own backdrop, not the page ground', () => {
   const dim = frame(400, 200, (x, y) => (y >= 40 && y < 52 && x >= 20 && x < 220 && stroke(x) ? DIM : GROUND));
   const lines = textLines(dim).lines;

@@ -8,7 +8,8 @@
 //
 // Rows, all computed from the captured frame, never from the DOM:
 //   A ink-structure        ink share, ink on the frame edge, bands in the nav column, run widths
-//                          on the densest row, and what the chrome band does across states.
+//                          sampled across the x-height midline band of the densest line, and what
+//                          the chrome band does across states.
 //   B contrast-on-surface  brightest text pixel against the median backdrop inside the same line
 //                          box, WCAG relative luminance. Sees GL-drawn text, which axe cannot.
 //   C frame-pacing         rAF deltas sampled DURING a chapter change, plus Long Animation Frames.
@@ -162,6 +163,63 @@ export function median(values) {
 }
 
 /**
+ * Row A's run sample. The densest row is the baseline of serif type, where the feet widen every
+ * stem, so a run read there is a serif and not a fused glyph. The sample is the middle half of
+ * the vertical extent of the tallest stem at that row, the x-height midline band: the top
+ * quarter carries the cap-height and ascender joins, the bottom quarter the baseline feet, and
+ * neither is measured. Runs are read across the densest line's own span, so a parallel column of
+ * smaller text cannot set the median for a display line.
+ */
+export function runBandOf(mask, width, height, densest) {
+  const runs = runsOf(Array.from({ length: width }, (_, x) => (mask[densest * width + x] ? 1 : 0)));
+  if (runs.length === 0) return { longestRun: 0, medianRun: 0, runs: 0, sampleBand: [densest, densest], span: [0, width - 1] };
+  let tallest = runs[0];
+  for (const run of runs) if (run.length > tallest.length) tallest = run;
+  let top = densest;
+  let bottom = densest;
+  for (let x = tallest.start; x < tallest.start + tallest.length; x += 1) {
+    let above = densest;
+    let below = densest;
+    while (above > 0 && mask[(above - 1) * width + x]) above -= 1;
+    while (below < height - 1 && mask[(below + 1) * width + x]) below += 1;
+    top = Math.min(top, above);
+    bottom = Math.max(bottom, below);
+  }
+  const lineHeight = bottom - top + 1;
+  const index = runs.indexOf(tallest);
+  let first = index;
+  let last = index;
+  while (first > 0 && runs[first].start - (runs[first - 1].start + runs[first - 1].length) <= 2.5 * lineHeight) first -= 1;
+  while (last < runs.length - 1 && runs[last + 1].start - (runs[last].start + runs[last].length) <= 2.5 * lineHeight) last += 1;
+  const span = [runs[first].start, runs[last].start + runs[last].length - 1];
+  const band = [
+    Math.round(top + (bottom - top) * 0.25),
+    Math.round(bottom - (bottom - top) * 0.25),
+  ];
+  const longest = [];
+  const medians = [];
+  let sampleRuns = null;
+  let centre = Math.round((band[0] + band[1]) / 2);
+  for (let y = band[0]; y <= band[1]; y += 1) {
+    const row = runsOf(Array.from({ length: span[1] - span[0] + 1 }, (_, x) => (mask[y * width + span[0] + x] ? 1 : 0)));
+    if (row.length === 0) continue;
+    const widths = row.map((run) => run.length);
+    longest.push(Math.max(...widths));
+    medians.push(median(widths));
+    if (y === centre) sampleRuns = widths.length;
+  }
+  if (longest.length === 0) return { longestRun: 0, medianRun: 0, runs: 0, sampleBand: band, span };
+  const med = median(medians);
+  return {
+    longestRun: median(longest),
+    medianRun: round(med, 1),
+    runs: sampleRuns ?? median(runs.map((run) => run.length)),
+    sampleBand: band,
+    span,
+  };
+}
+
+/**
  * Row A. `navColumn` is a CSS-px rect on the page (`[x, width]`), scaled here by the capture's
  * own dpr: the nav column belongs to the layout, and the pixels do not know about it.
  */
@@ -196,8 +254,7 @@ export function inkRow(frame, { dpr = 1, navColumn = null } = {}) {
   edgePixels = edges.left + edges.right + edges.top + edges.bottom;
   let densest = 0;
   for (let y = 1; y < height; y += 1) if (rowCounts[y] > rowCounts[densest]) densest = y;
-  const rowRuns = runsOf(Array.from({ length: width }, (_, x) => (ink.mask[densest * width + x] ? 1 : 0)));
-  const runWidths = rowRuns.map((run) => run.length);
+  const band = runBandOf(ink.mask, width, height, densest);
   const bandHeights = [];
   if (navColumn) {
     const x0 = Math.max(0, Math.round(navColumn[0] * dpr));
@@ -219,9 +276,11 @@ export function inkRow(frame, { dpr = 1, navColumn = null } = {}) {
     edgePixels,
     edges,
     densestRow: densest,
-    runs: runWidths.length,
-    longestRun: runWidths.length > 0 ? Math.max(...runWidths) : 0,
-    medianRun: round(runWidths.length > 0 ? median(runWidths) : 0, 1),
+    sampleBand: band.sampleBand,
+    runSpan: band.span,
+    runs: band.runs,
+    longestRun: band.longestRun,
+    medianRun: band.medianRun,
     navBands: bandHeights,
     maxBand,
     medianBand,

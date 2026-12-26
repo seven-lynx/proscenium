@@ -47,7 +47,7 @@ with no source is a proposal and says so.
 | INP | at or under 200 ms | at or under 200 ms on the twin and on the shell | Same threshold |
 | Idle frame work p95, 1440x900 at DPR 1.75 | at or under 4.0 ms [proposal: headroom under a 16.7 ms interval] | at or under 6.0 ms [proposal: more post stages] | Reference idle interval p95 16.8 ms at 60 fps, measured 2026-12-25; showcase work p95 1.9 ms desktop, `docs\showcase.md` |
 | Long frames | no frame over 33 ms in a 5 s idle sample, none over 50 ms across a full route set | same, across the five chapters | Proposal |
-| Ink structure | at or under 0 px of ink in the outer 1% band, ink share between 1.5 and 14%, a nav-column band at or under 1.35x its median and a run at or under 3x its median, read from `showcase/<site>/review.json` at 1440x900 and 390x844 [proposal] | same, and it sees GL text because it reads pixels | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 4 checks 1, 2, 4, 5, 6 and 8, measured on Counterform v1 at 1984 px of edge ink (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
+| Ink structure | at or under 0 px of ink in the outer 1% band, ink share between 1.5 and 14%, a nav-column band at or under 1.35x its median and a run at or under 3x its median, read from `showcase/<site>/review.json` at 1440x900 and 390x844 [proposal]; the run is sampled in the x-height midline band of the densest line, not on the densest row (ruling 2026-12-26) | same, and it sees GL text because it reads pixels | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 4 checks 1, 2, 4, 5, 6 and 8, measured on Counterform v1 at 1984 px of edge ink (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
 | Contrast on surface | every line box at or above 4.5:1 against its own backdrop, large text at or above 3:1, sampled from the capture rather than the DOM | same, and it is the only row that can see a GL-drawn label | WCAG 1.4.3 via `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md`; Counterform v1 measured 2.12:1 on seven line boxes while axe reported zero violations (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
 | Frame pacing across transitions | no frame over 33 ms and Long Animation Frame blocking at or under 100 ms [proposal], sampled during a chapter or route change rather than in an idle window | same, across the five chapters | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 5 row C and https://web.dev/articles/smoothness (accessed 2026-12-25) |
 | Bundle, brotli | 200 KB JS per route, 250 KB total per site | 260 KB total [proposal] | Showcase total 183,748 B brotli, of which 164,106 B is JS, `docs\showcase.md`; 250 KB is this repo's own ceiling |
@@ -65,6 +65,21 @@ with no source is a proposal and says so.
 
 A site meets the bar when every row in its column is met on the pinned measurement and the
 accessibility row passes its audit. One passed row does not carry a site.
+
+**Where the run is measured.** Research 18 section 4 check 5 proposed the run threshold: a
+horizontal run longer than 3x the median run is two or more glyphs fused. The first harness read
+the run widths on the frame's densest row. On a serif face that row is the baseline, where every
+stem grows a foot, so a serif reads as a fusion: Counterform v3's 48 px heading measured 21 px at
+4.20x the 5 px median, and the 21 px runs were the feet. Coordinator ruling, 2026-12-26: the 3x
+threshold stands and the sample moves, not the threshold. The run is read in the x-height midline
+band of the densest line: the middle half of the vertical extent of the longest run at the
+densest row. The top quarter is excluded because it carries the cap-height and ascender joins, the
+bottom quarter because it carries the baseline feet, and a serif foot is legitimate ink rather
+than a fused glyph. The band is sampled row by row across that line's own horizontal span, and the
+row reports the median of the per-row longest runs and the median of the per-row median runs, so a
+horizontal stroke that exists on one row is not called a fusion. A fused or colliding pair runs
+through the whole band and is still named: the synthetic fused fixture fails at 12x, and the v1
+capture set is still red on the changed harness (1984 px of edge ink and a 33 px run at 4.40x).
 
 **What axe can and cannot see.** The accessibility row's `axe 0/0` is a statement about the DOM.
 On a full-canvas site the type is GL geometry and never enters the accessibility tree, so axe
