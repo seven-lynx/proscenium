@@ -414,16 +414,16 @@ function composeSize({ data, phone, content, frame, state, counters, text, textR
     const lineB = text({ atlas: 'atlas-text', value: chapter.sentence, size: 11, x: px, baseline: 370, width: pw, lineHeight: 18, color: (state.pairMaster ?? 0) === 1 ? TOKENS.muted : TOKENS.paper, id: 'size.pairLineB', role: 'body', specimen: { cut: 400, master: 'text', lineSize: 11 } });
     rule(px, 414, pw);
     const caption = text({ atlas: 'atlas-text', value: chapter.pairCaption, size: 11, x: px, baseline: 430, width: pw, lineHeight: 18, color: TOKENS.muted, id: 'size.pairCaption', role: 'body' });
-    labelBox({ x: px, baseline: 526, value: chapter.control.label, id: 'size.control.label' });
+    labelBox({ x: px, baseline: 540, value: chapter.control.label, id: 'size.control.label' });
     const states = chapter.control.states;
     states.forEach((name, index) => {
       const boxX = px + index * 72;
-      const box = { id: `size.control.${index}`, kind: 'button', role: 'control', x: boxX, y: 540, w: 64, h: 44, state: index, label: name, chapter: 1 };
+      const box = { id: `size.control.${index}`, kind: 'button', role: 'control', x: boxX, y: 554, w: 64, h: 44, state: index, label: name, chapter: 1 };
       out.boxes.push(box);
-      text({ atlas: 'atlas-text', value: name, size: 11, x: boxX + 12, baseline: 567, color: index === (state.pairMaster ?? 0) ? TOKENS.paper : TOKENS.muted, id: `size.control.${index}.label`, role: 'label' });
-      if (index === (state.pairMaster ?? 0)) quad(boxX + 10, 572, 4, 4, TOKENS.paper, 1);
+      text({ atlas: 'atlas-text', value: name, size: 11, x: boxX + 12, baseline: 581, color: index === (state.pairMaster ?? 0) ? TOKENS.paper : TOKENS.muted, id: `size.control.${index}.label`, role: 'label' });
+      if (index === (state.pairMaster ?? 0)) quad(boxX + 10, 586, 4, 4, TOKENS.paper, 1);
     });
-    text({ atlas: 'atlas-text', value: chapter.control.hint, size: 11, x: px, baseline: 604, width: pw, color: TOKENS.muted, id: 'size.control.hint', role: 'label' });
+    text({ atlas: 'atlas-text', value: chapter.control.hint, size: 11, x: px, baseline: 618, width: pw, color: TOKENS.muted, id: 'size.control.hint', role: 'label' });
     text({ atlas: 'atlas-text', value: chapter.footnote, size: 11, x: px, baseline: 660, width: pw, lineHeight: 16, color: TOKENS.muted, id: 'size.footnote', role: 'body' });
     void caption; void lineB;
   }
