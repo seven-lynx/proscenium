@@ -9,9 +9,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { glyphOverlapRow } from '../tools/review-site.mjs';
 
 const RATIO = 0.08;
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 function fixture(name) {
   return JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
@@ -59,4 +63,15 @@ test('a pair that touches at one edge is green', () => {
 
 test('the row rejects a malformed box instead of guessing', () => {
   assert.throws(() => glyphOverlapRow([{ char: 'x', x: 0, y: 0, w: -1, h: 24 }], { ratio: RATIO }), /box/);
+});
+
+test('verify-site prints row H for Counterform with a verdict', () => {
+  const result = spawnSync(process.execPath, [
+    path.join(ROOT, 'tools', 'verify-site.mjs'),
+    '--check', 'counterform',
+    '--row', 'glyph-overlap',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /glyph-overlap/);
+  assert.match(result.stdout, /ok$/m);
 });
