@@ -83,6 +83,24 @@ the route transition; shimmer 0 px; visual regression 10 of 10; gesture 0 wheel,
 - Reduced motion was not captured for either hybrid site in this run; their twin/static rows are
   carried by `verify-site.mjs`, which reports both green.
 
+## Row H: the collision, named by the text layer
+
+Check 4 is listed as unresolved for a reason that is now retired rather than pending. 120 tried
+seven pixel formulations of a glyph-overlap row and skipped it: a bitmap has no glyph identity, so
+each formulation either named legitimate type or missed the v1 chapter-3 collision. The text layer
+has the identity. Counterform composes one advance cell per glyph, and `glyphOverlapRow`
+(`tools/review-site.mjs`) compares those cells: a pair that shares at or above 8 percent of the
+smaller cell is two glyphs in one place, while a ligature or a kern shares an edge. The v1 chapter-3
+fixture is red at 90.96 percent -- an A in the weight wall and the V in the join occupy one cell --
+and the v3 composition is green at a worst pair of 0.04 percent. The synthetic red control is two
+24 px cells 2 px into one another at 8.33 percent.
+
+The record now carries row H on ten states at both viewports (`showcase/counterform/review.json`,
+`pinned-gpu`, `ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti ...)`): 0 pairs, worst 0.00 percent, beside
+rows A to G which read what they read before. Row H is a new row, not a threshold: row A's 3x run
+threshold and the 120 record's gaps are unchanged. A hybrid site has no glyph cells to compare, so
+Dry Lake and Interval record the row as skipped, not green (`docs/site-parity.md`, Row H).
+
 ## Owner rulings this review asks for
 
 1. Dry Lake's field value: keep the near-invisible witness (the row stays red), or commission the

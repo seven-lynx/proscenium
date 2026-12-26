@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T11:22:36.161Z",
+    "measuredAt": "2026-12-26T12:06:10.525Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,33 +13,13 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "frame-pacing": {
-      "samples": 51,
-      "p50": 17.6,
-      "p95": 18.1,
-      "max": 18.6,
-      "over33": 0,
-      "over50": 0,
-      "percentDropped": 0,
-      "loaf": 0,
-      "loafOver50": 0,
-      "blockingMs": 0,
-      "pass": true,
-      "measured": "p95 18.1 ms, max 18.6 ms, 0 over 33 ms, 0 LoAF / 0 ms",
-      "target": "0 over 33 ms, blocking <= 100 ms",
-      "detail": ""
-    },
-    "gesture-step": {
-      "burst": 0,
-      "notch": 1,
-      "flick": 1,
-      "reverse": 1,
-      "repeat": 2,
-      "ceiling": 4,
+    "glyph-overlap": {
+      "states": 10,
+      "failing": 0,
       "pass": true,
       "detail": "",
-      "measured": "burst 0, notch 1, flick 1, reverse 1, repeat 2",
-      "target": "0 / 1 / <= 1 / 1 / under the lock"
+      "measured": "0 pair(s) across 10 states, worst 0.00%",
+      "target": "no pair at or above 8% of the smaller cell"
     },
     "ink-structure": {
       "states": 10,
@@ -57,6 +37,22 @@
       "measured": "min 5.02:1, 0 line(s) under",
       "target": ">= 4.5:1 text, >= 3:1 large"
     },
+    "frame-pacing": {
+      "samples": 51,
+      "p50": 17.6,
+      "p95": 18.1,
+      "max": 18.6,
+      "over33": 0,
+      "over50": 0,
+      "percentDropped": 0,
+      "loaf": 0,
+      "loafOver50": 0,
+      "blockingMs": 0,
+      "pass": true,
+      "measured": "p95 18.1 ms, max 18.6 ms, 0 over 33 ms, 0 LoAF / 0 ms",
+      "target": "0 over 33 ms, blocking <= 100 ms",
+      "detail": ""
+    },
     "shimmer-at-rest": {
       "states": 10,
       "failing": 0,
@@ -72,6 +68,18 @@
       "detail": "",
       "measured": "10 of 10 states within tolerance",
       "target": "<= 0.06 pHash, >= 0.99 SSIM"
+    },
+    "gesture-step": {
+      "burst": 0,
+      "notch": 1,
+      "flick": 1,
+      "reverse": 1,
+      "repeat": 2,
+      "ceiling": 4,
+      "pass": true,
+      "detail": "",
+      "measured": "burst 0, notch 1, flick 1, reverse 1, repeat 2",
+      "target": "0 / 1 / <= 1 / 1 / under the lock"
     },
     "canvas-visibility": {
       "states": 10,
@@ -182,6 +190,15 @@
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 555,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 555 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
+          "detail": ""
         }
       }
     },
@@ -283,6 +300,15 @@
           "pass": true,
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 1458,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 1458 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
           "detail": ""
         }
       }
@@ -386,6 +412,15 @@
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 722,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 722 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
+          "detail": ""
         }
       }
     },
@@ -487,6 +522,15 @@
           "pass": true,
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 1016,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 1016 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
           "detail": ""
         }
       }
@@ -590,6 +634,15 @@
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 1038,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 1038 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
+          "detail": ""
         }
       }
     },
@@ -683,6 +736,15 @@
           "pass": true,
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 422,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 422 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
           "detail": ""
         }
       }
@@ -778,6 +840,15 @@
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 919,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 919 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
+          "detail": ""
         }
       }
     },
@@ -871,6 +942,15 @@
           "pass": true,
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 469,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 469 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
           "detail": ""
         }
       }
@@ -966,6 +1046,15 @@
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 784,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 784 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
+          "detail": ""
         }
       }
     },
@@ -1059,6 +1148,15 @@
           "pass": true,
           "measured": "pHash 0 away, SSIM 1",
           "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
+        },
+        "glyph-overlap": {
+          "compared": 514,
+          "pairs": 0,
+          "worst": null,
+          "pass": true,
+          "measured": "0 pair(s) at or above 8% in 514 cell(s)",
+          "target": "no pair at or above 8% of the smaller cell",
           "detail": ""
         }
       }

@@ -20,7 +20,7 @@ import {
   setChapter,
   wheel,
 } from './journey.js';
-import { screenRange } from './atlas.js';
+import { glyphCell, screenRange } from './atlas.js';
 import { FRAME, boxAt, composeChapter } from './layout.js';
 import { atlasesFor, createAtlasSet, firstFrameAtlas } from './fonts.js';
 import { BEAT_MS, buildBeat } from './beat.js';
@@ -1133,6 +1133,12 @@ function boot() {
   };
   hooks.blocks = () => (composeCache ? composeCache.blocks.map((block) => ({ ...block })) : []);
   hooks.boxes = () => (composeCache ? composeCache.boxes.map((box) => ({ ...box })) : []);
+  // Row H reads the composition's own cells: the chapter that is drawn, one box per glyph. A
+  // site with no composition has no such list and the harness records the row as skipped.
+  hooks.glyphs = () => (composeCache ? composeCache.glyphs.map((glyph) => {
+    const entry = atlases.get(glyph.atlas);
+    return entry ? glyphCell(entry.atlas, glyph, glyph.size) : null;
+  }).filter(Boolean) : []);
   hooks.column = () => (composeCache?.column ? {
     ...composeCache.column,
     layer: {

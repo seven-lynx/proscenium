@@ -58,7 +58,7 @@ export const SITES = {
     rows: ['stage-pinned'],
     record: 'showcase/measurements.json',
   },
-  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step', pixels: true, canvas: true, assets: true },
+  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step', pixels: true, canvas: true, assets: true, glyphs: true },
   'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false, stage: 'fixed' },
   interval: { column: 'hybrid', shape: 'hybrid', audio: true, stage: 'stations' },
 };
@@ -73,6 +73,7 @@ const ID_RULES = [
   ['ink-structure', /^Ink structure/],
   ['contrast-on-surface', /^Contrast on surface/],
   ['canvas-visibility', /^Canvas visibility/],
+  ['glyph-overlap', /^Glyph overlap/],
   ['frame-pacing', /^Frame pacing/],
   ['bundle', /^Bundle, brotli/],
   ['asset-bytes', /^Asset bytes before first frame/],
@@ -96,7 +97,10 @@ const PERFORMANCE = new Set(['first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'lo
 const MEASURED = new Set([...PERFORMANCE, 'stage-pinned', 'wheel-step', 'touch-step', 'chapter-text-fallback']);
 // The pixel rows read `showcase/<site>/review.json`, the record `tools/review-site.mjs` writes,
 // and not `measurements.json`: a row computed from a capture has to name the capture.
-const VISUAL = new Set(['ink-structure', 'contrast-on-surface', 'frame-pacing', 'canvas-visibility']);
+// Row H is not a pixel row, but it is a capture-record row: it reads review.json, names the state
+// it judged and fails when the record is missing or taken on a software renderer. A site that
+// composes no glyph list does not carry it, and the page says why.
+const VISUAL = new Set(['ink-structure', 'contrast-on-surface', 'frame-pacing', 'canvas-visibility', 'glyph-overlap']);
 
 function idOf(target) {
   const rule = ID_RULES.find(([, pattern]) => pattern.test(target.trim()));
@@ -182,6 +186,7 @@ function applicable(site, row) {
   if (row.id === 'wheel-step' && SITES[site].wheel !== 'step') return false;
   if (row.id === 'touch-step' && SITES[site].touch !== 'step') return false;
   if (VISUAL.has(row.id) && SITES[site].pixels !== true) return false;
+  if (row.id === 'glyph-overlap' && SITES[site].glyphs !== true) return false;
   if (row.id === 'canvas-visibility' && SITES[site].canvas !== true) return false;
   // The asset rows are owed by a page that ships a texture set; a hybrid site carries its text in
   // the DOM and ships no atlas, and the page says so.
@@ -251,7 +256,7 @@ function targetText(id, target, site) {
 
 function measuredText(id, record, site) {
   if (!record) return 'missing';
-  if (id === 'ink-structure' || id === 'contrast-on-surface' || id === 'frame-pacing' || id === 'canvas-visibility') {
+  if (id === 'ink-structure' || id === 'contrast-on-surface' || id === 'frame-pacing' || id === 'canvas-visibility' || id === 'glyph-overlap') {
     return String(record.measured ?? 'recorded');
   }
   if (id === 'first-frame' || id === 'lcp' || id === 'inp' || id === 'idle-p95') {
@@ -375,6 +380,7 @@ const VISUAL_TARGETS = {
   'ink-structure': '0 edge px, 1.5-14% ink, 1.35x band, 3x run',
   'contrast-on-surface': '>= 4.5:1 text, >= 3:1 large',
   'frame-pacing': '0 over 33 ms, blocking <= 100 ms',
+  'glyph-overlap': 'no pair at or above 8% of the smaller cell',
 };
 
 function evaluate(site, row, measurements, review) {

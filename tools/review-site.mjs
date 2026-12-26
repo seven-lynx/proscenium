@@ -54,6 +54,7 @@ export const ROWS = Object.freeze({
   E: 'visual-regression',
   F: 'gesture-step',
   G: 'canvas-visibility',
+  H: 'glyph-overlap',
 });
 
 export const VIEWPORTS = Object.freeze({
@@ -70,6 +71,7 @@ const DRIVERS = Object.freeze({
     step: 'window.__CF__ && window.__CF__.state ? window.__CF__.state().chapter : -1',
     reset: 'window.__CF__.home(); window.__CF__.settle()',
     gesture: 'chapters',
+    glyphs: 'window.__CF__ && window.__CF__.glyphs ? window.__CF__.glyphs() : null',
   },
   'dry-lake': {
     ready: 'Boolean(window.__DL__ && window.__DL__.ready && window.__DL__.firstFrameMs > 0)',
@@ -100,6 +102,11 @@ export const LIMITS = Object.freeze({
   edgePixels: 0,
   bandRatio: 1.35,
   runRatio: 3.0,
+  // Row H. Two glyph cells that share at least this share of the smaller cell are two glyphs in
+  // one place. A ligature or a kern shares an edge, which is zero area; the v1 chapter-3 wall and
+  // join share 90.96 percent, and v3's tightest kern shares 0.04 percent, so the line is far from
+  // both sides of the evidence.
+  glyphOverlapRatio: 0.08,
   contrastText: 4.5,
   contrastLarge: 3.0,
   largeTextPx: 24,
@@ -366,6 +373,78 @@ export function inkVerdict(row) {
     fails.push(`run ${row.longestRun} px at ${(row.longestRun / row.medianRun).toFixed(2)}x the ${row.medianRun} px median`);
   }
   return { pass: fails.length === 0, detail: fails.join('; ') };
+}
+
+/**
+ * Row H: a pairwise glyph overlap over the composition's own cells.
+ *
+ * A bitmap has no glyph identity, so a pixel formulation cannot separate a collision from a
+ * ligature or a tight kern. The text layer can. Each glyph carries the advance cell it was laid
+ * out in, with the ink's vertical band; two cells that share at least `ratio` of the smaller
+ * cell's area are two glyphs in one place. A ligature or a kern shares an edge, not a counter,
+ * and an `f`'s overhanging ink is inside its own cell.
+ *
+ * `quads` is a list of `{ char, x, y, w, h }`, the shape the Chapter 3 composition and the v1
+ * fixture both expose. The function is pure: no frame, no browser, no atlas.
+ */
+export function glyphOverlapRow(quads, { ratio = LIMITS.glyphOverlapRatio } = {}) {
+  if (!Array.isArray(quads)) throw new TypeError('glyphOverlapRow: quads must be an array');
+  if (!(ratio > 0) || !(ratio <= 1)) throw new TypeError('glyphOverlapRow: ratio must be in (0, 1]');
+  const boxes = quads.map((entry, index) => {
+    if (entry === null || typeof entry !== 'object') throw new TypeError(`glyphOverlapRow: box ${index} is not an object`);
+    const { char, x, y, w, h } = entry;
+    for (const [name, value] of Object.entries({ x, y, w, h })) {
+      if (!Number.isFinite(Number(value))) throw new TypeError(`glyphOverlapRow: box ${index} has a non-numeric ${name}`);
+    }
+    if (!(Number(w) > 0) || !(Number(h) > 0)) throw new TypeError(`glyphOverlapRow: box ${index} has no area`);
+    return {
+      char: typeof char === 'string' && char !== '' ? char : '?',
+      x: Number(x),
+      y: Number(y),
+      w: Number(w),
+      h: Number(h),
+    };
+  });
+
+  let pairs = 0;
+  let worst = null;
+  for (let a = 0; a < boxes.length; a += 1) {
+    for (let b = a + 1; b < boxes.length; b += 1) {
+      const one = boxes[a];
+      const two = boxes[b];
+      const overlapX = Math.max(0, Math.min(one.x + one.w, two.x + two.w) - Math.max(one.x, two.x));
+      const overlapY = Math.max(0, Math.min(one.y + one.h, two.y + two.h) - Math.max(one.y, two.y));
+      const area = overlapX * overlapY;
+      if (area <= 0) continue;
+      const smaller = Math.min(one.w * one.h, two.w * two.h);
+      const share = area / smaller;
+      if (share < ratio) continue;
+      pairs += 1;
+      if (worst === null || share > worst.share) {
+        worst = {
+          a: one.char,
+          b: two.char,
+          chars: `${one.char}/${two.char}`,
+          share: round(share, 4),
+          area: round(area, 2),
+          boxes: [one, two],
+        };
+      }
+    }
+  }
+
+  const target = `no pair at or above ${(ratio * 100).toFixed(0)}% of the smaller cell`;
+  return {
+    compared: boxes.length,
+    pairs,
+    worst,
+    pass: pairs === 0,
+    measured: `${pairs} pair(s) at or above ${(ratio * 100).toFixed(0)}% in ${boxes.length} cell(s)`,
+    target,
+    detail: worst
+      ? `${worst.chars} share ${(worst.share * 100).toFixed(2)}% of the smaller cell, ${worst.area} px2, in ${boxes.length} cells`
+      : '',
+  };
 }
 
 /**
@@ -1101,6 +1180,11 @@ function measuredSummary(id, entries) {
     const shares = entries.map((entry) => entry.share);
     return `min ${(Math.min(...shares) * 100).toFixed(2)}% of viewport (${entries.length} states)`;
   }
+  if (id === ROWS.H) {
+    const pairs = entries.reduce((sum, entry) => sum + Number(entry.pairs ?? 0), 0);
+    const worst = Math.max(0, ...entries.map((entry) => Number(entry.worst?.share ?? 0)));
+    return `${pairs} pair(s) across ${entries.length} states, worst ${(worst * 100).toFixed(2)}%`;
+  }
   if (id === ROWS.E) return `${entries.filter((entry) => entry.pass).length} of ${entries.length} states within tolerance`;
   return 'recorded';
 }
@@ -1110,6 +1194,7 @@ function targetSummary(id) {
   if (id === ROWS.B) return `>= ${LIMITS.contrastText}:1 text, >= ${LIMITS.contrastLarge}:1 large`;
   if (id === ROWS.D) return '0 px changed at rest';
   if (id === ROWS.G) return `>= ${(LIMITS.canvasShareMin * 100).toFixed(1)}% of viewport at ${LIMITS.canvasContrast}:1`;
+  if (id === ROWS.H) return `no pair at or above ${(LIMITS.glyphOverlapRatio * 100).toFixed(0)}% of the smaller cell`;
   if (id === ROWS.E) return `<= ${LIMITS.pHashDistance} pHash, >= ${LIMITS.ssimMin} SSIM`;
   return 'evidence';
 }
@@ -1260,6 +1345,34 @@ async function main(argv) {
           }
           record.rows[ROWS.G] = canvasRow(frame, without, Array.isArray(boxes) ? boxes : [], { dpr });
         }
+        if (requested.includes('H')) {
+          // Row H reads the composition, not the frame: the site's own accessor returns one cell
+          // per glyph it drew for this state. A site without one records the row as skipped
+          // rather than pretending to a green it did not measure.
+          const expression = plan.glyphs ?? driver.glyphs ?? null;
+          if (!expression) {
+            record.rows[ROWS.H] = {
+              skipped: true,
+              pass: null,
+              measured: 'skipped: the site composes no glyph list',
+              target: `no pair at or above ${(LIMITS.glyphOverlapRatio * 100).toFixed(0)}% of the smaller cell`,
+              detail: 'skipped: no glyph accessor',
+            };
+          } else {
+            const quads = await browser.cdp.evaluate(expression);
+            if (!Array.isArray(quads)) {
+              record.rows[ROWS.H] = {
+                skipped: true,
+                pass: null,
+                measured: 'skipped: the glyph accessor returned no list',
+                target: `no pair at or above ${(LIMITS.glyphOverlapRatio * 100).toFixed(0)}% of the smaller cell`,
+                detail: 'skipped: accessor returned null',
+              };
+            } else {
+              record.rows[ROWS.H] = glyphOverlapRow(quads, { ratio: LIMITS.glyphOverlapRatio });
+            }
+          }
+        }
         if (requested.includes('E')) {
           // The state ids repeat across viewports; a baseline keyed by the id alone is the phone
           // shot compared against a desktop frame, which reads as an unrelated image (SSIM 0).
@@ -1316,7 +1429,8 @@ async function main(argv) {
 
   const rows = { ...rowState };
   for (const id of Object.values(ROWS)) {
-    const entries = Object.values(states).map((state) => state.rows[id]).filter(Boolean);
+    // A skipped row is not a failing row: a site with no glyph list records that it has none.
+    const entries = Object.values(states).map((state) => state.rows[id]).filter((entry) => entry && entry.skipped !== true);
     if (entries.length === 0) continue;
     const failing = entries.filter((entry) => !entry.pass);
     rows[id] = {
@@ -1330,6 +1444,26 @@ async function main(argv) {
       measured: rows[id]?.measured ?? measuredSummary(id, entries),
       target: rows[id]?.target ?? targetSummary(id),
     };
+  }
+
+  // `--record-only --rows H` adds a row beside the rest: a partial run of one row must not erase
+  // the rows the last full run proved, and a state keeps the rows it already carried. The record
+  // stays one file per site, so a reader sees row H and rows A to G together.
+  if (recordOnly && existsSync(recordPath)) {
+    try {
+      const previous = JSON.parse(readFileSync(recordPath, 'utf8'));
+      if (previous.site === site && previous.rows && previous.states) {
+        for (const [key, state] of Object.entries(states)) {
+          if (previous.states[key]?.rows) state.rows = { ...previous.states[key].rows, ...state.rows };
+        }
+        for (const id of Object.values(ROWS)) {
+          if (!rows[id] && previous.rows[id]) rows[id] = previous.rows[id];
+        }
+      }
+    } catch (error) {
+      // A record that cannot be read is not a record to merge into; the new run still writes its
+      // own rows and says so by omission.
+    }
   }
 
   const record = {

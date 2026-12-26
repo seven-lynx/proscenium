@@ -125,6 +125,7 @@ export function composeChapter({ data, layouts, chapter, viewport, state = {}, c
     for (const glyph of layout.glyphs) {
       out.glyphs.push({
         atlas: use(atlas),
+        char: glyph.char,
         x: origin + glyph.x,
         y: baseline - (glyph.y + glyph.h),
         w: glyph.w,
