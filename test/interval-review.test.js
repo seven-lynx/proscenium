@@ -61,6 +61,26 @@ test('the station headline draws its ring for a keyboard stop, not for the hando
   assert.match(main, /for \(const type of \['keydown', 'pointerdown'\]\)/, 'the reader\'s first key or pointer clears it');
 });
 
+test('the phone type column is type: the field panel sits outside it, with a gutter inside it', () => {
+  // Row A judges the rect the states file crops to (.plate-left, or .log-sheet). On the phone that
+  // rect used to hold the field canvas as a full-bleed slab, so the row read the plot's gold band as
+  // a 613 px run and its edges as 8270 px of frame ink. The fix is where the panel is drawn and
+  // where the type sits inside its own rect, not a threshold and not a skipped sub-check.
+  const css = readFileSync(path.join(ROOT, 'showcase', 'interval', 'styles.css'), 'utf8');
+  const at = css.indexOf('@media (max-width: 899px)');
+  assert.ok(at > 0, 'the phone query is in the sheet');
+  const phone = css.slice(at);
+  assert.doesNotMatch(phone, /\.field-surface[^{}]*\{[^}]*width: 100%/, 'the field is not painted to the frame edge');
+  assert.match(phone, /\.field-surface[^{}]*\{[^}]*width: calc\(100% - 2 \* var\(--margin\)\)/, 'the field is a panel inside the margin, on every route');
+  assert.match(phone, /#main \{[^}]*padding-top:/, 'the sheet and the plate start under the field panel');
+  assert.match(phone, /\.plate \{[^}]*padding: 16px/, 'the type keeps a gutter inside the rect that row A crops to');
+  assert.doesNotMatch(phone, /\.plate-left \{ padding-top: 300px/, 'the plate reserves no band for a plot inside its own rect');
+  assert.doesNotMatch(phone, /\.plate-left \.kicker \{ position: absolute/, 'the kicker is type in the column, not a label laid over the plot');
+  assert.doesNotMatch(phone, /\.plate-left \.signature \{ position: absolute/, 'the signature is type in the column too');
+  assert.match(phone, /\.strip \{[^}]*padding: 0 calc\(var\(--margin\) \+ 16px\)/, 'the fixed strip lines up with the type gutter rather than the frame edge');
+  assert.equal(/#main \{ padding-top:/.test(css.slice(0, at)), false, 'the desktop sheet starts at the top of the viewport');
+});
+
 test('every capture named by the record exists at its stated viewport', { skip: noEvidence() && NO_EVIDENCE }, () => {
   const record = JSON.parse(readFileSync(RECORD, 'utf8'));
   for (const file of record.files) {
