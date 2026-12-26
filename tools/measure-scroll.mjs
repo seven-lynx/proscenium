@@ -360,7 +360,7 @@ const WHEEL = { lockMs: 500, quietMs: 120 };
 const SETTLE_READ_MS = 700;
 
 async function counterformState(cdp) {
-  return evaluate(cdp, '(() => { const s = window.__CF__.state(); return { chapter: s.chapter, progress: s.progress, steps: s.steps }; })()', 'counterform state');
+  return evaluate(cdp, '(() => { const s = window.__CF__.state(); return { chapter: s.chapter, progress: s.progress, steps: s.steps, scrollY: Number(window.scrollY) || 0 }; })()', 'counterform state');
 }
 
 async function resetJourney(cdp, from = 0) {
@@ -384,6 +384,9 @@ async function wheelLog(cdp) {
     events: log.length,
     px: Number(log.reduce((sum, entry) => sum + (Number(entry.y) || 0), 0).toFixed(2)),
     modes: [...new Set(log.map((entry) => entry.mode))],
+    // Every event a passive listener receives is non-cancelable (research 16 section 5). A
+    // cancelable event is evidence that some listener still waits to cancel the wheel.
+    cancelable: log.some((entry) => entry.cancelable === true),
     medianGapMs: gaps.length === 0 ? 0 : Number(gaps[Math.floor(gaps.length / 2)].toFixed(2)),
   };
 }
@@ -438,7 +441,7 @@ export async function probeCounterform(cdp, base) {
   await evaluate(cdp, `(() => {
     window.__WHEEL_LOG__ = [];
     window.addEventListener('wheel', (event) => {
-      window.__WHEEL_LOG__.push({ t: event.timeStamp, y: event.deltaY, x: event.deltaX, mode: event.deltaMode, ctrl: event.ctrlKey });
+      window.__WHEEL_LOG__.push({ t: event.timeStamp, y: event.deltaY, x: event.deltaX, mode: event.deltaMode, ctrl: event.ctrlKey, cancelable: event.cancelable });
     }, { passive: true, capture: true });
     return true;
   })()`, 'wheel log listener');
@@ -504,17 +507,23 @@ export async function probeCounterform(cdp, base) {
   });
 
   const byName = Object.fromEntries(shapes.map((shape) => [shape.name, shape.steps]));
+  const cancelable = shapes.some((shape) => shape.saw.cancelable === true);
+  const pageScrollY = notch.scrollY;
   const pass = byName.burst === 0
     && byName.notch === 1
     && byName.flick === 1
     && byName.reverse === 1
     && byName.repeat >= 1
-    && byName.repeat <= heldCeiling;
+    && byName.repeat <= heldCeiling
+    && cancelable === false
+    && pageScrollY === 0;
   return {
     row: 'wheel-step',
     renderer,
     pass,
     clockRate,
+    cancelable,
+    pageScrollY,
     burst: byName.burst,
     notch: byName.notch,
     flick: byName.flick,
@@ -522,7 +531,7 @@ export async function probeCounterform(cdp, base) {
     repeat: { steps: byName.repeat, events: heldEvents, spanMs: heldSpan, ceiling: heldCeiling },
     shapes,
     measuredAt: new Date().toISOString(),
-    method: 'CDP Input.dispatchMouseEvent mouseWheel at the viewport center, one fresh gesture per shape after a 700 ms quiet, chapter read from the page journey',
+    method: 'CDP Input.dispatchMouseEvent mouseWheel at the viewport center, one fresh gesture per shape after a 700 ms quiet, chapter read from the page journey; every event checked for a cancelable flag and the page scroll offset read after the notch',
   };
 }
 
@@ -566,6 +575,7 @@ function print(site, result) {
       lines.push(`  ${shape.name.padEnd(10)}${shape.detail.padEnd(46)}${String(shape.steps).padStart(2)} chapter(s)  saw ${shape.saw.events} events / ${shape.saw.px} px / ${shape.saw.medianGapMs} ms median  progress ${Number(shape.progress).toFixed(3)}`);
     }
     lines.push(`wheel-step  burst ${result.burst} notch ${result.notch} flick ${result.flick} reverse ${result.reverse} repeat ${result.repeat.steps} of ${result.repeat.ceiling}  ${result.pass ? 'ok' : 'FAIL'}`);
+    lines.push(`interception  cancelable ${result.cancelable}, page scroll ${result.pageScrollY} px after the notch`);
     lines.push(`journey clock ${result.clockRate} ms per wall ms (1.000 is a clock that tracks the wall)`);
   }
   lines.push(`${''.padEnd(width)}exit ${result.pass ? 0 : 1}`);

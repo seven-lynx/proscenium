@@ -194,23 +194,34 @@ export function drag(state, deltaX) {
 const NEXT_KEYS = new Set(['ArrowDown', 'ArrowRight', 'PageDown', ' ']);
 const PREV_KEYS = new Set(['ArrowUp', 'ArrowLeft', 'PageUp']);
 
-/** Keyboard contract: arrows and page keys step, Home and End go to the ends. */
+/**
+ * Keyboard contract: arrows and page keys step, Home and End go to the ends. A stepping key is a
+ * deliberate notch on the same stepper as the wheel, so it is spent inside the 500 ms lock;
+ * when it steps it clears the wheel accumulator, ends the gesture and takes the lock itself.
+ * Home and End are destination jumps: they end the gesture and clear the bank, never wait.
+ */
 export function key(state, name) {
-  if (NEXT_KEYS.has(name)) {
-    const before = state.target;
-    stepChapter(state, 1);
-    return state.target === before ? 0 : 1;
-  }
-  if (PREV_KEYS.has(name)) {
-    const before = state.target;
-    stepChapter(state, -1);
-    return state.target === before ? 0 : -1;
+  const at = state.elapsedUs / 1000;
+  const w = state.wheel ?? (state.wheel = { acc: 0, lastAtMs: null, lockUntilMs: 0 });
+  if (NEXT_KEYS.has(name) || PREV_KEYS.has(name)) {
+    if (w.lockUntilMs > 0 && at < w.lockUntilMs) {
+      w.acc = 0;
+      return 0;
+    }
+    if (w.lockUntilMs > 0 && at >= w.lockUntilMs) w.lockUntilMs = 0;
+    w.acc = 0;
+    w.lastAtMs = at;
+    return stepFromWheel(state, NEXT_KEYS.has(name) ? 1 : -1, at);
   }
   if (name === 'Home') {
+    w.acc = 0;
+    w.lastAtMs = at;
     home(state);
     return -1;
   }
   if (name === 'End') {
+    w.acc = 0;
+    w.lastAtMs = at;
     end(state);
     return 1;
   }

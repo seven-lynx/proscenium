@@ -280,3 +280,69 @@ test('a held repeat steps once per lock, never once per event', () => {
     assert.ok(changes[index] - changes[index - 1] >= 500, `step at ${changes[index]} ms is a lock after ${changes[index - 1]} ms`);
   }
 });
+test('a key press inside the wheel lock does not double-step', () => {
+  const state = createJourney({ reducedMotion: true });
+  advance(state, 100);
+  assert.equal(wheel(state, 120), 1, 'the notch takes the first chapter');
+  advance(state, 100);
+  assert.equal(key(state, 'ArrowDown'), 0, 'a key 100 ms later is inside the lock');
+  advance(state, 300);
+  assert.equal(key(state, 'ArrowDown'), 0, 'the key is still inside the lock at 500 ms');
+  advance(state, 160);
+  assert.equal(key(state, 'ArrowDown'), 1, 'the first key after the lock steps');
+  assert.equal(state.target, 2);
+});
+
+test('a key press spends the wheel accumulator and starts its own lock', () => {
+  const state = createJourney({ reducedMotion: true });
+  advance(state, 100);
+  assert.equal(wheel(state, 60), 0, '60 px banks without stepping');
+  assert.equal(state.wheel.acc, 60);
+  assert.equal(key(state, 'ArrowRight'), 1, 'the key steps');
+  assert.equal(state.wheel.acc, 0, 'the key cleared the banked travel');
+  assert.ok(state.wheel.lockUntilMs > state.elapsedUs / 1000, 'the key set the lock');
+  advance(state, 100);
+  assert.equal(wheel(state, 120), 0, 'a notch inside the key lock is spent, not banked');
+  advance(state, 500);
+  assert.equal(wheel(state, 60), 0, 'the expired lock took the banked 120 with it');
+});
+
+test('a held key steps no faster than the same lock', () => {
+  const state = createJourney({ reducedMotion: true });
+  const changes = [];
+  let last = state.target;
+  for (let index = 0; index < 24; index += 1) {
+    key(state, 'ArrowDown');
+    advance(state, 50);
+    if (state.target !== last) {
+      changes.push(state.elapsedUs / 1000);
+      last = state.target;
+    }
+  }
+  assert.ok(changes.length >= 2, 'a held key does move the journey more than once');
+  for (let index = 1; index < changes.length; index += 1) {
+    assert.ok(changes[index] - changes[index - 1] >= 500, `key step at ${changes[index]} ms is a lock after ${changes[index - 1]} ms`);
+  }
+});
+
+test('Home and End end the wheel gesture without waiting for the lock', () => {
+  const state = createJourney({ reducedMotion: true });
+  advance(state, 100);
+  assert.equal(wheel(state, 60), 0);
+  assert.equal(state.wheel.acc, 60);
+  assert.equal(key(state, 'Home'), -1);
+  assert.equal(state.target, 0);
+  assert.equal(state.wheel.acc, 0, 'a destination key clears banked travel');
+  assert.equal(state.wheel.lastAtMs, 100, 'and ends the gesture at its own time');
+});
+
+test('the wheel listener is passive and never prevents default', () => {
+  const source = read('main.js');
+  const start = source.indexOf("window.addEventListener('wheel'");
+  const end = source.indexOf('let dragX', start);
+  assert.ok(start > 0 && end > start, 'the wheel registration is in the page');
+  const block = source.slice(start, end);
+  assert.match(block, /passive: true/, 'the wheel listener is passive');
+  assert.equal(block.includes('preventDefault'), false, 'nothing on the wheel path cancels');
+});
+

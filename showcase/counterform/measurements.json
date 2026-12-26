@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T04:44:59.711Z",
+    "measuredAt": "2026-12-26T04:56:44.856Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "7f33f48b29f2dd361679e059701f07edd907464f7c64e4041aee30f5d9b37828"
+    "bundleSha256": "9a7ad1037108cf4d921dce696ea2355f7c2a14714d0ac92619a6614304a77862"
   },
   "rows": {
     "first-frame": {
@@ -503,7 +503,9 @@
       "row": "wheel-step",
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "pass": true,
-      "clockRate": 0.993,
+      "clockRate": 1.003,
+      "cancelable": false,
+      "pageScrollY": 0,
       "burst": 0,
       "notch": 1,
       "flick": 1,
@@ -527,7 +529,8 @@
             "modes": [
               0
             ],
-            "medianGapMs": 33
+            "cancelable": false,
+            "medianGapMs": 30.9
           },
           "expected": "0"
         },
@@ -543,6 +546,7 @@
             "modes": [
               0
             ],
+            "cancelable": false,
             "medianGapMs": 0
           },
           "expected": "1"
@@ -554,12 +558,13 @@
           "steps": 1,
           "progress": 1,
           "saw": {
-            "events": 30,
+            "events": 31,
             "px": 404,
             "modes": [
               0
             ],
-            "medianGapMs": 16.3
+            "cancelable": false,
+            "medianGapMs": 15.6
           },
           "expected": "1"
         },
@@ -575,7 +580,8 @@
             "modes": [
               0
             ],
-            "medianGapMs": 32.4
+            "cancelable": false,
+            "medianGapMs": 34.7
           },
           "expected": "1 back"
         },
@@ -591,13 +597,14 @@
             "modes": [
               0
             ],
-            "medianGapMs": 48.2
+            "cancelable": false,
+            "medianGapMs": 47.5
           },
           "expected": "1..4"
         }
       ],
-      "measuredAt": "2026-12-26T04:44:59.711Z",
-      "method": "CDP Input.dispatchMouseEvent mouseWheel at the viewport center, one fresh gesture per shape after a 700 ms quiet, chapter read from the page journey"
+      "measuredAt": "2026-12-26T04:56:44.856Z",
+      "method": "CDP Input.dispatchMouseEvent mouseWheel at the viewport center, one fresh gesture per shape after a 700 ms quiet, chapter read from the page journey; every event checked for a cancelable flag and the page scroll offset read after the notch"
     }
   }
 }
