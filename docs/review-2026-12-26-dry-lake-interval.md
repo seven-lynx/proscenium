@@ -24,7 +24,7 @@ named below.
 
 Dry Lake v2, ink 1.85 to 13.32 percent, edge 0 px, nav band within 1.35x, run inside 3x; contrast min
 6.00:1 on every state, 0 line boxes under; canvas visibility 2.44 to 8.17 percent (desktop min 2.38,
-phone min 2.77); pacing p95 18.1 ms, max 18.5 ms, 0 over 33 ms; shimmer 0 px; visual regression 10 of
+phone min 2.77); pacing p95 16.8 to 18.5 ms across runs, 0 over 33 ms; shimmer 0 px; visual regression 10 of
 10; gesture burst 0, notch 0, flick 0, reverse 0. The v1 numbers this paragraph used to carry (canvas
 0.00 to 0.06 percent, contrast 4.06 to 4.09 on 12 px lines) are in the 2026-12-26 v1 record and are
 superseded, not deleted: `showcase/dry-lake/review.json` is the v2 capture.
