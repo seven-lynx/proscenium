@@ -95,7 +95,8 @@
     "./spring": "./src/spring/index.js",
     "./scrollpath": "./src/scrollpath/index.js",
     "./authoring": "./src/authoring/index.js",
-    "./degrade": "./src/degrade/index.js"
+    "./degrade": "./src/degrade/index.js",
+    "./pipeline": "./src/pipeline/index.js"
   },
   "scripts": {
     "test": "node --test",
