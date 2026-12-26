@@ -51,7 +51,9 @@ if (invoked) {
   writeFileSync(index, html, 'utf8');
   await bundle();
 
-  const files = ['index.html', 'dist/interval.js'].map((name) => {
+  const assets = ['assets/archivo-var-subset.woff2', 'assets/robotomono-var-subset.woff2']
+    .filter((name) => existsSync(path.join(SITE, name)));
+  const files = ['index.html', 'dist/interval.js', ...assets].map((name) => {
     const bytes = readFileSync(path.join(SITE, name));
     return { name, raw: bytes.length, brotli: brotliCompressSync(bytes).length };
   });

@@ -1,3 +1,20 @@
+@font-face {
+  font-family: "Archivo Interval";
+  src: url("./assets/archivo-var-subset.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "RobotoMono Interval";
+  src: url("./assets/robotomono-var-subset.woff2") format("woff2");
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Interval: a station log. Cab ground, plate panels, one accent per station, hairlines at 1 px.
    The field's box is reserved before paint, so the plates never move when a figure arrives. */
 
