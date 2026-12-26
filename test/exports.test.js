@@ -1575,3 +1575,21 @@ test('the lensing subpath exports the documented helpers', async () => {
     assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
   }
 });
+
+test('the surf subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/surf');
+  const names = [
+    'resolveSurfTier',
+    'surfSettings',
+    'waveField',
+    'foamCrest',
+    'createSurfRig',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./surf`);
+  }
+  const entry = await import('../src/index.js');
+  for (const name of names) {
+    assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
+  }
+});
