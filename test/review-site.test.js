@@ -9,6 +9,7 @@ import {
   LIMITS,
   ROWS,
   contrastRatio,
+  canvasSkipRects,
   contrastRow,
   cropFrame,
   canvasRow,
@@ -33,6 +34,7 @@ const EVIDENCE = path.join(ROOT, '.rundown', 'evidence', 'counterform', 'review'
 const DRY_RECORD = path.join(ROOT, 'showcase', 'dry-lake', 'review.json');
 const INTERVAL_RECORD = path.join(ROOT, 'showcase', 'interval', 'review.harness.json');
 const INTERVAL_STATES = path.join(ROOT, 'showcase', 'interval', 'review.states.json');
+const CANVAS_FIXTURE = path.join(ROOT, 'test', 'fixtures', 'interval-contrast-canvas.json');
 const NO_EVIDENCE = 'the captures are git-ignored local evidence; run tools/review-site.mjs --site counterform on the pinned GPU';
 
 const GROUND = [8, 9, 12];
@@ -242,6 +244,56 @@ test('a hybrid site judges its type column, cropped from the capture, not the wh
   assert.equal(inkRow(atEdge, { dpr: 1, edgeSides: 'none' }).edgePixels, 0);
 });
 
+test('row B skips a canvas that carries no text, and still fails DOM text outside it', () => {
+  // The 2026-12-26 Interval review: the worst line on the desktop log capture was a 10x6 px
+  // segment of the field plot's trace at 2.37:1, and every failing box sat inside the rect of a
+  // canvas the page marks aria-hidden. The plot is not type; the deck paragraph beside it is.
+  const plan = JSON.parse(readFileSync(CANVAS_FIXTURE, 'utf8'));
+  const [width, height] = plan.size;
+  const [cx, cy, cw, ch] = plan.canvas.rect;
+  const [tx, ty, tw, th] = plan.canvas.traceRect;
+  const [ox, oy, ow, oh] = plan.outside.rect;
+  const fixtureFrame = frame(width, height, (x, y) => {
+    if (x >= cx && x < cx + cw && y >= cy && y < cy + ch) {
+      const column = x - tx;
+      return column >= 0 && column < tw && y === ty + Math.floor((column / tw) * th)
+        ? plan.canvas.trace
+        : plan.canvas.backdrop;
+    }
+    return y >= oy && y < oy + oh && x >= ox && x < ox + ow && stroke(x) ? plan.outside.ink : plan.ground;
+  });
+  const found = textLines(fixtureFrame).lines;
+  assert.equal(found.length, plan.expect.textLines, 'the plot trace and the outside line are two boxes');
+
+  const unsorted = contrastRow(fixtureFrame, { dpr: plan.dpr, lines: found });
+  assert.equal(unsorted.failing, 2, 'without scoping the plot trace is judged as a line of type');
+  assert.equal(unsorted.min, plan.expect.outsideRatio);
+
+  const rects = canvasSkipRects([[...plan.canvas.rect, plan.canvas.text]], null, plan.dpr);
+  assert.deepEqual(rects, [plan.canvas.rect], 'a textless canvas is a rect in the frame, in its own pixels');
+  const row = contrastRow(fixtureFrame, { dpr: plan.dpr, lines: found, canvasRects: rects });
+  assert.equal(row.skipped, plan.expect.skipped, 'the plot trace is not a line of type');
+  assert.equal(row.lines, 1);
+  assert.equal(row.failing, 1, 'a canvas rect is not an exemption for the type beside it');
+  assert.equal(row.min, plan.expect.outsideRatio, 'the outside line still reads 2.12:1');
+  assert.equal(row.pass, false, 'and it still fails the unchanged 4.5:1 threshold');
+  assert.match(row.detail, /2\.12:1/);
+
+  const bearing = canvasSkipRects([[...plan.canvas.rect, true]], null, plan.dpr);
+  assert.deepEqual(bearing, [], 'a canvas that carries text is not skipped');
+  const textCanvas = contrastRow(fixtureFrame, { dpr: plan.dpr, lines: found, canvasRects: bearing });
+  assert.equal(textCanvas.failing, 2, 'a canvas that carries text still counts');
+});
+
+test('a canvas rect is translated from page pixels into the crop the row judged', () => {
+  const boxes = [[700, 300, 400, 200, 0], [10, 20, 30, 40, 1]];
+  assert.deepEqual(canvasSkipRects(boxes, [64, 64, 424, 748], 1.75), [
+    [(700 - 64) * 1.75, (300 - 64) * 1.75, 700, 350],
+  ], 'the plate crop moves the origin and the dpr scales the rect');
+  assert.deepEqual(canvasSkipRects(boxes, null, 1), [[700, 300, 400, 200]], 'no crop is the viewport, and a zero rect is nothing');
+  assert.deepEqual(canvasSkipRects([[0, 0, 0, 40, 0], [0, 0, 40, 0, 0]], null, 1), [], 'an unpainted canvas has no rect');
+});
+
 test('contrast on paper measures the dark glyph, not its bright anti-aliased halo', () => {
   // A document draws dark type on a light sheet. The row must pick the pixel farthest from the
   // ground in either direction; picking the brightest ink pixel would compare the halo with the
@@ -301,6 +353,23 @@ test('a routed station capture waits the page\'s first-arrival tune', { skip: !e
     assert.ok(Number(state.settle) >= 2400, `${state.id}/${state.viewport}: settle ${state.settle} ms is shorter than the 2356 ms moment`);
     assert.equal(state.settleWhen, undefined, 'a class check evaluated before the moment opens does not wait for it');
   }
+});
+
+test('Interval\'s record judges the type column and not the field plot', { skip: !existsSync(INTERVAL_RECORD) && 'no interval record yet; run tools/review-site.mjs --site interval on the pinned GPU' }, () => {
+  const record = JSON.parse(readFileSync(INTERVAL_RECORD, 'utf8'));
+  const row = record.rows[ROWS.B];
+  assert.ok(row, 'the record carries row B');
+  assert.equal(row.target, `>= ${LIMITS.contrastText}:1 text, >= ${LIMITS.contrastLarge}:1 large`);
+  assert.equal(row.pass, true, row.detail);
+  assert.match(row.measured, /line\(s\) on a textless canvas skipped/, 'the record names what it did not judge');
+  const measured = Object.values(record.states).map((state) => state.rows?.[ROWS.B]);
+  for (const [index, state] of Object.entries(record.states)) {
+    const entry = state.rows?.[ROWS.B];
+    assert.ok(entry, `${index}: row B is on every captured state`);
+    assert.equal(entry.pass, true, `${index}: ${entry.detail}`);
+  }
+  const ratios = measured.map((entry) => entry.min);
+  assert.ok(ratios.every((value) => value >= LIMITS.contrastText), `every state meets the 4.5:1 text threshold: ${ratios.join(', ')}`);
 });
 
 test('a usage error exits 2 and names the flag', () => {
