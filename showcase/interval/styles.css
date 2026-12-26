@@ -78,9 +78,9 @@ a:focus-visible, button:focus-visible, [tabindex="-1"]:focus-visible {
 #field-canvas {
   position: absolute;
   left: var(--field-left);
-  right: var(--field-right);
   top: 0;
-  bottom: 0;
+  width: calc(100% - var(--field-left) - var(--field-right));
+  height: 100%;
   z-index: 0;
   display: block;
   pointer-events: none;
@@ -92,7 +92,6 @@ body[data-route="log"] #field-canvas {
   top: 96px;
   width: 512px;
   height: 284px;
-  bottom: auto;
 }
 
 #main { position: relative; z-index: 1; min-height: 100vh; }
@@ -104,7 +103,7 @@ body[data-route="log"] #field-canvas {
   top: 64px;
   background: var(--plate);
   border: 1px solid var(--rule);
-  padding: 32px;
+  padding: 24px;
 }
 
 .plate-left {
@@ -142,7 +141,7 @@ body[data-route="log"] #field-canvas {
 }
 
 h1 {
-  margin: 40px 0 0;
+  margin: 30px 0 0;
   font-family: var(--sans);
   font-stretch: 100%;
   font-weight: 500;
@@ -155,26 +154,26 @@ h1:focus { outline: none; }
 h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
 
 .deck {
-  margin: 24px 0 0;
+  margin: 18px 0 0;
   font-size: 18px;
   line-height: 28px;
   max-width: 360px;
 }
 
 .signature {
-  margin: 32px 0 0;
+  margin: 24px 0 0;
   color: var(--accent);
 }
 
 .note {
-  margin: 32px 0 0;
+  margin: 22px 0 0;
   font-size: 17px;
   line-height: 28px;
   max-width: 360px;
 }
 
 .again {
-  margin: 40px 0 0;
+  margin: 28px 0 0;
   min-width: 96px;
   min-height: 44px;
   padding: 0 16px;
@@ -196,7 +195,7 @@ h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
 
 .footnote {
   margin: auto 0 0;
-  padding-top: 24px;
+  padding-top: 16px;
   color: var(--muted);
   font-size: 12px;
   line-height: 18px;
@@ -210,7 +209,7 @@ h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
   width: 272px;
   background: var(--plate);
   border: 1px solid var(--rule);
-  padding: 32px;
+  padding: 24px;
   min-height: 748px;
 }
 
@@ -458,8 +457,8 @@ h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
 
 body.moment #field-canvas {
   z-index: 10;
-  left: 0; right: 0; top: 0; bottom: 0;
-  width: 100%; height: 100%;
+  left: 0; right: 0; top: 0;
+  width: 100vw; height: 100vh;
 }
 body.moment .strip, body.moment .ledger { opacity: 0; transition: opacity 120ms linear; }
 body.moment .plate-left {
@@ -500,7 +499,7 @@ body.entering .plate-left .stagger {
   html, body { overflow: visible; }
   #main { min-height: 0; }
   #field-canvas, body[data-route="log"] #field-canvas {
-    position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 300px; bottom: auto;
+    position: absolute; left: 0; right: auto; top: 0; width: 100%; height: 300px;
   }
   .plate {
     position: relative;

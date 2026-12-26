@@ -61,7 +61,10 @@ class Cdp {
       userGesture: true,
     });
     if (result.exceptionDetails) {
-      throw new Error(result.exceptionDetails.text ?? 'evaluate threw');
+      const detail = result.exceptionDetails.exception?.description
+        ?? result.exceptionDetails.text
+        ?? 'evaluate threw';
+      throw new Error(detail);
     }
     return result.result?.value;
   }
@@ -159,7 +162,9 @@ export async function launch({
     if (entry.level === 'error') consoleErrors.push(entry.text);
   });
   cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
-    consoleErrors.push(exceptionDetails.text ?? 'exception');
+    consoleErrors.push(exceptionDetails.exception?.description
+      ?? exceptionDetails.text
+      ?? 'exception');
   });
 
   return {

@@ -21,15 +21,7 @@ import {
 } from './routes.js';
 import { createField } from './field.js';
 import { renderStation } from './model.mjs';
-
-const TUNE = Object.freeze({
-  leave: 120,
-  seam: 240,
-  moment: 1600,
-  plates: 300,
-  stagger: 96,
-  reduced: 120,
-});
+import { MOMENT, momentOpen, tuneLength, writingAt } from './moment.js';
 
 const BASE = baseFor(location.pathname);
 const visits = createVisitLog();
@@ -41,6 +33,7 @@ const state = {
   progress: 0,
   ready: false,
   momentRuns: 0,
+  frames: 0,
   firstFrameMs: 0,
   focusTarget: '',
 };
@@ -196,10 +189,10 @@ function render(id, { unknown = false } = {}) {
     const station = stationFor(readings, id);
     const rendered = RENDERED.get(id);
     for (const node of stationCard({ ...station, ...rendered })) main.appendChild(node);
-    field.draw({ station: rendered, progress: 1 });
+    field.draw({ stationId: id, progress: 1 });
   } else {
     main.appendChild(logSheet(unknown));
-    field.draw({ station: null, progress: 1 });
+    field.draw({ stationId: 'log', progress: 1 });
   }
   updateStrip(id);
   state.focusTarget = id;
@@ -232,7 +225,7 @@ function navigate(id, { push = true, unknown = false } = {}) {
   if (push && unknown) history.replaceState({ route: 'log', unknown: true }, '', pathFor(BASE, 'log'));
 
   const first = isStation(target) && !visits.has(target) && !reducedQuery.matches;
-  const total = reducedQuery.matches ? TUNE.reduced : first ? 2356 : 756;
+  const total = tuneLength({ firstArrival: first, reduced: reducedQuery.matches });
 
   if (reducedQuery.matches) {
     render(target, { unknown });
@@ -248,11 +241,11 @@ function navigate(id, { push = true, unknown = false } = {}) {
   const frame = (now) => {
     if (token !== state.intent) return;
     const t = now - t0;
-    const seamProgress = clamp((t - TUNE.leave) / TUNE.seam);
+    const seamProgress = clamp((t - MOMENT.leave) / MOMENT.seam);
     state.progress = seamProgress;
     seamEl.style.transform = `translate3d(${-140 + seamProgress * (window.innerWidth + 260)}px, 0, 0)`;
 
-    if (!swapped && t >= TUNE.seam / 2) {
+    if (!swapped && t >= MOMENT.leave + MOMENT.seam / 2) {
       swapped = true;
       render(target, { unknown });
       document.body.classList.remove('leaving');
@@ -261,20 +254,21 @@ function navigate(id, { push = true, unknown = false } = {}) {
     }
 
     if (swapped && first) {
-      const writing = clamp((t - 360) / 1120);
-      if (t >= 360 && t < 1960) {
+      const writing = writingAt(t);
+      if (momentOpen(t)) {
         if (!document.body.classList.contains('moment')) {
           document.body.classList.add('moment');
           visits.mark(target);
           state.momentRuns += 1;
         }
-        field.draw({ station: RENDERED.get(target), progress: easeInOutCubic(writing) });
-      } else if (t >= 1960) {
+        field.draw({ stationId: target, progress: easeInOutCubic(writing) });
+      } else if (t >= MOMENT.leave + MOMENT.seam + MOMENT.hold) {
         document.body.classList.remove('moment');
-        field.draw({ station: RENDERED.get(target), progress: 1 });
+        field.draw({ stationId: target, progress: 1 });
       }
     }
 
+    state.frames += 1;
     if (t >= total) {
       settle(target);
       return;
@@ -323,18 +317,21 @@ document.addEventListener('click', (event) => {
   if (!again) return;
   event.preventDefault();
   if (!isStation(state.route)) return;
-  const station = RENDERED.get(state.route);
+  const stationId = state.route;
+  const station = RENDERED.get(stationId);
   const run = (now, start) => {
     const t = now - start;
     const writing = easeInOutCubic(clamp(t / 1120));
-    field.draw({ station, progress: writing });
+    field.draw({ stationId, progress: writing });
+    state.frames += 1;
     if (t < 1120) requestAnimationFrame((next) => run(next, start));
-    else field.draw({ station, progress: 1 });
+    else field.draw({ stationId, progress: 1 });
   };
   if (reducedQuery.matches) {
-    field.draw({ station, progress: 1 });
+    field.draw({ stationId, progress: 1 });
     return;
   }
+  if (!station) return;
   state.momentRuns += 1;
   document.body.classList.add('moment');
   requestAnimationFrame((now) => run(now, now));
@@ -347,8 +344,13 @@ if (start === 'unknown') {
   render('log', { unknown: true });
   settle('log');
 } else {
-  render(start);
-  live.textContent = liveText(readings, start === 'log' ? 'log' : start);
+  if (isStation(start)) {
+    navigate(start, { push: false });
+  } else {
+    render('log');
+    live.textContent = liveText(readings, 'log');
+    settle('log');
+  }
   state.ready = true;
 }
 
@@ -363,6 +365,7 @@ window.__IV__ = {
   get renderer() { return field.renderer; },
   get fallback() { return field.ok ? '' : 'no-webgl2'; },
   get momentRuns() { return state.momentRuns; },
+  get frames() { return state.frames; },
   get focusTarget() { return document.activeElement?.id ?? ''; },
   get status() { return strip.strip.querySelector('.status-left').textContent; },
   get live() { return live.textContent; },
