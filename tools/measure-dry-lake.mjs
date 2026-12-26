@@ -383,7 +383,7 @@ async function measureIdle(cdp, base, dpr = VIEWPORT.dpr) {
     canvas: result.canvas,
     dpr: result.dpr,
     chapters: result.chapters,
-    method: '60 at-rest frame bodies per chapter after 10 warm-up draws, gl.finish() inside the timed region; drawP95 forces a full draw in the same sample',
+    method: '60 at-rest frame-body samples per chapter after 10 warm-up draws, five bodies per timed sample and gl.finish() inside the region; drawP95 forces a full draw in the same sample',
   };
 }
 
@@ -956,3 +956,4 @@ main().catch((error) => {
   console.error(`FAIL ${error?.message ?? error}`);
   process.exit(1);
 });
+

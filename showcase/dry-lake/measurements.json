@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T03:20:32.231Z",
+    "measuredAt": "2026-12-26T03:25:00.985Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "54c8cea1f5fdae23388b32ded5cecb3c06f7f9eedfc4365653ad1010483777b9"
+    "bundleSha256": "d2f87ecc3e484039aa1a6589f55f0c680ec5c18f2107fa2dbec64829478696cd"
   },
   "rows": {
     "cls": {
@@ -20,7 +20,77 @@
       "page": "document",
       "element": "p \"A field record of a lake that is not there. Five\"",
       "method": "largest-contentful-paint startTime on a cold load, the DOM hero text is the element"
+    },
+    "idle-p95": {
+      "value": 0.02,
+      "unit": "ms",
+      "p50": 0,
+      "max": 0.02,
+      "frames": 300,
+      "drawP95": 0.02,
+      "drawMax": 0.04,
+      "canvas": [
+        2520,
+        1575
+      ],
+      "dpr": 1.75,
+      "chapters": [
+        {
+          "chapter": 0,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.020000004768371583
+        },
+        {
+          "chapter": 1,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.020000004768371583
+        },
+        {
+          "chapter": 2,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.03999999761581421
+        },
+        {
+          "chapter": 3,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.020000004768371583
+        },
+        {
+          "chapter": 4,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.03999999761581421
+        }
+      ],
+      "method": "60 at-rest frame-body samples per chapter after 10 warm-up draws, five bodies per timed sample and gl.finish() inside the region; drawP95 forces a full draw in the same sample"
     }
   },
-  "samples": {}
+  "samples": {
+    "lowTier": {
+      "dpr": 1,
+      "idleP95": 0.02,
+      "drawP95": 0.02,
+      "drawMax": 0.02,
+      "canvas": [
+        1440,
+        900
+      ],
+      "frames": 300,
+      "method": "the same 60 at-rest frame bodies per chapter at DPR 1, the low rung of the DPR ladder"
+    }
+  }
 }

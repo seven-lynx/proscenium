@@ -52,18 +52,20 @@ export function chapterAt(ranges, offset) {
 }
 
 /**
- * Continuous chapter progress: 0 at the top of the first chapter, 4 at the top
- * of the fifth, and 5 once the fifth has scrolled past. A rail can read a
- * percent from it without a second geometry pass.
+ * Continuous chapter progress: the fraction from one chapter's top to the next
+ * chapter's top, so a chapter owns all of the scroll before the next heading.
+ * 0 at the top of the first chapter, 4 at the top of the fifth, 5 past the last.
  */
 export function progressAt(ranges, offset) {
   const y = finite(offset, 'offset');
   if (!Array.isArray(ranges) || ranges.length === 0) throw new TypeError('track: no ranges');
   if (y <= ranges[0].start) return 0;
-  for (const range of ranges) {
-    if (y < range.end) {
-      const span = Math.max(1, range.end - range.start);
-      return range.index + Math.min(1, Math.max(0, (y - range.start) / span));
+  for (let index = 0; index < ranges.length; index += 1) {
+    const range = ranges[index];
+    const nextStart = index + 1 < ranges.length ? ranges[index + 1].start : range.end;
+    if (y < nextStart) {
+      const span = Math.max(1, nextStart - range.start);
+      return index + Math.min(1, Math.max(0, (y - range.start) / span));
     }
   }
   return ranges.length;

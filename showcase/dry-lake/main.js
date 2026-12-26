@@ -8,6 +8,8 @@
 
 import { readPrefs } from '../../src/prefs/index.js';
 import { caveatProbe } from '../../src/degrade/index.js';
+import { createCrust, rasterize } from './crust.js';
+import { DEG, createHorizon, tiltTarget } from './horizon.js';
 import {
   CHAPTER_IDS,
   chapterAt,
@@ -110,6 +112,22 @@ function boot() {
   gl.enableVertexAttribArray(aPos);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
+  // One texture, built once: the crackle network the crust chapter looks at.
+  const crust = createCrust(41);
+  const raster = rasterize(crust, 256);
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, raster.size, raster.size, 0, gl.RED, gl.UNSIGNED_BYTE, raster.data);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  hooks.crustCells = crust.cells.length;
+
+  const horizon = createHorizon({ reducedMotion: hooks.reducedMotion });
+
   const width = { value: 1 };
   const height = { value: 1 };
   const size = { cssW: 1, cssH: 1 };
@@ -142,7 +160,7 @@ function boot() {
 
   function readProgress() {
     const ranges = sync.ranges;
-    const y = window.scrollY + size.cssH * 0.35;
+    const y = window.scrollY + size.cssH * 0.28;
     const progress = progressAt(ranges, y);
     state.progress = progress;
     state.scene = Math.min(CHAPTER_IDS.length - 1, progress);
@@ -189,6 +207,9 @@ function boot() {
 
   function draw() {
     gl.useProgram(program);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(uniforms.crust, 0);
     uniformsFor();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     hooks.draws += 1;
@@ -197,12 +218,12 @@ function boot() {
 
   function update(dt) {
     // Nothing at rest: the horizon holds, the air holds, the loop stops. The
-    // tilt spring and the shimmer arrive with the chapters that use them.
+    // tilt is the spring's 140 ms settle; the shimmer arrives with Pan.
+    state.tilt = horizon.step(dt, tiltTarget(velocity)) * DEG;
     state.shimmer = Math.min(0.35, Math.abs(velocity) / 2600);
     state.dim = Math.max(0, state.scene - 3.55) / 0.45;
     state.water = 0;
-    const moving = Math.abs(velocity) > 1 || state.shimmer > 0.001;
-    return moving;
+    return Math.abs(velocity) > 1 || state.shimmer > 0.001 || horizon.moving;
   }
 
   function frameBody(force) {
@@ -344,6 +365,7 @@ function boot() {
   hooks.settle = () => {
     velocity = 0;
     state.shimmer = 0;
+    horizon.reset();
     state.tilt = 0;
     readProgress();
     draw();
@@ -353,9 +375,11 @@ function boot() {
   /**
    * Time a frame body at rest (`force=false`: no draw, the way the page sits
    * when nobody scrolls) and a forced full draw, per chapter. gl.finish is
-   * inside the timed region so a queued frame is counted, not hidden.
+   * inside the timed region so a queued frame is counted, not hidden. Five
+   * bodies per sample, so the 0.1 ms clock resolution is divided down.
    */
   hooks.measureChapters = (frames = 60, warm = 10) => {
+    const block = 5;
     const chapters = [];
     const idle = [];
     const draws = [];
@@ -365,16 +389,16 @@ function boot() {
       const rows = [];
       for (let count = 0; count < frames; count += 1) {
         const at = performance.now();
-        frameBody(false);
-        const ms = performance.now() - at;
+        for (let inner = 0; inner < block; inner += 1) frameBody(false);
+        const ms = (performance.now() - at) / block;
         rows.push(ms);
         idle.push(ms);
       }
       const forced = [];
       for (let count = 0; count < frames; count += 1) {
         const at = performance.now();
-        frameBody(true);
-        const ms = performance.now() - at;
+        for (let inner = 0; inner < block; inner += 1) frameBody(true);
+        const ms = (performance.now() - at) / block;
         forced.push(ms);
         draws.push(ms);
       }
@@ -491,7 +515,7 @@ function link(gl, vertexSource, fragmentSource) {
 }
 
 function uniformMap(gl, program) {
-  const names = ['res', 'scene', 'tilt', 'shimmer', 'water', 'dim', 'marker', 'dpr'];
+  const names = ['res', 'scene', 'tilt', 'shimmer', 'water', 'dim', 'marker', 'dpr', 'crust'];
   const map = {};
   for (const name of names) map[name] = gl.getUniformLocation(program, `u_${name}`);
   return map;
@@ -513,6 +537,7 @@ uniform float u_shimmer;
 uniform float u_water;
 uniform float u_dim;
 uniform vec2 u_marker;
+uniform sampler2D u_crust;
 uniform float u_dpr;
 
 const vec3 CHALK = vec3(0.969, 0.961, 0.937);
@@ -539,8 +564,22 @@ vec3 horizonScene(vec2 p) {
   return c;
 }
 
+vec3 crustScene(vec2 p) {
+  // Close view: plates under a low sun, sharp in one band, soft above and
+  // below. The mip level is the shallow focus; nothing else samples the crust.
+  vec2 uv = vec2(p.x * 1.7 + 0.03, p.y);
+  float focus = abs(p.y - 0.54);
+  float lod = smoothstep(0.06, 0.40, focus) * 3.2;
+  float v = textureLod(u_crust, uv, lod).r;
+  vec3 plate = mix(vec3(0.62, 0.60, 0.56), CHALK, clamp(v * 1.15, 0.0, 1.0));
+  float rake = 0.90 + 0.16 * (1.0 - p.y) - 0.05 * p.x;
+  return plate * rake;
+}
+
 vec3 sceneColor(int index, vec2 p) {
-  vec3 c = horizonScene(p);
+  vec3 c;
+  if (index == 1) c = crustScene(p);
+  else c = horizonScene(p);
   // A packed instrument lightens toward the paper instead of darkening the
   // page: the canvas is never darker than the text it sits behind.
   c = mix(c, CHALK, 0.6 * clamp(u_dim, 0.0, 1.0));
@@ -553,7 +592,7 @@ void main() {
   float scene = clamp(u_scene, 0.0, 4.0);
   int first = int(floor(scene));
   int second = min(first + 1, 4);
-  float blend = smoothstep(0.0, 1.0, fract(scene));
+  float blend = smoothstep(0.72, 1.0, fract(scene));
   vec3 c0 = sceneColor(first, p);
   vec3 c1 = sceneColor(second, p);
   vec3 c = mix(c0, c1, blend);
@@ -574,3 +613,5 @@ void main() {
 // Boot after the shader sources are initialized: a call above them would read
 // the const in its temporal dead zone.
 if (root.classList.contains('gl')) boot();
+
+
