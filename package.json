@@ -97,7 +97,8 @@
     "./authoring": "./src/authoring/index.js",
     "./degrade": "./src/degrade/index.js",
     "./pipeline": "./src/pipeline/index.js",
-    "./targets": "./src/targets/index.js"
+    "./targets": "./src/targets/index.js",
+    "./cymatics": "./src/cymatics/index.js"
   },
   "scripts": {
     "test": "node --test",
