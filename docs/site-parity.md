@@ -51,6 +51,8 @@ with no source is a proposal and says so.
 | Contrast on surface | every line box at or above 4.5:1 against its own backdrop, large text at or above 3:1, sampled from the capture rather than the DOM | same, and it is the only row that can see a GL-drawn label | WCAG 1.4.3 via `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md`; Counterform v1 measured 2.12:1 on seven line boxes while axe reported zero violations (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
 | Frame pacing across transitions | no frame over 33 ms and Long Animation Frame blocking at or under 100 ms [proposal], sampled during a chapter or route change rather than in an idle window | same, across the five chapters | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 5 row C and https://web.dev/articles/smoothness (accessed 2026-12-25) |
 | Bundle, brotli | 200 KB JS per route, 250 KB total per site | 260 KB total [proposal] | Showcase total 183,748 B brotli, of which 164,106 B is JS, `docs\showcase.md`; 250 KB is this repo's own ceiling |
+| Asset bytes before first frame | at or under 1500000 B before the first interactive frame and at or under 9000000 B fully paged [proposal], counted from the resource list; the 260 KB above is a code ceiling and cannot see a texture | same, and the four-guarantee paging rule below is the other half of the row | `reports\2026-12-25-proscenium-research-21-crossbrowser-lowend.md` section 6, which states the asset ceiling beside the code one; Counterform ships 221280 B of atlas today (cmd: (Get-Item showcase\counterform\assets\atlas.png).Length, 2026-12-26) |
+| Chapter text fallback | a chapter whose atlas page has not arrived draws its DOM text or the shell's text, never a blank band and never a missing-glyph box | same, where the shell is the only text | `reports\2026-12-25-proscenium-research-21-crossbrowser-lowend.md` section 6 guarantee 3, measured by blocking the atlas request in Chrome and reading the frame |
 | Accessibility | WCAG 2.2 AA, zero serious or critical axe findings, keyboard parity on every control, 44 x 44 CSS px targets | same, plus the semantic mirror in sync, the twin reachable, and the twin as the reduced-motion page | Design contract, not a scan result |
 | Shell and twin text | not applicable: the DOM is the document | every character of the shell matches the twin after whitespace normalization, gated by a test, so the crawler indexes what a person can read (R-20261225-05) | Owner ruling 2026-12-25 |
 | Reduced motion | zero idle rAF, one static frame per selection, no travel, no idle vignette | the static twin IS the page and the canvas is not created (R-20261225-03) | `reports\2026-12-25-proscenium-research-10-a11y-resilience.md` section 2, ruled 2026-12-25 |
@@ -70,6 +72,37 @@ reported zero critical and zero serious violations on a build whose chapter labe
 (`Contrast on surface`, measured 2026-12-26). The pixel rows above are the ones that cover GL text;
 the accessibility row covers the shell, the twin and the controls. Neither replaces the other, and
 no page may read `axe 0/0` as a claim about how the sheet looks.
+
+**Asset bytes are a second budget, not a wider one.** The 60 kB row above counts
+brotli-compressed code and has never counted a texture. Counterform v3 plans eight atlas files,
+about 14 MB if all were resident, and a per-site byte ceiling that excludes the assets is a number
+that cannot fail the thing it was written to prevent. So the asset ceiling sits beside it and both
+are read from the resource list.
+
+### The four-guarantee paging rule
+
+The first chapter's assets are the only ones that block first paint; later chapters page in. Stated
+as four guarantees a test can fail (`reports\2026-12-25-proscenium-research-21-crossbrowser-lowend.md`
+section 6):
+
+1. **The first frame depends on at most one atlas page, and that page is a 512x512 master**
+   (1,048,576 B as raw RGBA). Nothing else may be fetched before the first interactive frame.
+2. **A chapter's resident set is at most 2 MB until that chapter is one gesture away.** Paging by
+   master, so only the master the current line draws is resident, keeps a chapter under it; a
+   worst case of six files resident at once is what the rule forbids, not what it allows.
+3. **A missed page degrades to text, never to blank and never to a missing-glyph box.** If a page has
+   not arrived by the chapter's deadline the chapter draws its DOM text, or the shell's text on the
+   full-canvas site, until the page lands. The atlas is never the only source of a readable line.
+4. **A stated connection floor.** At 1.5 Mbps one 512x512 page is 1,048,576 B / 187,500 B/s = 5.6 s
+   (arithmetic on the rate we assume, not a measurement), which is why guarantee 3 is not optional:
+   guarantee 1 and a 2200 ms first frame cannot both hold on a slow link unless the cover's text is
+   drawn from the DOM or the shell while the page streams.
+
+`Asset bytes before first frame` and `Chapter text fallback` are the two rows those guarantees become.
+Both are carried by a page that ships a texture set: Counterform does, and the two hybrid sites carry
+their text in the DOM and ship no atlas, so their asset count is their bundle and their fallback is
+the document. If either ships a texture set the row applies, and `SITES` in `tools\verify-site.mjs`
+is where that is said.
 
 **The three visual rows are second-layer rows, and a site carries them when it ships a capture set.**
 They read `showcase/<site>/review.json`, the record `tools\review-site.mjs` writes, because a row
@@ -159,3 +192,4 @@ is still owed; this page records the ruling and names the three rather than edit
 It builds nothing and measures nothing. No frame time, first-frame time or bundle size for any of
 the three sites has been measured; every such figure here is a proposal or a reference run on other
 content.
+

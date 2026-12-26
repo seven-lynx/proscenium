@@ -35,6 +35,8 @@ function measured(overrides = {}) {
     'idle-p95': { value: 5.5, unit: 'ms' },
     'long-frames': { over33: 0, over50: 0, sampleSeconds: 5 },
     bundle: { bytes: 250000 },
+    'asset-bytes': { beforeFirstFrame: 221280, fullyPaged: 237958 },
+    'chapter-text-fallback': { pass: true, firstFramePages: 1, residentMaxBytes: 1048576, missingGlyphBoxes: 0, fallbackShown: true },
     accessibility: {
       audit: { pass: true },
       axe: { critical: 0, serious: 0 },
@@ -119,17 +121,19 @@ function fixture(site, { rows = {}, environment = {}, visual = null, reviewEnvir
 
 const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
-test('the parity page carries the nineteen rows and both columns', () => {
+test('the parity page carries the twenty-one rows and both columns', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 19, 'nineteen target rows');
+  assert.equal(rows.length, 21, 'twenty-one target rows');
   assert.equal(rows[0].target, 'First interactive frame, mid-tier laptop, cold cache');
   assert.equal(rows[6].target, 'Ink structure');
   assert.equal(rows[7].target, 'Contrast on surface');
   assert.equal(rows[8].target, 'Frame pacing across transitions');
-  assert.equal(rows[15].target, 'Audio');
-  assert.equal(rows[16].target, 'Stage pinned');
-  assert.equal(rows[17].target, 'Wheel steps');
-  assert.equal(rows[18].target, 'Touch steps');
+  assert.equal(rows[10].target, 'Asset bytes before first frame');
+  assert.equal(rows[11].target, 'Chapter text fallback');
+  assert.equal(rows[17].target, 'Audio');
+  assert.equal(rows[18].target, 'Stage pinned');
+  assert.equal(rows[19].target, 'Wheel steps');
+  assert.equal(rows[20].target, 'Touch steps');
   assert.deepEqual(rows.map((row) => row.id), ROW_IDS);
   assert.match(rows[0].hybrid, /1600 ms/);
   assert.match(rows[0].canvas, /2200 ms/);
@@ -165,7 +169,7 @@ test('a counterform fixture at the bar exits 0 and prints values against targets
     assert.equal(result.code, 0, result.all);
     assert.match(result.stdout, /first-frame\s+2100 ms\s+<= 2200 ms\s+ok/);
     assert.match(result.stdout, /bundle\s+250000 B\s+<= 260000 B\s+ok/);
-    assert.match(result.stdout, /ok - verify-site --check counterform \(17 rows\)/);
+    assert.match(result.stdout, /ok - verify-site --check counterform \(19 rows\)/);
     assert.equal(ascii(result.all), result.all, 'the checker prints ASCII only');
   } finally {
     data.remove();
@@ -495,5 +499,45 @@ test('the pixel rows are carried by a page that ships a capture set', () => {
     assert.equal(/ink-structure/.test(result.stdout), false, 'no pixel row is printed for a site that does not carry it');
   } finally {
     lake.remove();
+  }
+});
+
+test('the asset row reads two ceilings from the page and the paging rule from the record', () => {
+  const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
+  const asset = rows.find((row) => row.id === 'asset-bytes');
+  assert.ok(asset, 'the asset row is on the page');
+  assert.deepEqual(targetFor(asset, 'counterform'), { kind: 'assets', before: 1500000, fully: 9000000 });
+  const page = readFileSync(PARITY, 'utf8');
+  assert.match(page, /260 KB above is a code ceiling/);
+  assert.match(page, /at most one atlas page/);
+  assert.match(page, /never to blank and never to a missing-glyph box/);
+  assert.match(page, /5\.6 s/);
+
+  const atBar = fixture('counterform');
+  try {
+    const pass = run(['--check', 'counterform', '--row', 'asset-bytes', '--measurements', atBar.file, '--review', atBar.reviewFile]);
+    assert.equal(pass.code, 0, pass.all);
+    assert.match(pass.stdout, /221280 B before frame, 237958 B paged/);
+    assert.match(pass.stdout, /<= 1500000 B before frame, <= 9000000 B paged/);
+
+    const heavy = fixture('counterform', { rows: { 'asset-bytes': { beforeFirstFrame: 4194304, fullyPaged: 14000000 } } });
+    try {
+      const fail = run(['--check', 'counterform', '--row', 'asset-bytes', '--measurements', heavy.file, '--review', heavy.reviewFile]);
+      assert.equal(fail.code, 1, fail.all);
+      assert.match(fail.all, /4194304 B before first frame > 1500000 B/);
+    } finally {
+      heavy.remove();
+    }
+
+    const noText = fixture('counterform', { rows: { 'chapter-text-fallback': { pass: false, firstFramePages: 1, residentMaxBytes: 1048576, missingGlyphBoxes: 12, fallbackShown: false } } });
+    try {
+      const fail = run(['--check', 'counterform', '--row', 'chapter-text-fallback', '--measurements', noText.file, '--review', noText.reviewFile]);
+      assert.equal(fail.code, 1, fail.all);
+      assert.match(fail.all, /evidence record does not meet the row/);
+    } finally {
+      noText.remove();
+    }
+  } finally {
+    atBar.remove();
   }
 });
