@@ -255,6 +255,52 @@
     details .panel p { margin: 0 0 .7em; }
     details .panel p:last-child { margin-bottom: 0; }
     .marker-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+    .rail {
+      position: fixed;
+      right: clamp(12px, 2.4vw, 36px);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 4;
+      width: 148px;
+      font: 11.5px/1.5 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    .rail ol { margin: 0 0 1em; padding: 0; list-style: none; }
+    .rail a {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 44px;
+      padding-right: 10px;
+      border-right: 2px solid var(--rule);
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: .04em;
+    }
+    .rail a:hover { color: var(--ink); border-right-color: var(--salt); }
+    .rail a[aria-current="true"] { color: var(--ink); border-right-color: var(--rust); }
+    .rail-value { margin: 0; color: var(--ink); }
+    .rail-chapter { margin: .2em 0 0; }
+    .controls { position: fixed; right: 24px; bottom: 20px; z-index: 5; }
+    .controls button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--rule);
+      background: rgba(247, 245, 239, .94);
+      color: var(--ink);
+      font: 11.5px/1 var(--mono);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .controls button:hover { border-color: var(--rust); }
+    .controls button[aria-pressed="true"] { border-color: var(--rust); color: var(--rust-link); }
+    @media (max-width: 980px) {
+      .marker-layer { display: none; }
+      .rail { display: none; }
+    }
     .marker {
       position: absolute;
       left: calc(var(--mx, 0.6) * 100%);
@@ -284,6 +330,9 @@
     }
     @media (max-width: 980px) {
       .marker-layer { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .stage canvas { transition: none; }
     }
     figure { margin: 1.6em 0 0; }
     figcaption { margin: .7em 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 46ch; }
@@ -346,6 +395,22 @@
 </head>
 <body>
   <a class="skip" href="#notebook">Skip to the notebook</a>
+
+  <nav class="rail" aria-label="Chapter progress">
+    <ol>
+      <li><a class="rail-link" href="#horizon" aria-current="false">Horizon</a></li>
+      <li><a class="rail-link" href="#crust" aria-current="false">Crust</a></li>
+      <li><a class="rail-link" href="#pan" aria-current="false">Pan</a></li>
+      <li><a class="rail-link" href="#mirage" aria-current="false">Mirage</a></li>
+      <li><a class="rail-link" href="#survey" aria-current="false">Survey end</a></li>
+    </ol>
+    <p class="rail-value"><span id="rail-percent">0%</span> read</p>
+    <p class="rail-chapter" id="rail-chapter">Chapter 1 of 5: Horizon</p>
+  </nav>
+
+  <div class="controls">
+    <button type="button" id="pause" aria-pressed="false">Pause drawing</button>
+  </div>
 
   <div class="track" id="track">
     <div class="stage" id="stage" aria-hidden="true">

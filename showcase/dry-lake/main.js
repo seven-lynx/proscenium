@@ -14,6 +14,8 @@ import { PAN_HORIZON, shimmerStrength } from './pan.js';
 import { MIRAGE_DEPTH, MIRAGE_HORIZON } from './mirage.js';
 import { READINGS, liftFor, markerFor } from './readings.js';
 import { createMirrorClock } from './disclosure.js';
+import { createRailModel, focusIntent, railState } from './rail.js';
+import { motionPolicy, pauseState, posterFor } from './motion.js';
 import {
   CHAPTER_IDS,
   chapterAt,
@@ -148,6 +150,9 @@ function boot() {
     marker: -1,
     lift: 0,
   };
+  let railModel = null;
+  let paused = false;
+  hooks.policy = motionPolicy({ reducedMotion: hooks.reducedMotion, paused });
 
   const sync = createTrackSync({
     ids: CHAPTER_IDS,
@@ -175,6 +180,7 @@ function boot() {
       root.setAttribute('data-chapter', String(chapter));
       if (live) live.textContent = `Chapter ${chapter + 1} of ${CHAPTER_IDS.length}`;
     }
+    if (railModel) railModel.update(progress);
     return progress;
   }
 
@@ -225,6 +231,10 @@ function boot() {
     // Nothing at rest: the horizon holds, the air holds, the loop stops. The
     // tilt is the spring's 140 ms settle; the shimmer is scroll distance, not a
     // clock, so it freezes the moment the reader stops.
+    if (paused) {
+      state.shimmer = 0;
+      return false;
+    }
     state.tilt = horizon.step(dt, tiltTarget(velocity)) * DEG;
     state.shimmer = shimmerStrength(velocity);
     state.phase = window.scrollY * 0.012;
@@ -277,6 +287,7 @@ function boot() {
     lastT = now;
     lastScroll = now;
     readProgress();
+    if (paused) return;
     if (hooks.reducedMotion) {
       drawPoster();
       return;
@@ -289,12 +300,14 @@ function boot() {
   function drawPoster() {
     readProgress();
     const index = state.chapter;
-    state.scene = index;
     if (posters.has(index)) return;
-    state.tilt = 0;
-    state.shimmer = 0;
-    state.phase = 0;
-    state.dim = index === 4 ? 1 : 0;
+    const poster = posterFor(index);
+    state.scene = poster.scene;
+    state.tilt = poster.tilt;
+    state.shimmer = poster.shimmer;
+    state.phase = poster.phase;
+    state.panel = poster.panel;
+    state.dim = poster.dim;
     uniformsFor();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     hooks.draws += 1;
@@ -356,7 +369,7 @@ function boot() {
     if (!range) return false;
     window.scrollTo({ top: Math.max(0, range.start - size.cssH * 0.12), behavior });
     const heading = document.getElementById(`${id}-title`);
-    if (heading) heading.focus({ preventScroll: true });
+    if (heading && focusIntent('link') === 'heading') heading.focus({ preventScroll: true });
     return true;
   }
 
@@ -415,6 +428,38 @@ function boot() {
     entry.details.addEventListener('toggle', () => begin(entry.details.open));
   }
   state.panel = panelHeight();
+
+  // The rail is DOM: one text write per percent, one aria-current per chapter.
+  const railLinks = [...document.querySelectorAll('.rail a')];
+  const railPercent = document.getElementById('rail-percent');
+  const railChapter = document.getElementById('rail-chapter');
+  railModel = createRailModel({
+    setValue: (text) => {
+      if (railPercent) railPercent.textContent = text;
+    },
+    setCurrent: (index) => {
+      for (let step = 0; step < railLinks.length; step += 1) {
+        railLinks[step].setAttribute('aria-current', step === index ? 'true' : 'false');
+      }
+      if (railChapter) railChapter.textContent = railState(index).label;
+    },
+  });
+  railModel.update(state.progress);
+  hooks.rail = () => ({ ...railState(state.progress), writes: railModel.writes });
+
+  const pauseButton = document.getElementById('pause');
+  if (pauseButton) {
+    pauseButton.addEventListener('click', () => {
+      paused = !paused;
+      const view = pauseState(paused);
+      pauseButton.setAttribute('aria-pressed', view.ariaPressed);
+      pauseButton.textContent = view.label;
+      hooks.paused = paused;
+      hooks.policy = motionPolicy({ reducedMotion: hooks.reducedMotion, paused });
+      if (paused) draw();
+      else kick();
+    });
+  }
 
   const onResize = () => {
     resize();

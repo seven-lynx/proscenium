@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T03:32:27.001Z",
+    "measuredAt": "2026-12-26T03:38:05.388Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "03ea273d1397979c3c89706d1aaa3de13b80a2086149169e89baba6ff5373851"
+    "bundleSha256": "c16767a5a4f86d1336b473b32f62c09c805487ec89e6ca08a5587a8bb0a65a22"
   },
   "rows": {
     "cls": {
@@ -257,6 +257,17 @@
         "text": 4885,
         "href": "http://127.0.0.1:51140/showcase/dry-lake/index.html?measure=a11y-reduced&cb=1798255946183"
       }
+    },
+    "reduced-motion": {
+      "pass": true,
+      "canvasCreated": true,
+      "idleRaf": 0,
+      "staticFrames": 5,
+      "posters": 5,
+      "travel": false,
+      "tilt": 0,
+      "shimmer": 0,
+      "reduced": true
     }
   },
   "samples": {
