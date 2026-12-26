@@ -708,7 +708,7 @@ async function measureReducedMotion(cdp, base) {
   }
   const drawsBefore = await evaluate(cdp, 'window.__DL__.draws', 'draws before');
   await evaluate(cdp, `(() => {
-    const section = document.getElementById('crust');
+    const section = document.getElementById('provenance');
     window.scrollTo(0, section.offsetTop + 160);
   })()`, 'in-chapter scroll');
   await sleep(250);
@@ -753,30 +753,28 @@ async function measureTierFallback(cdp, base) {
   }
   const result = await evaluate(cdp, `(() => {
     const nav = performance.getEntriesByType('navigation')[0];
-    const backdrop = document.getElementById('backdrop');
-    const style = backdrop ? getComputedStyle(backdrop) : null;
+    const plates = document.querySelectorAll('[data-plate] svg').length;
     const text = document.getElementById('notebook').textContent.replace(/\\s+/g, ' ').trim();
     return {
       canvases: document.querySelectorAll('canvas').length,
       canvasCreated: window.__DL__.canvasCreated,
       fallback: window.__DL__.fallback,
-      backdropDisplay: style ? style.display : '',
-      layers: style ? style.backgroundImage.split('gradient').length - 1 : 0,
+      plates,
       textLength: text.length,
-      chapters: document.querySelectorAll('.chapter').length,
+      chapters: document.querySelectorAll('section[data-section]').length,
       redirects: nav ? nav.redirectCount : -1,
       href: location.href,
     };
   })()`, 'fallback');
   const pass = result.canvases === 0 && result.canvasCreated === false
-    && result.fallback === 'no-webgl2' && result.backdropDisplay !== 'none'
-    && result.layers >= 3 && result.textLength > 1800 && result.chapters === 5
+    && result.fallback === 'no-webgl2'
+    && result.plates >= 5 && result.textLength > 1800 && result.chapters === 5
     && result.redirects === 0;
   return {
     pass,
     redirect: result.redirects !== 0,
     canvas: result.canvases,
-    backdrop: result.layers,
+    backdrop: result.plates,
     textLength: result.textLength,
     href: result.href,
     requested: opened.url,

@@ -76,7 +76,7 @@
       "id": "sale"
     },
     {
-      "id": "horizon",
+      "id": "lot",
       "viewport": "phone",
       "actions": [
         {
@@ -87,7 +87,7 @@
       "settle": 900
     },
     {
-      "id": "crust",
+      "id": "provenance",
       "viewport": "phone",
       "actions": [
         {
@@ -98,7 +98,7 @@
       "settle": 900
     },
     {
-      "id": "pan",
+      "id": "condition",
       "viewport": "phone",
       "actions": [
         {
@@ -109,7 +109,7 @@
       "settle": 900
     },
     {
-      "id": "mirage",
+      "id": "measurements",
       "viewport": "phone",
       "actions": [
         {
@@ -120,7 +120,7 @@
       "settle": 900
     },
     {
-      "id": "survey",
+      "id": "sale",
       "viewport": "phone",
       "actions": [
         {

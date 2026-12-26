@@ -102,7 +102,7 @@ test('a dry-lake fixture at the bar exits 0 over eleven rows and prints ASCII', 
     assert.match(result.stdout, /idle-p95\s+0\.02 ms\s+<= 4 ms\s+ok/);
     assert.match(result.stdout, /bundle\s+16411 B\s+<= 250000 B\s+ok/);
     assert.match(result.stdout, /reduced-motion\s+idle rAF 0, static 1, travel false\s+0 idle rAF, 1 static frame, no travel\s+ok/);
-    assert.match(result.stdout, /tier-fallback\s+redirect false, backdrop 3 layers\s+downgrade, never eject\s+ok/);
+    assert.match(result.stdout, /tier-fallback\s+redirect false, 3 line plate\(s\)\s+downgrade, never eject\s+ok/);
     assert.match(result.stdout, /ok - verify-site --check dry-lake \(11 rows\)/);
     assert.equal(ascii(result.all), result.all, 'the checker prints ASCII only');
   } finally {

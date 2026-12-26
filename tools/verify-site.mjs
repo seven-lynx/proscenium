@@ -282,7 +282,7 @@ function measuredText(id, record, site) {
   if (id === 'tier-fallback') {
     return SITES[site]?.column === 'canvas'
       ? `redirect ${record.redirect === true}, twin ${record.twin === true}`
-      : `redirect ${record.redirect === true}, backdrop ${record.backdrop ?? '?'} layers`;
+      : `redirect ${record.redirect === true}, ${record.backdrop ?? '?'} line plate(s)`;
   }
   if (id === 'memory') return `growth ${record.growthMb ?? '?'} MB / ${record.minutes ?? '?'} min`;
   if (id === 'audio') return `pre-gesture ${record.audioContextBeforeGesture === true}, aria-pressed ${record.muteAriaPressed === true}`;

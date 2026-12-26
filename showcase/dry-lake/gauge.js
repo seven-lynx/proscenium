@@ -8,11 +8,11 @@
 // One fullscreen triangle, one program, no mesh and no texture. Each plate is a scissored draw of
 // the same object from the view that section needs. The step budget is `tiers.js`'s; the camera
 // path for the examination is `../../src/camera`'s; the fill is `../../src/probe`'s; the contact
-// shadow's falloff is `../../src/ao`'s; grain is `../../src/materials`'s hash; `../../src/post`
-// says whether grain runs at all.
+// shadow's falloff is `../../src/ao`'s; `../../src/post` says whether grain runs at all. The grain
+// hash is six lines here rather than the vendored simplex block: the plate needs a dither, not a
+// noise field, and the unused block cost half a second of shader compile on the first frame.
 
 import { createCameraPath } from '../../src/camera/index.js';
-import { NOISE_GLSL } from '../../src/materials/index.js';
 import { probeSettings } from '../../src/probe/index.js';
 import { tierPlan } from './tiers.js';
 
@@ -98,8 +98,6 @@ const vec3 IRON = vec3(0.16, 0.165, 0.162);
 const vec3 PATCH = vec3(0.105, 0.085, 0.072);
 const vec3 DIAL = vec3(0.88, 0.87, 0.82);
 const vec3 BRASS = vec3(0.52, 0.40, 0.16);
-
-${NOISE_GLSL}
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);

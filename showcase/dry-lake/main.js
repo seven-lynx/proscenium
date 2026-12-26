@@ -204,11 +204,13 @@ function boot(record) {
     useLinePlates(record, 'software-gl');
     return;
   }
+  const compileStart = performance.now();
   const gauge = createGauge(gl, {
     record,
     tier,
     onError: (message) => { hooks.error = message; },
   });
+  hooks.compileMs = Number((performance.now() - compileStart).toFixed(3));
   if (!gauge) {
     useLinePlates(record, `no-program: ${hooks.error}`);
     return;
@@ -227,6 +229,7 @@ function boot(record) {
   let scheduled = 0;
   let lastChapter = -1;
   let lastDrawKey = '';
+  const posters = new Set();
 
   function resize() {
     cssW = Math.max(1, stage.clientWidth);
@@ -292,6 +295,10 @@ function boot(record) {
       }
       hooks.draws += 1;
       hooks.frames = hooks.draws;
+      if (reducedMotion) {
+        posters.add(exam.active ? 'exam' : `chapter:${hooks.chapter}`);
+        hooks.staticFrames = posters.size;
+      }
       return;
     }
     for (const plate of plates) {
@@ -302,6 +309,10 @@ function boot(record) {
     }
     hooks.draws += 1;
     hooks.frames = hooks.draws;
+    if (reducedMotion) {
+      posters.add(`chapter:${hooks.chapter}`);
+      hooks.staticFrames = posters.size;
+    }
   }
 
   function eyeOf(view) {
@@ -396,7 +407,7 @@ function boot(record) {
   trackDocument();
 
   // Measurement and interaction hooks: the page's own, not the tool's.
-  hooks.state = () => ({ chapter: hooks.chapter, progress: examProgress().p, canvas: [canvas.width, canvas.height], dpr, tier: hooks.tier, draws: hooks.draws, paused, renderer: hooks.renderer });
+  hooks.state = () => ({ chapter: hooks.chapter, progress: examProgress().p, canvas: [canvas.width, canvas.height], dpr, tier: hooks.tier, draws: hooks.draws, paused, renderer: hooks.renderer, shimmer: 0, tilt: 0 });
   hooks.setChapter = (index) => {
     const id = SECTIONS[Math.max(0, Math.min(SECTIONS.length - 1, Number(index) || 0))];
     const node = document.getElementById(id);
@@ -427,6 +438,63 @@ function boot(record) {
       const rect = node.getBoundingClientRect();
       return { name: node.id || node.textContent.trim().slice(0, 32), w: Math.round(rect.width), h: Math.round(rect.height), ok: rect.width >= 44 && rect.height >= 44 };
     });
+  hooks.posters = () => posters.size;
+  hooks.measureChapters = (frames = 60, warm = 10) => {
+    const rows = [];
+    const all = [];
+    const original = hooks.chapter;
+    for (let index = 0; index < SECTIONS.length; index += 1) {
+      hooks.setChapter(index);
+      for (let count = 0; count < warm; count += 1) draw();
+      const times = [];
+      for (let count = 0; count < frames; count += 1) {
+        const at = performance.now();
+        draw();
+        gl.finish();
+        times.push(performance.now() - at);
+      }
+      times.sort((a, b) => a - b);
+      const quantile = (q) => times[Math.min(times.length - 1, Math.floor(times.length * q))];
+      rows.push({ chapter: index, p50: Number(quantile(0.5).toFixed(3)), p95: Number(quantile(0.95).toFixed(3)), max: Number(times[times.length - 1].toFixed(3)) });
+      all.push(...times);
+    }
+    hooks.setChapter(original);
+    all.sort((a, b) => a - b);
+    const quantile = (q) => all[Math.min(all.length - 1, Math.floor(all.length * q))];
+    return {
+      value: Number(quantile(0.95).toFixed(3)),
+      p50: Number(quantile(0.5).toFixed(3)),
+      p95: Number(quantile(0.95).toFixed(3)),
+      max: Number(all[all.length - 1].toFixed(3)),
+      frames: all.length,
+      chapters: rows,
+      canvas: [canvas.width, canvas.height],
+      dpr,
+      renderer: hooks.renderer,
+    };
+  };
+  hooks.sampleIdle = (ms = 5000) => new Promise((resolve) => {
+    const intervals = [];
+    let last = 0;
+    const stop = performance.now() + ms;
+    const tick = (now) => {
+      if (last > 0) intervals.push(now - last);
+      last = now;
+      if (now < stop) requestAnimationFrame(tick);
+      else {
+        intervals.sort((a, b) => a - b);
+        const quantile = (q) => intervals[Math.min(intervals.length - 1, Math.floor(intervals.length * q))];
+        resolve({
+          samples: intervals.length,
+          over33: intervals.filter((value) => value > 33).length,
+          over50: intervals.filter((value) => value > 50).length,
+          max: intervals.length > 0 ? intervals[intervals.length - 1] : 0,
+          p95: intervals.length > 0 ? quantile(0.95) : 0,
+        });
+      }
+    };
+    requestAnimationFrame(tick);
+  });
   hooks.firstFrameMs = Number(performance.now().toFixed(3));
   hooks.ready = true;
 }
