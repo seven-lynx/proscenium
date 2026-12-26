@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +36,9 @@ const DRY_RECORD = path.join(ROOT, 'showcase', 'dry-lake', 'review.json');
 const INTERVAL_RECORD = path.join(ROOT, 'showcase', 'interval', 'review.harness.json');
 const INTERVAL_STATES = path.join(ROOT, 'showcase', 'interval', 'review.states.json');
 const CANVAS_FIXTURE = path.join(ROOT, 'test', 'fixtures', 'interval-contrast-canvas.json');
+const V1_CAPTURE = path.join(ROOT, '.rundown', 'wt-v1', '.rundown', 'evidence', 'counterform', 'review', 'desktop', 'chapter-3.png');
+const DRY_CRUST = path.join(ROOT, '.rundown', 'evidence', 'dry-lake', 'review', 'desktop', 'crust.png');
+const NO_CAPTURE = 'the capture is git-ignored local evidence; run tools/review-site.mjs on the pinned GPU';
 const NO_EVIDENCE = 'the captures are git-ignored local evidence; run tools/review-site.mjs --site counterform on the pinned GPU';
 
 const GROUND = [8, 9, 12];
@@ -43,6 +47,68 @@ const PAPER = [242, 239, 230];
 
 /** A glyph-like stroke pattern: half the columns inked, so a line box is not a solid shape. */
 const stroke = (x) => x % 4 < 2;
+
+/** The 8-bit RGBA of a PNG, decoded through the same inflate the atlas builder reads. */
+function pngFrame(buffer) {
+  let at = 8;
+  let width = 0;
+  let height = 0;
+  let color = 0;
+  const chunks = [];
+  while (at < buffer.length) {
+    const length = buffer.readUInt32BE(at);
+    const type = buffer.toString('ascii', at + 4, at + 8);
+    const body = buffer.subarray(at + 8, at + 8 + length);
+    if (type === 'IHDR') {
+      width = body.readUInt32BE(0);
+      height = body.readUInt32BE(4);
+      color = body[9];
+    } else if (type === 'IDAT') {
+      chunks.push(body);
+    }
+    at += length + 12;
+  }
+  const channels = color === 6 ? 4 : 3;
+  const raw = inflateSync(Buffer.concat(chunks));
+  const stride = width * channels;
+  const data = Buffer.alloc(width * height * 4);
+  const prior = Buffer.alloc(stride);
+  for (let y = 0; y < height; y += 1) {
+    const filter = raw[y * (stride + 1)];
+    const row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const out = Buffer.alloc(stride);
+    for (let x = 0; x < stride; x += 1) {
+      const left = x >= channels ? out[x - channels] : 0;
+      const up = prior[x];
+      const upLeft = x >= channels ? prior[x - channels] : 0;
+      const value = row[x];
+      out[x] = filter === 0 ? value
+        : filter === 1 ? (value + left) & 0xff
+          : filter === 2 ? (value + up) & 0xff
+            : filter === 3 ? (value + ((left + up) >> 1)) & 0xff
+              : filter === 4 ? (value + paethByte(left, up, upLeft)) & 0xff
+                : (() => { throw new Error(`pngFrame: unknown filter ${filter}`); })();
+    }
+    prior.set(out);
+    for (let x = 0; x < width; x += 1) {
+      const src = x * channels;
+      const dst = (y * width + x) * 4;
+      data[dst] = out[src];
+      data[dst + 1] = out[src + 1];
+      data[dst + 2] = out[src + 2];
+      data[dst + 3] = channels === 4 ? out[src + 3] : 255;
+    }
+  }
+  return frameOf({ width, height, data });
+}
+
+function paethByte(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+}
 
 /** A synthetic frame: `paint(x, y)` returns the RGB triple at that pixel. */
 function frame(width, height, paint) {
@@ -148,6 +214,49 @@ test('row A samples runs at the x-height midline, so a serif foot is not a fused
   const fusedVerdict = inkVerdict(fusedRow);
   assert.equal(fusedVerdict.pass, false, 'a 60 px run through the x-height is fused glyphs');
   assert.match(fusedVerdict.detail, /run 60 px at 12\.00x the 5 px median/);
+});
+
+test('a crossbar wide on a few scanlines is one stroke, not a fused pair', () => {
+  // Six 4 px stems carry a 15 px cap bar each, the bars staggered so that eight of the
+  // eleven sampled scanlines hold a 15 px run. A horizontal arm is wide on only the three
+  // scanlines of its own thickness; two fused glyphs stay wide through the x-height. The
+  // line is the shape that made Interval's cap F read 15 px at 3.75x the 4 px median.
+  const stems = [20, 40, 60, 80, 100, 120];
+  const bars = [
+    [0, 15, 18], [1, 16, 19], [2, 17, 20], [3, 18, 21], [4, 19, 22], [5, 20, 23],
+  ];
+  const line = frame(200, 60, (x, y) => {
+    const stem = stems.some((s) => x >= s && x < s + 4);
+    const body = y >= 10 && y < 31 && stem;
+    const foot = y >= 29 && y < 31 && stems.some((s) => x >= s - 2 && x < s + 6);
+    const bar = bars.some(([index, y0, y1]) => y >= y0 && y < y1 && x >= stems[index] && x < stems[index] + 15);
+    return body || foot || bar ? PAPER : GROUND;
+  });
+  const row = inkRow(line, { dpr: 1 });
+  assert.equal(row.medianRun, 4);
+  const verdict = inkVerdict(row);
+  assert.equal(verdict.pass, true, `one 15 px arm is not two glyphs: ${verdict.detail}`);
+});
+
+test('the Counterform v1 overlapped-A capture still fails row A', { skip: !existsSync(V1_CAPTURE) && NO_CAPTURE }, () => {
+  // The v1 chapter-3 plate is a row of A glyphs drawn into one another. Its merged crossbar
+  // is wide across dozens of consecutive scanlines, so it is a fused pair and row A must keep
+  // naming it, not pass it as a single stroke.
+  const row = inkRow(pngFrame(readFileSync(V1_CAPTURE)), { dpr: 1.75 });
+  assert.ok(row.medianRun > 0, 'the v1 plate has type');
+  assert.ok(row.longestRun > LIMITS.runRatio * row.medianRun, `run ${row.longestRun} px against a ${row.medianRun} px median is not a stroke`);
+  const verdict = inkVerdict(row);
+  assert.equal(verdict.pass, false);
+  assert.match(verdict.detail, /run \d+ px at [\d.]+x the [\d.]+ px median/);
+});
+
+test('Dry Lake v2 no longer carries the 3.67x capital C run', { skip: !existsSync(DRY_CRUST) && NO_CAPTURE }, () => {
+  // The v1 Crust heading named an 11 px run at 3.67x the 3 px median on the densest row. The
+  // v2 rebuild replaced the type; this capture is the check that the run is gone rather than
+  // hidden by the new sampling.
+  const row = inkRow(pngFrame(readFileSync(DRY_CRUST)), { dpr: 1.75 });
+  const ratio = row.medianRun > 0 ? row.longestRun / row.medianRun : 0;
+  assert.ok(ratio <= LIMITS.runRatio, `the Crust capture reads run ${row.longestRun} px at ${ratio.toFixed(2)}x the ${row.medianRun} px median`);
 });
 
 test('row B measures the line box against its own backdrop, not the page ground', () => {
@@ -370,6 +479,23 @@ test('Interval\'s record judges the type column and not the field plot', { skip:
   }
   const ratios = measured.map((entry) => entry.min);
   assert.ok(ratios.every((value) => value >= LIMITS.contrastText), `every state meets the 4.5:1 text threshold: ${ratios.join(', ')}`);
+});
+
+test('Interval\'s record keeps row A green on all ten states at both viewports', { skip: !existsSync(INTERVAL_RECORD) && 'no interval record yet; run tools/review-site.mjs --site interval --rows A,B on the pinned GPU' }, () => {
+  const record = JSON.parse(readFileSync(INTERVAL_RECORD, 'utf8'));
+  const row = record.rows[ROWS.A];
+  assert.ok(row, 'the record carries row A');
+  assert.equal(row.target, '1.5-14% ink, 0 edge, 1.35x band, 3x run', 'the 3x run and the edge targets are unchanged');
+  assert.equal(row.pass, true, row.detail);
+  assert.match(record.environment.renderer, /NVIDIA GeForce RTX 3060 Ti/, 'every number names the real GPU');
+  const states = Object.entries(record.states).filter(([, state]) => state.rows?.[ROWS.A]);
+  assert.equal(states.length, 10, 'five states at each of the two viewports');
+  for (const [key, state] of states) {
+    const entry = state.rows[ROWS.A];
+    assert.equal(entry.pass, true, `${key}: ${entry.detail}`);
+    assert.equal(entry.edgePixels, 0, `${key}: no ink on the frame edge`);
+    assert.ok(entry.longestRun <= LIMITS.runRatio * entry.medianRun, `${key}: run ${entry.longestRun} px at ${(entry.longestRun / entry.medianRun).toFixed(2)}x the ${entry.medianRun} px median`);
+  }
 });
 
 test('a usage error exits 2 and names the flag', () => {

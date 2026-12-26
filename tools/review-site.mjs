@@ -241,22 +241,58 @@ export function runBandOf(mask, width, height, densest) {
     Math.round(top + (bottom - top) * 0.25),
     Math.round(bottom - (bottom - top) * 0.25),
   ];
-  const longest = [];
+  const rows = [];
   const medians = [];
   let sampleRuns = null;
   let centre = Math.round((band[0] + band[1]) / 2);
   for (let y = band[0]; y <= band[1]; y += 1) {
-    const row = runsOf(Array.from({ length: span[1] - span[0] + 1 }, (_, x) => (mask[y * width + span[0] + x] ? 1 : 0)));
+    const row = runsOf(Array.from({ length: span[1] - span[0] + 1 }, (_, x) => (mask[y * width + span[0] + x] ? 1 : 0)))
+      .map((run) => ({ start: run.start + span[0], length: run.length }));
+    rows.push(row);
     if (row.length === 0) continue;
     const widths = row.map((run) => run.length);
-    longest.push(Math.max(...widths));
     medians.push(median(widths));
     if (y === centre) sampleRuns = widths.length;
   }
-  if (longest.length === 0) return { longestRun: 0, medianRun: 0, runs: 0, sampleBand: band, span };
+  if (medians.length === 0) return { longestRun: 0, medianRun: 0, runs: 0, sampleBand: band, span };
   const med = median(medians);
+  // A run is only a fused pair when it stays wide on several consecutive scanlines. A cap
+  // arm or a crossbar is a horizontal stroke a few scanlines thick: the Archivo cap bars in
+  // the Interval plates measure 3 to 6 px, while two glyphs drawn into one place stay wide
+  // through the x-height. So the row reads the widest run that persists for at least eight
+  // scanlines (a fifth of a taller band), not the median of each row's widest run, and a bar
+  // that spans a few rows cannot set the number on its own.
+  const bandHeight = band[1] - band[0] + 1;
+  const minRows = Math.min(bandHeight, Math.max(8, Math.ceil(bandHeight * 0.2)));
+  const lengths = [...new Set(rows.flat().map((run) => run.length))].sort((a, b) => b - a);
+  let longestRun = 0;
+  for (const length of lengths) {
+    let found = false;
+    for (const row of rows) {
+      for (const run of row) {
+        if (run.length !== length) continue;
+        let best = 0;
+        let streak = 0;
+        for (const other of rows) {
+          const overlapped = other.some((entry) => entry.length >= 0.8 * length
+            && Math.min(run.start + length, entry.start + entry.length) - Math.max(run.start, entry.start) >= 0.8 * length);
+          streak = overlapped ? streak + 1 : 0;
+          if (streak > best) best = streak;
+        }
+        if (best >= minRows) {
+          found = true;
+          break;
+        }
+      }
+      if (found) break;
+    }
+    if (found) {
+      longestRun = length;
+      break;
+    }
+  }
   return {
-    longestRun: median(longest),
+    longestRun,
     medianRun: round(med, 1),
     runs: sampleRuns ?? median(runs.map((run) => run.length)),
     sampleBand: band,

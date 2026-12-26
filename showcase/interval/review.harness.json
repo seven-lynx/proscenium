@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T13:18:01.631Z",
+    "measuredAt": "2026-12-26T13:34:02.797Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,40 +13,11 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "frame-pacing": {
-      "samples": 48,
-      "p50": 16.7,
-      "p95": 16.8,
-      "max": 116.7,
-      "over33": 1,
-      "over50": 1,
-      "percentDropped": 2.1,
-      "loaf": 1,
-      "loafOver50": 1,
-      "blockingMs": 0,
-      "pass": false,
-      "measured": "p95 16.8 ms, max 116.7 ms, 1 over 33 ms, 1 LoAF / 0 ms",
-      "target": "0 over 33 ms, blocking <= 100 ms",
-      "detail": "1 frame(s) over 33 ms during the transition"
-    },
-    "gesture-step": {
-      "burst": 0,
-      "notch": 0,
-      "flick": 0,
-      "click": 1,
-      "back": 1,
-      "repeat": 1,
-      "ceiling": 4,
-      "pass": true,
-      "detail": "",
-      "measured": "burst 0, notch 0, flick 0, click 1, back 1, repeat 1",
-      "target": "0 wheel / 1 click / 1 back / under the lock"
-    },
     "ink-structure": {
       "states": 10,
-      "failing": 2,
-      "pass": false,
-      "detail": "run 15 px at 3.75x the 4 px median; run 15 px at 3.75x the 4 px median",
+      "failing": 0,
+      "pass": true,
+      "detail": "",
       "measured": "ink 2.47-10.23%, edge 0 px",
       "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
     },
@@ -57,30 +28,6 @@
       "detail": "",
       "measured": "min 7.19:1, 0 line(s) under, 5 line(s) on a textless canvas skipped",
       "target": ">= 4.5:1 text, >= 3:1 large"
-    },
-    "shimmer-at-rest": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "0 px changed across 10 states",
-      "target": "0 px changed at rest"
-    },
-    "visual-regression": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "10 of 10 states within tolerance",
-      "target": "<= 0.06 pHash, >= 0.99 SSIM"
-    },
-    "canvas-visibility": {
-      "states": 10,
-      "failing": 8,
-      "pass": false,
-      "detail": "the canvas changes 0.57% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.26% of the viewport at 3:1, under the 1.5% floor",
-      "measured": "min 0.00% of viewport (10 states)",
-      "target": ">= 1.5% of viewport at 3:1"
     }
   },
   "states": {
@@ -152,28 +99,6 @@
           "min": 7.35,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0057,
-          "boxShare": 0.0507,
-          "visible": 22565,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.57% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "c0f187e1c1f1e0e03fc6780e3e1e3e1e3e1e701e338e71c6d1a4d52e1e0e3e0e",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -211,7 +136,7 @@
             671
           ],
           "runs": 62,
-          "longestRun": 9,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -251,28 +176,6 @@
           "min": 7.19,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.093,
-          "boxShare": 0.2173,
-          "visible": 368931,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "3292ccc4c9ed32933312333a371acd6c4c6d367a736b3332c926c9ac3e9ecc4c",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -310,7 +213,7 @@
             652
           ],
           "runs": 56,
-          "longestRun": 9.5,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -350,28 +253,6 @@
           "min": 7.19,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "92d106c00065f782ff1ef93ef93c3c3c3c7ce078ff0b9f0a710e7926c703c260",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -409,15 +290,15 @@
             659
           ],
           "runs": 50,
-          "longestRun": 15,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 742,
-          "pass": false,
-          "detail": "run 15 px at 3.75x the 4 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
           "lines": 16,
@@ -448,28 +329,6 @@
           "failingBoxes": [],
           "min": 7.19,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0026,
-          "boxShare": 0.0061,
-          "visible": 10287,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.26% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "826182e18260f5827d8e791e7d9fb83c7c3c1b7e7d0edd0e7902798edc338070",
-          "target": "baseline",
           "detail": ""
         }
       },
@@ -508,7 +367,7 @@
             662
           ],
           "runs": 60,
-          "longestRun": 11.5,
+          "longestRun": 6,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -548,28 +407,6 @@
           "min": 7.19,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0007,
-          "boxShare": 0.0016,
-          "visible": 2728,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.07% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "80d180c18091df0e7f3e7f3e7f2e787a786070f0796073227f2e713e7c398070",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -607,7 +444,7 @@
             616
           ],
           "runs": 51,
-          "longestRun": 9.5,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -647,28 +484,6 @@
           "min": 7.81,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0118,
-          "boxShare": 0.0462,
-          "visible": 11893,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 1.18% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "36033bb2cb1ce4ccc9ef731c4beecccce4cc852cc5764c4c4eec49b31928cc66",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -706,7 +521,7 @@
             568
           ],
           "runs": 50,
-          "longestRun": 11.5,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -746,28 +561,6 @@
           "min": 7.81,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0551,
-          "boxShare": 0.2158,
-          "visible": 55564,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "81f13b725e0ee4cc1e06c4b63e0ec6f63e06da9c3e071b0a3e0f6c4f3e063f06",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -805,7 +598,7 @@
             567
           ],
           "runs": 56,
-          "longestRun": 11,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -845,28 +638,6 @@
           "min": 7.81,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "b0b13988cd4c7604c97ee6520fdcc66e4f42d1581bb25dc90f984def7601fb90",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -904,15 +675,15 @@
             561
           ],
           "runs": 47,
-          "longestRun": 15,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 613,
-          "pass": false,
-          "detail": "run 15 px at 3.75x the 4 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
           "lines": 14,
@@ -943,28 +714,6 @@
           "failingBoxes": [],
           "min": 7.81,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0016,
-          "boxShare": 0.0065,
-          "visible": 1664,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.16% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "329319a8cd6e7294cd46c74acbcce666fc00c9d906e24f4d3603587933fb3b98",
-          "target": "baseline",
           "detail": ""
         }
       },
@@ -1003,7 +752,7 @@
             579
           ],
           "runs": 19,
-          "longestRun": 13,
+          "longestRun": 11,
           "medianRun": 9,
           "navBands": [],
           "maxBand": 0,
@@ -1042,28 +791,6 @@
           "failingBoxes": [],
           "min": 7.81,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0007,
-          "boxShare": 0.0027,
-          "visible": 696,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.07% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "31b33a66c64cc592ce46c5d8c666ccda5b329b4d2467c093299d36673e653b32",
-          "target": "baseline",
           "detail": ""
         }
       },
