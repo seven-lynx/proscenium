@@ -121,7 +121,7 @@ test('the gate was red on the copy it replaced, and is clean on the copy it now 
   assert.deepEqual(result.c4, []);
   assert.equal(result.ok, true, 'the v3 copy describes the type');
   assert.ok(result.strings > 90, `strings scanned ${result.strings}`);
-  assert.equal(result.specimen, 12, 'five size lines, five cut rows, the wordmark and the column');
+  assert.equal(result.specimen, 14, 'five size lines, five cut rows, the pair, the wordmark and the column');
 });
 
 test('every string the gate reads comes from the data file', () => {

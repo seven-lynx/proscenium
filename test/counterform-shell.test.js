@@ -37,15 +37,15 @@ test('the live region announces each chapter once, politely', () => {
   assert.match(html, /aria-atomic="true"/);
   const announcer = createAnnouncer();
   const first = announcer.announce(0);
-  assert.equal(first, 'Chapter 1 of 5: One glyph');
+  assert.equal(first, 'Chapter 1 of 5, The sheet.');
   assert.equal(announcer.announce(0), '', 'the same chapter is not announced twice');
   assert.equal(announcer.announce(0, 'something else'), '');
   const second = announcer.announce(2);
-  assert.equal(second, 'Chapter 3 of 5: Weight');
+  assert.equal(second, 'Chapter 3 of 5, Weight.');
   assert.equal(announcer.last, 2);
   announcer.reset();
   assert.equal(announcer.announce(2), second, 'a reset allows the same chapter again');
-  assert.equal(announcementFor(4), 'Chapter 5 of 5: Context');
+  assert.equal(announcementFor(4), 'Chapter 5 of 5, Direction.');
   assert.match(main, /createAnnouncer/);
   assert.match(main, /live\.textContent/);
 });
@@ -56,7 +56,7 @@ test('the mirror copies the chapter and the focused control', () => {
   assert.equal(mirror.focus, 3);
   assert.equal(mirror.ariaCurrent, 2);
   assert.equal(mirror.title, 'Weight');
-  assert.equal(mirror.label, 'Counterform, chapter 3 of 5: Weight');
+  assert.match(mirror.label, /^Counterform, specimen 01: the counter of Newsreader, in five chapters\. Chapter 3 of 5, Weight\.$/);
   assert.equal(inSync({ chapter: 2, focus: 3 }, mirror), true);
   assert.equal(inSync({ chapter: 2, focus: 1 }, mirror), false, 'a moved focus breaks sync');
   assert.equal(inSync({ chapter: 3, focus: 3 }, mirror), false, 'a moved chapter breaks sync');

@@ -1,163 +1,584 @@
 {
-  "face": "Cascadia Code",
-  "emSize": 88,
+  "face": "Newsreader",
+  "emSize": 96,
   "atlas": {
     "width": 1024,
     "height": 1024
   },
   "threshold": 0.5,
   "sizes": [
+    112,
     96,
+    76,
     72,
     48,
+    44,
+    34,
     32,
+    26,
     22,
+    18,
+    17,
+    16,
     15,
-    11
+    11,
+    10
   ],
   "glyphs": {
-    "a": {
+    "o": {
       "present": true,
-      "row": 1011,
-      "strokes": 4,
-      "counterTexels": 15,
-      "span": 44,
-      "ratio": 0.341,
-      "advance": 51.563,
+      "row": 339,
+      "strokes": 2,
+      "counterTexels": 28.118,
+      "span": 37.8,
+      "ratio": 0.743,
+      "cx": 0.4763,
+      "cy": 0.5091,
+      "advance": 54.624,
       "px": {
-        "11": 1.875,
-        "15": 2.557,
-        "22": 3.75,
-        "32": 5.455,
-        "48": 8.182,
-        "72": 12.273,
-        "96": 16.364
+        "10": 2.929,
+        "11": 3.222,
+        "15": 4.393,
+        "16": 4.686,
+        "17": 4.979,
+        "18": 5.272,
+        "22": 6.444,
+        "26": 7.615,
+        "32": 9.373,
+        "34": 9.958,
+        "44": 12.887,
+        "48": 14.059,
+        "72": 21.088,
+        "76": 22.26,
+        "96": 28.118,
+        "112": 32.804
       }
     },
-    "p": {
+    "a": {
       "present": true,
-      "row": 174,
+      "row": 598,
       "strokes": 2,
-      "counterTexels": 11,
-      "span": 26,
-      "ratio": 0.423,
-      "advance": 51.563,
+      "counterTexels": 11.756,
+      "span": 18.4,
+      "ratio": 0.639,
+      "cx": 0.4435,
+      "cy": 0.5091,
+      "advance": 48.864,
       "px": {
-        "11": 1.375,
-        "15": 1.875,
-        "22": 2.75,
-        "32": 4,
-        "48": 6,
-        "72": 9,
-        "96": 12
+        "10": 1.225,
+        "11": 1.347,
+        "15": 1.837,
+        "16": 1.959,
+        "17": 2.082,
+        "18": 2.204,
+        "22": 2.694,
+        "26": 3.184,
+        "32": 3.919,
+        "34": 4.164,
+        "44": 5.388,
+        "48": 5.878,
+        "72": 8.817,
+        "76": 9.307,
+        "96": 11.756,
+        "112": 13.715
       }
     },
     "e": {
       "present": true,
-      "row": 919,
-      "strokes": 3,
-      "counterTexels": 8,
-      "span": 41,
-      "ratio": 0.195,
-      "advance": 51.563,
-      "px": {
-        "11": 1,
-        "15": 1.364,
-        "22": 2,
-        "32": 2.909,
-        "48": 4.364,
-        "72": 6.545,
-        "96": 8.727
+      "counter": null,
+      "note": "no counter between two strokes on the optical midline"
+    }
+  },
+  "masters": {
+    "display": {
+      "id": "atlas",
+      "label": "display master, opsz 72",
+      "face": "Newsreader",
+      "instance": {
+        "opsz": 72,
+        "wght": 400
+      },
+      "emSize": 96,
+      "atlas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "glyphs": {
+        "o": {
+          "present": true,
+          "row": 339,
+          "strokes": 2,
+          "counterTexels": 28.118,
+          "span": 37.8,
+          "ratio": 0.743,
+          "cx": 0.4763,
+          "cy": 0.5091,
+          "advance": 54.624,
+          "px": {
+            "10": 2.929,
+            "11": 3.222,
+            "15": 4.393,
+            "16": 4.686,
+            "17": 4.979,
+            "18": 5.272,
+            "22": 6.444,
+            "26": 7.615,
+            "32": 9.373,
+            "34": 9.958,
+            "44": 12.887,
+            "48": 14.059,
+            "72": 21.088,
+            "76": 22.26,
+            "96": 28.118,
+            "112": 32.804
+          }
+        },
+        "a": {
+          "present": true,
+          "row": 598,
+          "strokes": 2,
+          "counterTexels": 11.756,
+          "span": 18.4,
+          "ratio": 0.639,
+          "cx": 0.4435,
+          "cy": 0.5091,
+          "advance": 48.864,
+          "px": {
+            "10": 1.225,
+            "11": 1.347,
+            "15": 1.837,
+            "16": 1.959,
+            "17": 2.082,
+            "18": 2.204,
+            "22": 2.694,
+            "26": 3.184,
+            "32": 3.919,
+            "34": 4.164,
+            "44": 5.388,
+            "48": 5.878,
+            "72": 8.817,
+            "76": 9.307,
+            "96": 11.756,
+            "112": 13.715
+          }
+        },
+        "e": {
+          "present": true,
+          "counter": null,
+          "note": "no counter between two strokes on the optical midline"
+        }
       }
     },
-    "r": {
-      "present": true,
-      "row": 9,
-      "strokes": 4,
-      "counterTexels": 6,
-      "span": 44,
-      "ratio": 0.136,
-      "advance": 51.563,
-      "px": {
-        "11": 0.75,
-        "15": 1.023,
-        "22": 1.5,
-        "32": 2.182,
-        "48": 3.273,
-        "72": 4.909,
-        "96": 6.545
+    "text": {
+      "id": "atlas-text",
+      "label": "text master, opsz 11",
+      "face": "Newsreader",
+      "instance": {
+        "opsz": 11,
+        "wght": 400
+      },
+      "emSize": 88,
+      "atlas": {
+        "width": 1024,
+        "height": 1024
+      },
+      "glyphs": {
+        "o": {
+          "present": true,
+          "row": 770,
+          "strokes": 2,
+          "counterTexels": 26.423,
+          "span": 34.7,
+          "ratio": 0.761,
+          "cx": 0.4891,
+          "cy": 0.5,
+          "advance": 50.996,
+          "px": {
+            "10": 3.003,
+            "11": 3.303,
+            "15": 4.504,
+            "16": 4.804,
+            "17": 5.104,
+            "18": 5.405,
+            "22": 6.606,
+            "26": 7.807,
+            "32": 9.608,
+            "34": 10.209,
+            "44": 13.211,
+            "48": 14.413,
+            "72": 21.619,
+            "76": 22.82,
+            "96": 28.825,
+            "112": 33.629
+          }
+        },
+        "a": {
+          "present": true,
+          "row": 718,
+          "strokes": 2,
+          "counterTexels": 5.262,
+          "span": 18.6,
+          "ratio": 0.282,
+          "cx": 0.5117,
+          "cy": 0.5,
+          "advance": 46.464,
+          "px": {
+            "10": 0.598,
+            "11": 0.658,
+            "15": 0.897,
+            "16": 0.957,
+            "17": 1.017,
+            "18": 1.076,
+            "22": 1.315,
+            "26": 1.555,
+            "32": 1.913,
+            "34": 2.033,
+            "44": 2.631,
+            "48": 2.87,
+            "72": 4.305,
+            "76": 4.544,
+            "96": 5.74,
+            "112": 6.697
+          }
+        },
+        "e": {
+          "present": true,
+          "counter": null,
+          "note": "no counter between two strokes on the optical midline"
+        }
       }
     },
-    "t": {
-      "present": true,
-      "row": 369,
-      "strokes": 3,
-      "counterTexels": 9,
-      "span": 36,
-      "ratio": 0.25,
-      "advance": 51.563,
-      "px": {
-        "11": 1.125,
-        "15": 1.534,
-        "22": 2.25,
-        "32": 3.273,
-        "48": 4.909,
-        "72": 7.364,
-        "96": 9.818
+    "cut-200": {
+      "id": "atlas-cut-200",
+      "label": "cut 200, opsz 72",
+      "face": "Newsreader",
+      "instance": {
+        "opsz": 72,
+        "wght": 200
+      },
+      "emSize": 96,
+      "atlas": {
+        "width": 512,
+        "height": 512
+      },
+      "glyphs": {
+        "a": {
+          "present": true,
+          "row": 108,
+          "strokes": 2,
+          "counterTexels": 16.71,
+          "span": 20.7,
+          "ratio": 0.805,
+          "cx": 0.4674,
+          "cy": 0.5091,
+          "advance": 47.328,
+          "px": {
+            "10": 1.741,
+            "11": 1.915,
+            "15": 2.611,
+            "16": 2.785,
+            "17": 2.959,
+            "18": 3.133,
+            "22": 3.829,
+            "26": 4.526,
+            "32": 5.57,
+            "34": 5.918,
+            "44": 7.659,
+            "48": 8.355,
+            "72": 12.533,
+            "76": 13.229,
+            "96": 16.71,
+            "112": 19.495
+          }
+        }
       }
     },
-    "u": {
-      "present": true,
-      "row": 992,
-      "strokes": 4,
-      "counterTexels": 10,
-      "span": 40,
-      "ratio": 0.25,
-      "advance": 51.563,
-      "px": {
-        "11": 1.25,
-        "15": 1.705,
-        "22": 2.5,
-        "32": 3.636,
-        "48": 5.455,
-        "72": 8.182,
-        "96": 10.909
+    "cut-300": {
+      "id": "atlas-cut-300",
+      "label": "cut 300, opsz 72",
+      "face": "Newsreader",
+      "instance": {
+        "opsz": 72,
+        "wght": 300
+      },
+      "emSize": 96,
+      "atlas": {
+        "width": 512,
+        "height": 512
+      },
+      "glyphs": {
+        "a": {
+          "present": true,
+          "row": 108,
+          "strokes": 2,
+          "counterTexels": 14.911,
+          "span": 19.9,
+          "ratio": 0.75,
+          "cx": 0.4652,
+          "cy": 0.5091,
+          "advance": 47.904,
+          "px": {
+            "10": 1.553,
+            "11": 1.709,
+            "15": 2.33,
+            "16": 2.485,
+            "17": 2.64,
+            "18": 2.796,
+            "22": 3.417,
+            "26": 4.038,
+            "32": 4.97,
+            "34": 5.281,
+            "44": 6.834,
+            "48": 7.455,
+            "72": 11.183,
+            "76": 11.805,
+            "96": 14.911,
+            "112": 17.396
+          }
+        }
       }
     },
-    "o": {
-      "present": true,
-      "row": 291,
-      "strokes": 2,
-      "counterTexels": 6,
-      "span": 36,
-      "ratio": 0.167,
-      "advance": 51.563,
-      "px": {
-        "11": 0.75,
-        "15": 1.023,
-        "22": 1.5,
-        "32": 2.182,
-        "48": 3.273,
-        "72": 4.909,
-        "96": 6.545
+    "cut-400": {
+      "id": "atlas-cut-400",
+      "label": "cut 400, opsz 72",
+      "face": "Newsreader",
+      "instance": {
+        "opsz": 72,
+        "wght": 400
+      },
+      "emSize": 96,
+      "atlas": {
+        "width": 512,
+        "height": 512
+      },
+      "glyphs": {
+        "a": {
+          "present": true,
+          "row": 108,
+          "strokes": 2,
+          "counterTexels": 11.756,
+          "span": 18.4,
+          "ratio": 0.639,
+          "cx": 0.4435,
+          "cy": 0.5091,
+          "advance": 48.864,
+          "px": {
+            "10": 1.225,
+            "11": 1.347,
+            "15": 1.837,
+            "16": 1.959,
+            "17": 2.082,
+            "18": 2.204,
+            "22": 2.694,
+            "26": 3.184,
+            "32": 3.919,
+            "34": 4.164,
+            "44": 5.388,
+            "48": 5.878,
+            "72": 8.817,
+            "76": 9.307,
+            "96": 11.756,
+            "112": 13.715
+          }
+        }
       }
+    },
+    "cut-600": {
+      "id": "atlas-cut-600",
+      "label": "cut 600, opsz 72",
+      "face": "Newsreader",
+      "instance": {
+        "opsz": 72,
+        "wght": 600
+      },
+      "emSize": 96,
+      "atlas": {
+        "width": 512,
+        "height": 512
+      },
+      "glyphs": {
+        "a": {
+          "present": true,
+          "row": 108,
+          "strokes": 2,
+          "counterTexels": 9.299,
+          "span": 18.5,
+          "ratio": 0.502,
+          "cx": 0.4421,
+          "cy": 0.5091,
+          "advance": 52.272,
+          "px": {
+            "10": 0.969,
+            "11": 1.066,
+            "15": 1.453,
+            "16": 1.55,
+            "17": 1.647,
+            "18": 1.744,
+            "22": 2.131,
+            "26": 2.518,
+            "32": 3.1,
+            "34": 3.293,
+            "44": 4.262,
+            "48": 4.649,
+            "72": 6.974,
+            "76": 7.362,
+            "96": 9.299,
+            "112": 10.849
+          }
+        }
+      }
+    },
+    "cut-800": {
+      "id": "atlas-cut-800",
+      "label": "cut 800, opsz 72",
+      "face": "Newsreader",
+      "instance": {
+        "opsz": 72,
+        "wght": 800
+      },
+      "emSize": 96,
+      "atlas": {
+        "width": 512,
+        "height": 512
+      },
+      "glyphs": {
+        "a": {
+          "present": true,
+          "row": 107,
+          "strokes": 2,
+          "counterTexels": 4.736,
+          "span": 16.4,
+          "ratio": 0.288,
+          "cx": 0.4474,
+          "cy": 0.5,
+          "advance": 56.928,
+          "px": {
+            "10": 0.493,
+            "11": 0.543,
+            "15": 0.74,
+            "16": 0.789,
+            "17": 0.839,
+            "18": 0.888,
+            "22": 1.085,
+            "26": 1.283,
+            "32": 1.579,
+            "34": 1.677,
+            "44": 2.171,
+            "48": 2.368,
+            "72": 3.552,
+            "76": 3.749,
+            "96": 4.736,
+            "112": 5.525
+          }
+        }
+      }
+    },
+    "hebrew": {
+      "id": "atlas-hebrew",
+      "label": "Hebrew text master",
+      "face": "Frank Ruhl Libre",
+      "instance": {
+        "opsz": null,
+        "wght": 400
+      },
+      "emSize": 76,
+      "atlas": {
+        "width": 512,
+        "height": 512
+      },
+      "glyphs": {}
     }
   },
   "ladder": {
     "cuts": [
       {
+        "name": "200",
+        "atlas": "assets/atlas-cut-200.png",
+        "order": 200
+      },
+      {
+        "name": "300",
+        "atlas": "assets/atlas-cut-300.png",
+        "order": 300
+      },
+      {
         "name": "400",
-        "atlas": "assets/atlas.png",
+        "atlas": "assets/atlas-cut-400.png",
         "order": 400
+      },
+      {
+        "name": "600",
+        "atlas": "assets/atlas-cut-600.png",
+        "order": 600
+      },
+      {
+        "name": "800",
+        "atlas": "assets/atlas-cut-800.png",
+        "order": 800
       }
     ],
     "values": [
-      0.75
+      13.229,
+      11.805,
+      9.307,
+      7.362,
+      3.749
     ],
-    "pass": false,
-    "detail": "the narrowest counter is 0.75 px, under 1.2 px",
-    "note": "one cut is baked, so there is no ladder to compare: the five instances are owed by the bake (v3 W6)",
-    "narrowest": 0.75
+    "byCut": {
+      "200": {
+        "px76": 13.229,
+        "px44": 7.659,
+        "counterTexels": 16.71,
+        "cx": 0.4674,
+        "cy": 0.5091,
+        "row": 108,
+        "strokes": 2
+      },
+      "300": {
+        "px76": 11.805,
+        "px44": 6.834,
+        "counterTexels": 14.911,
+        "cx": 0.4652,
+        "cy": 0.5091,
+        "row": 108,
+        "strokes": 2
+      },
+      "400": {
+        "px76": 9.307,
+        "px44": 5.388,
+        "counterTexels": 11.756,
+        "cx": 0.4435,
+        "cy": 0.5091,
+        "row": 108,
+        "strokes": 2
+      },
+      "600": {
+        "px76": 7.362,
+        "px44": 4.262,
+        "counterTexels": 9.299,
+        "cx": 0.4421,
+        "cy": 0.5091,
+        "row": 108,
+        "strokes": 2
+      },
+      "800": {
+        "px76": 3.749,
+        "px44": 2.171,
+        "counterTexels": 4.736,
+        "cx": 0.4474,
+        "cy": 0.5,
+        "row": 107,
+        "strokes": 2
+      }
+    },
+    "sizesPx": [
+      76,
+      44
+    ],
+    "pass": true,
+    "detail": "",
+    "note": "",
+    "narrowest": 3.749
   },
-  "method": "widest interior background run on the glyph optical midline of the baked MSDF atlas, in texels, scaled by size / emSize"
+  "method": "widest background run between two strokes on the glyph optical midline of each baked MSDF atlas, edges interpolated to sub-texel precision, scaled by size / emSize"
 }

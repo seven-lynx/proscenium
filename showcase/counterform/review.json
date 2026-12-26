@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T08:06:37.086Z",
+    "measuredAt": "2026-12-26T09:36:07.263Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,21 +13,65 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
+    "frame-pacing": {
+      "samples": 52,
+      "p50": 18,
+      "p95": 18.2,
+      "max": 18.6,
+      "over33": 0,
+      "over50": 0,
+      "percentDropped": 0,
+      "loaf": 0,
+      "loafOver50": 0,
+      "blockingMs": 0,
+      "pass": true,
+      "measured": "p95 18.2 ms, max 18.6 ms, 0 over 33 ms, 0 LoAF / 0 ms",
+      "target": "0 over 33 ms, blocking <= 100 ms",
+      "detail": ""
+    },
+    "gesture-step": {
+      "burst": 0,
+      "notch": 1,
+      "flick": 1,
+      "reverse": 1,
+      "repeat": 2,
+      "ceiling": 4,
+      "pass": true,
+      "detail": "",
+      "measured": "burst 0, notch 1, flick 1, reverse 1, repeat 2",
+      "target": "0 / 1 / <= 1 / 1 / under the lock"
+    },
     "ink-structure": {
-      "states": 12,
-      "failing": 10,
+      "states": 10,
+      "failing": 3,
       "pass": false,
-      "detail": "run 339 px at 48.43x the 7 px median; run 134 px at 3.23x the 41.5 px median; ink share 0.80% outside 1.5 to 14%",
-      "measured": "ink 0.80-9.99%, edge 1600 px",
+      "detail": "run 21 px at 4.20x the 5 px median; run 10 px at 3.33x the 3 px median; run 21 px at 4.20x the 5 px median",
+      "measured": "ink 2.23-7.42%, edge 0 px",
       "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
     },
     "contrast-on-surface": {
-      "states": 12,
-      "failing": 7,
-      "pass": false,
-      "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 9); 2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 8); 2.12:1 on a line 35.4 px tall, under 3:1 (4 of 15)",
-      "measured": "min 2.12:1, 17 line(s) under",
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "min 5.02:1, 0 line(s) under",
       "target": ">= 4.5:1 text, >= 3:1 large"
+    },
+    "shimmer-at-rest": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "0 px changed across 10 states",
+      "target": "0 px changed at rest"
+    },
+    "visual-regression": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "10 of 10 states within tolerance",
+      "target": "<= 0.06 pHash, >= 0.99 SSIM"
     }
   },
   "states": {
@@ -39,8 +83,8 @@
       "chapter": 0,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0411,
-          "inkPixels": 163217,
+          "inkShare": 0.0369,
+          "inkPixels": 146554,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -49,53 +93,70 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 178,
-          "runs": 1,
-          "longestRun": 461,
-          "medianRun": 461,
+          "densestRow": 659,
+          "runs": 25,
+          "longestRun": 79,
+          "medianRun": 58,
           "navBands": [
-            25,
-            20,
-            25,
-            26,
-            18,
-            15
+            15,
+            14,
+            15,
+            19,
+            13,
+            14,
+            19
           ],
-          "maxBand": 26,
-          "medianBand": 22.5,
-          "bandRatio": 1.16,
+          "maxBand": 19,
+          "medianBand": 15,
+          "bandRatio": 1.27,
           "columns": 2520,
           "pass": true,
           "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 3,
+          "lines": 21,
           "worst": {
-            "ratio": 6.83,
+            "ratio": 5.02,
             "box": {
-              "x": 43,
-              "y": 1494,
-              "w": 71,
-              "h": 32,
-              "ink": 500,
-              "fill": 0.22
+              "x": 113,
+              "y": 740,
+              "w": 121,
+              "h": 19,
+              "ink": 379,
+              "fill": 0.165
             },
             "text": [
-              153,
-              151,
-              148
+              125,
+              129,
+              135
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
             "large": false
           },
           "failing": 0,
           "failingBoxes": [],
-          "min": 6.83,
+          "min": 5.02,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "8c72738e638cce9871c39c72638f8c66631f8e3878e071ce8e38718c718fa71e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -108,8 +169,8 @@
       "chapter": 1,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.047,
-          "inkPixels": 186561,
+          "inkShare": 0.0372,
+          "inkPixels": 147667,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -118,79 +179,71 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 675,
-          "runs": 60,
-          "longestRun": 339,
-          "medianRun": 7,
+          "densestRow": 639,
+          "runs": 115,
+          "longestRun": 21,
+          "medianRun": 5,
           "navBands": [
-            25,
-            20,
-            25,
-            26,
-            18,
-            15
+            15,
+            14,
+            15,
+            19,
+            13,
+            14,
+            19
           ],
-          "maxBand": 26,
-          "medianBand": 22.5,
-          "bandRatio": 1.16,
+          "maxBand": 19,
+          "medianBand": 15,
+          "bandRatio": 1.27,
           "columns": 2520,
           "pass": false,
-          "detail": "run 339 px at 48.43x the 7 px median"
+          "detail": "run 21 px at 4.20x the 5 px median"
         },
         "contrast-on-surface": {
-          "lines": 9,
+          "lines": 28,
           "worst": {
-            "ratio": 2.12,
+            "ratio": 5.02,
             "box": {
-              "x": 50,
-              "y": 261,
-              "w": 135,
-              "h": 25,
-              "ink": 790,
-              "fill": 0.234
+              "x": 113,
+              "y": 665,
+              "w": 121,
+              "h": 94,
+              "ink": 379,
+              "fill": 0.033
             },
             "text": [
-              69,
-              70,
-              76
+              125,
+              129,
+              135
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
-            "large": false
+            "large": true
           },
-          "failing": 2,
-          "failingBoxes": [
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 261,
-                "w": 135,
-                "h": 25,
-                "ink": 790,
-                "fill": 0.234
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 49,
-                "y": 399,
-                "w": 91,
-                "h": 90,
-                "ink": 608,
-                "fill": 0.074
-              },
-              "min": 3
-            }
-          ],
-          "min": 2.12,
-          "pass": false,
-          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 9)"
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 5.02,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "9c2f86ce7b907bf0d2cd2929a6938c2f98ce6318c63679c066911872f3cd863e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -203,7 +256,7 @@
       "rows": {
         "ink-structure": {
           "inkShare": 0.0298,
-          "inkPixels": 118240,
+          "inkPixels": 118152,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -212,79 +265,71 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 866,
-          "runs": 10,
-          "longestRun": 134,
-          "medianRun": 41.5,
+          "densestRow": 1346,
+          "runs": 235,
+          "longestRun": 10,
+          "medianRun": 3,
           "navBands": [
-            25,
-            20,
-            26,
-            26,
-            18,
-            15
+            15,
+            14,
+            15,
+            19,
+            13,
+            14,
+            19
           ],
-          "maxBand": 26,
-          "medianBand": 22.5,
-          "bandRatio": 1.16,
+          "maxBand": 19,
+          "medianBand": 15,
+          "bandRatio": 1.27,
           "columns": 2520,
           "pass": false,
-          "detail": "run 134 px at 3.23x the 41.5 px median"
+          "detail": "run 10 px at 3.33x the 3 px median"
         },
         "contrast-on-surface": {
-          "lines": 8,
+          "lines": 27,
           "worst": {
-            "ratio": 2.12,
+            "ratio": 5.02,
             "box": {
-              "x": 50,
-              "y": 261,
-              "w": 135,
-              "h": 25,
-              "ink": 790,
-              "fill": 0.234
+              "x": 113,
+              "y": 521,
+              "w": 143,
+              "h": 106,
+              "ink": 430,
+              "fill": 0.028
             },
             "text": [
-              69,
-              70,
-              76
+              125,
+              129,
+              135
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
-            "large": false
+            "large": true
           },
-          "failing": 2,
-          "failingBoxes": [
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 261,
-                "w": 135,
-                "h": 25,
-                "ink": 790,
-                "fill": 0.234
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 362,
-                "w": 135,
-                "h": 20,
-                "ink": 688,
-                "fill": 0.255
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.12,
-          "pass": false,
-          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 8)"
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 5.02,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "2817251adfa0d6e0d2cd297b2d332017c85e695a6d9ad6a4d6e0db69695f2896",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -296,8 +341,8 @@
       "chapter": 3,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.008,
-          "inkPixels": 31866,
+          "inkShare": 0.0229,
+          "inkPixels": 91020,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -306,103 +351,71 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 469,
-          "runs": 71,
+          "densestRow": 935,
+          "runs": 95,
           "longestRun": 13,
-          "medianRun": 8,
+          "medianRun": 6,
           "navBands": [
-            25,
-            20,
-            25,
-            26,
-            18,
-            15
+            15,
+            14,
+            15,
+            19,
+            13,
+            14,
+            19
           ],
-          "maxBand": 26,
-          "medianBand": 22.5,
-          "bandRatio": 1.16,
+          "maxBand": 19,
+          "medianBand": 15,
+          "bandRatio": 1.27,
           "columns": 2520,
-          "pass": false,
-          "detail": "ink share 0.80% outside 1.5 to 14%"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 15,
+          "lines": 35,
           "worst": {
-            "ratio": 2.12,
+            "ratio": 5.02,
             "box": {
-              "x": 50,
-              "y": 224,
-              "w": 135,
-              "h": 62,
-              "ink": 790,
-              "fill": 0.094
+              "x": 113,
+              "y": 527,
+              "w": 143,
+              "h": 45,
+              "ink": 430,
+              "fill": 0.067
             },
             "text": [
-              69,
-              70,
-              76
+              125,
+              129,
+              135
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
             "large": true
           },
-          "failing": 4,
-          "failingBoxes": [
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 224,
-                "w": 135,
-                "h": 62,
-                "ink": 790,
-                "fill": 0.094
-              },
-              "min": 3
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 354,
-                "w": 135,
-                "h": 28,
-                "ink": 688,
-                "fill": 0.182
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 49,
-                "y": 452,
-                "w": 91,
-                "h": 37,
-                "ink": 608,
-                "fill": 0.181
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 668,
-                "w": 105,
-                "h": 18,
-                "ink": 605,
-                "fill": 0.32
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.12,
-          "pass": false,
-          "detail": "2.12:1 on a line 35.4 px tall, under 3:1 (4 of 15)"
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 5.02,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "8497849e7f607b69c0ddb632c98da093941a69866b6459e87ff061e5e09f9c98",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -414,8 +427,8 @@
       "chapter": 4,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0087,
-          "inkPixels": 34601,
+          "inkShare": 0.0223,
+          "inkPixels": 88565,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -424,115 +437,70 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 241,
-          "runs": 1,
-          "longestRun": 1668,
-          "medianRun": 1668,
+          "densestRow": 713,
+          "runs": 94,
+          "longestRun": 16,
+          "medianRun": 6,
           "navBands": [
-            25,
-            20,
-            25,
-            26,
-            18,
-            15
+            15,
+            14,
+            15,
+            19,
+            13,
+            14,
+            19
           ],
-          "maxBand": 26,
-          "medianBand": 22.5,
-          "bandRatio": 1.16,
+          "maxBand": 19,
+          "medianBand": 15,
+          "bandRatio": 1.27,
           "columns": 2520,
-          "pass": false,
-          "detail": "ink share 0.87% outside 1.5 to 14%"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 4,
+          "lines": 32,
           "worst": {
-            "ratio": 5.82,
+            "ratio": 5.02,
             "box": {
-              "x": 1204,
-              "y": 1494,
-              "w": 112,
-              "h": 32,
-              "ink": 1150,
-              "fill": 0.321
+              "x": 113,
+              "y": 558,
+              "w": 143,
+              "h": 30,
+              "ink": 430,
+              "fill": 0.1
             },
             "text": [
-              242,
-              85,
-              59
+              125,
+              129,
+              135
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
             "large": false
           },
           "failing": 0,
           "failingBoxes": [],
-          "min": 5.82,
+          "min": 5.02,
           "pass": true,
           "detail": ""
-        }
-      }
-    },
-    "desktop/reduced-motion": {
-      "id": "reduced-motion",
-      "viewport": "desktop",
-      "size": "1440x900 at DPR 1.75",
-      "file": ".rundown/evidence/counterform/review/desktop/reduced-motion.png",
-      "chapter": null,
-      "rows": {
-        "ink-structure": {
-          "inkShare": 0.0256,
-          "inkPixels": 101440,
-          "ground": 0.0391,
-          "edgePixels": 228,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 228
-          },
-          "densestRow": 1057,
-          "runs": 59,
-          "longestRun": 14,
-          "medianRun": 11,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 2520,
-          "pass": false,
-          "detail": "228 px of ink on the frame edge (0 right, 228 bottom)"
         },
-        "contrast-on-surface": {
-          "lines": 21,
-          "worst": {
-            "ratio": 6.83,
-            "box": {
-              "x": 779,
-              "y": 98,
-              "w": 935,
-              "h": 154,
-              "ink": 14477,
-              "fill": 0.101
-            },
-            "text": [
-              153,
-              151,
-              148
-            ],
-            "surface": [
-              8,
-              9,
-              12
-            ],
-            "large": true
-          },
-          "failing": 0,
-          "failingBoxes": [],
-          "min": 6.83,
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "849fe30e5e607362c92d9c9c63d38c1da41f3cd859e067b26b64d8f861978c1e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -545,8 +513,8 @@
       "chapter": 0,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.091,
-          "inkPixels": 91757,
+          "inkShare": 0.0577,
+          "inkPixels": 58203,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -555,53 +523,62 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 157,
-          "runs": 1,
-          "longestRun": 201,
-          "medianRun": 201,
-          "navBands": [
-            25,
-            20,
-            26,
-            26,
-            18,
-            15
-          ],
-          "maxBand": 26,
-          "medianBand": 22.5,
-          "bandRatio": 1.16,
+          "densestRow": 466,
+          "runs": 10,
+          "longestRun": 43,
+          "medianRun": 36,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
           "columns": 683,
           "pass": true,
           "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 3,
+          "lines": 16,
           "worst": {
-            "ratio": 6.83,
+            "ratio": 8.89,
             "box": {
-              "x": 43,
-              "y": 1396,
-              "w": 71,
-              "h": 32,
-              "ink": 500,
-              "fill": 0.22
+              "x": 36,
+              "y": 131,
+              "w": 543,
+              "h": 13,
+              "ink": 2144,
+              "fill": 0.304
             },
             "text": [
-              153,
-              151,
-              148
+              169,
+              175,
+              182
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
             "large": false
           },
           "failing": 0,
           "failingBoxes": [],
-          "min": 6.83,
+          "min": 8.89,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "8f079ce270f8e318dce2cf1e639ccb8e78d4e39c7398619870f0787838f07870",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -614,8 +591,8 @@
       "chapter": 1,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0999,
-          "inkPixels": 100817,
+          "inkShare": 0.0742,
+          "inkPixels": 74837,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -624,80 +601,63 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 610,
-          "runs": 6,
-          "longestRun": 286,
-          "medianRun": 18.5,
-          "navBands": [
-            25,
-            62,
-            26,
-            328,
-            6,
-            30,
-            15
-          ],
-          "maxBand": 328,
-          "medianBand": 26,
-          "bandRatio": 12.62,
+          "densestRow": 903,
+          "runs": 47,
+          "longestRun": 15,
+          "medianRun": 8,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
           "columns": 683,
-          "pass": false,
-          "detail": "nav band 328 px at 12.62x the 26 px median; run 286 px at 15.46x the 18.5 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 8,
+          "lines": 33,
           "worst": {
-            "ratio": 2.12,
+            "ratio": 8.49,
             "box": {
-              "x": 50,
-              "y": 261,
-              "w": 135,
-              "h": 25,
-              "ink": 791,
-              "fill": 0.234
+              "x": 36,
+              "y": 1029,
+              "w": 609,
+              "h": 19,
+              "ink": 2376,
+              "fill": 0.205
             },
             "text": [
-              69,
-              70,
-              76
+              255,
+              138,
+              99
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
             "large": false
           },
-          "failing": 2,
-          "failingBoxes": [
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 261,
-                "w": 135,
-                "h": 25,
-                "ink": 791,
-                "fill": 0.234
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 49,
-                "y": 464,
-                "w": 91,
-                "h": 25,
-                "ink": 609,
-                "fill": 0.268
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.12,
-          "pass": false,
-          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 8)"
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 8.49,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "805388f67b0c8e006f8cd308dde2739e5de473846ff0613ef19ccde4e7184f44",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -709,8 +669,8 @@
       "chapter": 2,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0546,
-          "inkPixels": 55123,
+          "inkShare": 0.0521,
+          "inkPixels": 52538,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -719,79 +679,63 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 819,
-          "runs": 4,
-          "longestRun": 124,
-          "medianRun": 78,
-          "navBands": [
-            25,
-            20,
-            26,
-            26,
-            269,
-            15
-          ],
-          "maxBand": 269,
-          "medianBand": 25.5,
-          "bandRatio": 10.55,
+          "densestRow": 1175,
+          "runs": 71,
+          "longestRun": 21,
+          "medianRun": 5,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
           "columns": 683,
           "pass": false,
-          "detail": "nav band 269 px at 10.55x the 25.5 px median"
+          "detail": "run 21 px at 4.20x the 5 px median"
         },
         "contrast-on-surface": {
-          "lines": 7,
+          "lines": 19,
           "worst": {
-            "ratio": 2.12,
+            "ratio": 8.89,
             "box": {
-              "x": 50,
-              "y": 261,
-              "w": 135,
-              "h": 25,
-              "ink": 791,
-              "fill": 0.234
+              "x": 36,
+              "y": 131,
+              "w": 132,
+              "h": 13,
+              "ink": 431,
+              "fill": 0.251
             },
             "text": [
-              69,
-              70,
-              76
+              169,
+              175,
+              182
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
             "large": false
           },
-          "failing": 2,
-          "failingBoxes": [
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 261,
-                "w": 135,
-                "h": 25,
-                "ink": 791,
-                "fill": 0.234
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 362,
-                "w": 135,
-                "h": 20,
-                "ink": 683,
-                "fill": 0.253
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.12,
-          "pass": false,
-          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 7)"
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 8.89,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "204b25ea9eb8da165fac3fc0df94db34d394de16d8144f0c661672324d3c2de8",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -803,8 +747,8 @@
       "chapter": 3,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0212,
-          "inkPixels": 21340,
+          "inkShare": 0.0637,
+          "inkPixels": 64253,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -813,84 +757,63 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 431,
-          "runs": 39,
-          "longestRun": 13,
-          "medianRun": 9,
-          "navBands": [
-            49,
-            18,
-            23,
-            20,
-            18,
-            18,
-            31,
-            23,
-            26,
-            18,
-            15
-          ],
-          "maxBand": 49,
-          "medianBand": 20,
-          "bandRatio": 2.45,
+          "densestRow": 1421,
+          "runs": 4,
+          "longestRun": 110,
+          "medianRun": 110,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
           "columns": 683,
-          "pass": false,
-          "detail": "nav band 49 px at 2.45x the 20 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 12,
+          "lines": 32,
           "worst": {
-            "ratio": 2.12,
+            "ratio": 8.89,
             "box": {
-              "x": 50,
-              "y": 362,
-              "w": 135,
-              "h": 20,
-              "ink": 683,
-              "fill": 0.253
+              "x": 36,
+              "y": 131,
+              "w": 148,
+              "h": 13,
+              "ink": 539,
+              "fill": 0.28
             },
             "text": [
-              69,
-              70,
-              76
+              169,
+              175,
+              182
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
             "large": false
           },
-          "failing": 2,
-          "failingBoxes": [
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 362,
-                "w": 135,
-                "h": 20,
-                "ink": 683,
-                "fill": 0.253
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 668,
-                "w": 105,
-                "h": 18,
-                "ink": 595,
-                "fill": 0.315
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.12,
-          "pass": false,
-          "detail": "2.12:1 on a line 11.4 px tall, under 4.5:1 (2 of 12)"
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 8.89,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "20cf22c6d6b3396a5f301fc05e1cdc30ec7cd4b2bdd6d7069d906e08de122db8",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
+          "detail": ""
         }
       }
     },
@@ -902,8 +825,8 @@
       "chapter": 4,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0132,
-          "inkPixels": 13364,
+          "inkShare": 0.0431,
+          "inkPixels": 43480,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -912,155 +835,62 @@
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 224,
-          "runs": 1,
-          "longestRun": 494,
-          "medianRun": 494,
-          "navBands": [
-            5,
-            25,
-            20,
-            26,
-            26,
-            18,
-            3,
-            5,
-            15
-          ],
-          "maxBand": 26,
-          "medianBand": 18,
-          "bandRatio": 1.44,
-          "columns": 683,
-          "pass": false,
-          "detail": "ink share 1.32% outside 1.5 to 14%; nav band 26 px at 1.44x the 18 px median"
-        },
-        "contrast-on-surface": {
-          "lines": 7,
-          "worst": {
-            "ratio": 2.12,
-            "box": {
-              "x": 50,
-              "y": 261,
-              "w": 135,
-              "h": 25,
-              "ink": 791,
-              "fill": 0.234
-            },
-            "text": [
-              69,
-              70,
-              76
-            ],
-            "surface": [
-              8,
-              9,
-              12
-            ],
-            "large": false
-          },
-          "failing": 3,
-          "failingBoxes": [
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 261,
-                "w": 135,
-                "h": 25,
-                "ink": 791,
-                "fill": 0.234
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 50,
-                "y": 362,
-                "w": 135,
-                "h": 20,
-                "ink": 683,
-                "fill": 0.253
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.12,
-              "box": {
-                "x": 49,
-                "y": 464,
-                "w": 91,
-                "h": 25,
-                "ink": 609,
-                "fill": 0.268
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.12,
-          "pass": false,
-          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (3 of 7)"
-        }
-      }
-    },
-    "phone/reduced-motion": {
-      "id": "reduced-motion",
-      "viewport": "phone",
-      "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/counterform/review/phone/reduced-motion.png",
-      "chapter": null,
-      "rows": {
-        "ink-structure": {
-          "inkShare": 0.0698,
-          "inkPixels": 70428,
-          "ground": 0.0391,
-          "edgePixels": 1600,
-          "edges": {
-            "left": 0,
-            "right": 0,
-            "top": 0,
-            "bottom": 1600
-          },
-          "densestRow": 1286,
-          "runs": 37,
-          "longestRun": 14,
-          "medianRun": 11,
+          "densestRow": 1421,
+          "runs": 5,
+          "longestRun": 111,
+          "medianRun": 110,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 683,
-          "pass": false,
-          "detail": "1600 px of ink on the frame edge (0 right, 1600 bottom)"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 20,
+          "lines": 21,
           "worst": {
-            "ratio": 6.83,
+            "ratio": 8.89,
             "box": {
-              "x": 42,
-              "y": 98,
-              "w": 562,
-              "h": 229,
-              "ink": 14913,
-              "fill": 0.116
+              "x": 36,
+              "y": 124,
+              "w": 164,
+              "h": 13,
+              "ink": 545,
+              "fill": 0.256
             },
             "text": [
-              153,
-              151,
-              148
+              169,
+              175,
+              182
             ],
             "surface": [
-              8,
-              9,
+              11,
+              11,
               12
             ],
-            "large": true
+            "large": false
           },
           "failing": 0,
           "failingBoxes": [],
-          "min": 6.83,
+          "min": 8.89,
           "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pHash": "804773ce5cb98e707e3c41de3e601c387b907cd23f701c903fc0783ecc98dc6e",
+          "distance": 0,
+          "ssim": 1,
+          "pass": true,
+          "measured": "pHash 0 away, SSIM 1",
+          "target": "<= 0.06 pHash, >= 0.99 SSIM",
           "detail": ""
         }
       }
@@ -1072,12 +902,10 @@
     ".rundown/evidence/counterform/review/desktop/chapter-3.png",
     ".rundown/evidence/counterform/review/desktop/chapter-4.png",
     ".rundown/evidence/counterform/review/desktop/chapter-5.png",
-    ".rundown/evidence/counterform/review/desktop/reduced-motion.png",
     ".rundown/evidence/counterform/review/phone/chapter-1.png",
     ".rundown/evidence/counterform/review/phone/chapter-2.png",
     ".rundown/evidence/counterform/review/phone/chapter-3.png",
     ".rundown/evidence/counterform/review/phone/chapter-4.png",
-    ".rundown/evidence/counterform/review/phone/chapter-5.png",
-    ".rundown/evidence/counterform/review/phone/reduced-motion.png"
+    ".rundown/evidence/counterform/review/phone/chapter-5.png"
   ]
 }

@@ -43,7 +43,7 @@ test('the twin is emitted from the shell and every character matches', () => {
 
 test('a one character drift is caught and named', () => {
   const inner = twinInner(html);
-  const drifted = inner.replace('Reading is the hard part.', 'Reading is the hard part!');
+  const drifted = inner.replace('A letter is mostly hole.', 'A letter is mostly hole!');
   assert.notEqual(drifted, inner);
   const page = html.replace(inner, drifted);
   const comparison = compareShellTwin(page);
@@ -64,7 +64,8 @@ test('the twin is the page with JS off and the canvas is not created under reduc
   assert.match(head, /classList\.add\(gl \? 'gl' : 'twin-mode'\)/);
   assert.match(main, /canvasCreated: false/);
   assert.equal(/if \(reducedMotion\)/.test(main), true);
-  assert.equal(/new Image\(\)/.test(main) && /getContext\('webgl2'/.test(main), true);
+  const fonts = readFileSync(new URL('../showcase/counterform/fonts.js', import.meta.url), 'utf8');
+  assert.equal(/new Image\(\)/.test(fonts) && /getContext\('webgl2'/.test(main), true);
 });
 
 test('the ladder is the one the parity page rules: tier by tier, never eject', () => {

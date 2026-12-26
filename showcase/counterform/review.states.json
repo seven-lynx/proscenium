@@ -2,101 +2,150 @@
   "site": "counterform",
   "page": "/showcase/counterform/index.html",
   "ready": "Boolean(window.__CF__ && (window.__CF__.fallback || window.__CF__.firstFrameMs > 0))",
-  "gesture": { "ceiling": 4 },
+  "gesture": {
+    "ceiling": 4
+  },
   "states": [
     {
       "id": "chapter-1",
       "viewport": "desktop",
       "chapter": 0,
-      "navColumn": [28, 152],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.home(); window.__CF__.settle()" }],
+      "navColumn": [
+        64,
+        208
+      ],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.home(); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-2",
       "viewport": "desktop",
       "chapter": 1,
-      "navColumn": [28, 152],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(1); window.__CF__.settle()" }],
+      "navColumn": [
+        64,
+        208
+      ],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(1); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-3",
       "viewport": "desktop",
       "chapter": 2,
-      "navColumn": [28, 152],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(2); window.__CF__.settle()" }],
+      "navColumn": [
+        64,
+        208
+      ],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(2); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-4",
       "viewport": "desktop",
       "chapter": 3,
-      "navColumn": [28, 152],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(3); window.__CF__.settle()" }],
+      "navColumn": [
+        64,
+        208
+      ],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(3); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-5",
       "viewport": "desktop",
       "chapter": 4,
-      "navColumn": [28, 152],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(4); window.__CF__.settle()" }],
+      "navColumn": [
+        64,
+        208
+      ],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(4); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-1",
       "viewport": "phone",
       "chapter": 0,
-      "navColumn": [16, 120],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.home(); window.__CF__.settle()" }],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.home(); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-2",
       "viewport": "phone",
       "chapter": 1,
-      "navColumn": [16, 120],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(1); window.__CF__.settle()" }],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(1); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-3",
       "viewport": "phone",
       "chapter": 2,
-      "navColumn": [16, 120],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(2); window.__CF__.settle()" }],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(2); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-4",
       "viewport": "phone",
       "chapter": 3,
-      "navColumn": [16, 120],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(3); window.__CF__.settle()" }],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(3); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
     },
     {
       "id": "chapter-5",
       "viewport": "phone",
       "chapter": 4,
-      "navColumn": [16, 120],
-      "actions": [{ "type": "eval", "expression": "window.__CF__.setChapter(4); window.__CF__.settle()" }],
+      "actions": [
+        {
+          "type": "eval",
+          "expression": "window.__CF__.setChapter(4); window.__CF__.settle()"
+        }
+      ],
       "settle": 700
-    },
-    {
-      "id": "reduced-motion",
-      "viewport": "desktop",
-      "reducedMotion": true,
-      "actions": [{ "type": "wait", "ms": 300 }],
-      "settle": 400
-    },
-    {
-      "id": "reduced-motion",
-      "viewport": "phone",
-      "reducedMotion": true,
-      "actions": [{ "type": "wait", "ms": 300 }],
-      "settle": 400
     }
-  ]
+  ],
+  "note": "The reading version is a scrolling document, so the fixed-screen band of row A does not apply to it; its behaviour is measured by tools/measure-counterform.mjs (canvasCreated false, twin visible, text > 200)."
 }

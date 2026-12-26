@@ -71,6 +71,7 @@ export function collectStrings(data) {
   add('cover.fit.label', cover.fit?.label);
   add('cover.glyphset.label', cover.glyphset?.label);
   add('cover.glyphset.value', cover.glyphset?.value);
+  add('cover.glyphset.phoneLabel', cover.glyphset?.phoneLabel);
   for (const chapter of data.chapters ?? []) {
     add(`chapters.${chapter.id}.title`, chapter.title);
     add(`chapters.${chapter.id}.kicker`, chapter.kicker);
@@ -112,6 +113,7 @@ export function collectStrings(data) {
   for (const line of data.specimen ?? []) {
     add(`specimen.${line.id}.text`, line.text, true);
     add(`specimen.${line.id}.label`, line.label);
+    add(`specimen.${line.id}.phone.label`, line.phone?.label);
   }
   return strings;
 }
@@ -158,17 +160,20 @@ export function checkContent(data) {
 
   const c3 = [];
   for (const line of data.specimen ?? []) {
-    for (const field of ['cut', 'master', 'size']) {
-      const value = line[field];
-      if (value === undefined || value === null || String(value).trim() === '') {
-        c3.push(`${line.id ?? '(no id)'} has no ${field}`);
+    for (const [suffix, entry] of [['', line], ['.phone', line.phone]]) {
+      if (!entry) continue;
+      for (const field of ['cut', 'master', 'size']) {
+        const value = entry[field];
+        if (value === undefined || value === null || String(value).trim() === '') {
+          c3.push(`${line.id ?? '(no id)'}${suffix} has no ${field}`);
+        }
       }
-    }
-    if (line.master !== undefined && line.master !== 'display' && line.master !== 'text') {
-      c3.push(`${line.id ?? '(no id)'} names master "${line.master}", which is neither display nor text`);
-    }
-    if (line.size !== undefined && !(Number(line.size) > 0)) {
-      c3.push(`${line.id ?? '(no id)'} has size ${line.size}`);
+      if (entry.master !== undefined && entry.master !== 'display' && entry.master !== 'text') {
+        c3.push(`${line.id ?? '(no id)'}${suffix} names master "${entry.master}", which is neither display nor text`);
+      }
+      if (entry.size !== undefined && !(Number(entry.size) > 0)) {
+        c3.push(`${line.id ?? '(no id)'}${suffix} has size ${entry.size}`);
+      }
     }
   }
 

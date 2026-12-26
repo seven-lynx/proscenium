@@ -655,7 +655,12 @@ async function runActions(cdp, actions = []) {
         x: Number(action.x ?? 720),
         y: Number(action.y ?? 450),
         deltaX: 0,
-        deltaY: Number(action.delta ?? 100),
+        // CDP reports device pixels: at DPR 1.75 a dispatched 120 arrives as 68.57 without the
+        // scale, which is under this page's 90 px notch and its 120 px floor (cmd: node
+        // tools\measure-scroll.mjs, quoted in research 16). The action stays in CSS pixels.
+        deltaY: Math.round(Number(action.delta ?? 100) * VIEWPORTS.desktop.dpr),
+        modifiers: 0,
+        pointerType: 'mouse',
       });
     } else {
       throw new Error(`unknown action: ${action.type}`);
@@ -667,6 +672,13 @@ async function runActions(cdp, actions = []) {
 
 /** Row C: rAF deltas sampled while a chapter change runs, not in an idle window. */
 async function paceTransition(browser, page, ready) {
+  // The capture loop leaves the browser at the last viewport it shot (the phone). A wheel at the
+  // desktop centre is then outside the viewport and never reaches the page, which would measure an
+  // idle window and call it a transition. Both rows are defined at 1440 x 900; restore it.
+  const desktop = VIEWPORTS.desktop;
+  await browser.cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: desktop.width, height: desktop.height, deviceScaleFactor: desktop.dpr, mobile: false,
+  });
   await browser.cdp.send('Page.navigate', { url: `${page}?review=pace-${Date.now()}` });
   await waitFor(browser.cdp, 'document.readyState === "complete"', 20000, 'document complete');
   await waitFor(browser.cdp, ready, 25000, 'first frame');
@@ -708,9 +720,16 @@ async function paceTransition(browser, page, ready) {
 
 /** Row F: a burst that must not step, a notch that must step once, and the recorded flick. */
 async function gestureSteps(browser, page, ready, { ceiling = 4 } = {}) {
+  const desktop = VIEWPORTS.desktop;
+  await browser.cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: desktop.width, height: desktop.height, deviceScaleFactor: desktop.dpr, mobile: false,
+  });
   const chapterOf = async () => browser.cdp.evaluate('window.__CF__ ? window.__CF__.state().chapter : -1');
   const wheel = async (delta) => browser.cdp.send('Input.dispatchMouseEvent', {
-    type: 'mouseWheel', x: 720, y: 450, deltaX: 0, deltaY: delta,
+    type: 'mouseWheel', x: 720, y: 450, deltaX: 0,
+    deltaY: Math.round(delta * VIEWPORTS.desktop.dpr),
+    modifiers: 0,
+    pointerType: 'mouse',
   });
   const reset = async () => {
     await browser.cdp.evaluate('window.__CF__.home(); window.__CF__.settle()');
@@ -844,7 +863,7 @@ async function main(argv) {
     }
     const baselines = path.join(evidence, 'baseline');
     if (requested.includes('E') && !update) {
-      const missing = (plan.states ?? []).filter((state) => !existsSync(path.join(baselines, `${state.id}.png`)));
+      const missing = (plan.states ?? []).filter((state) => !existsSync(path.join(baselines, `${state.viewport ?? 'desktop'}-${state.id}.png`)));
       if (missing.length > 0) {
         return { code: 4, text: `review-site: no baseline for ${missing.map((state) => state.id).join(', ')}; run with --update\n` };
       }
@@ -900,12 +919,14 @@ async function main(argv) {
           record.rows[ROWS.D] = shimmerRow(frame, still, lines);
         }
         if (requested.includes('E')) {
-          const baselineFile = path.join(baselines, `${id}.png`);
+          // The state ids repeat across viewports; a baseline keyed by the id alone is the phone
+          // shot compared against a desktop frame, which reads as an unrelated image (SSIM 0).
+          const baselineFile = path.join(baselines, `${viewportName}-${id}.png`);
           const hash = pHash(frame);
           if (update) {
             mkdirSync(baselines, { recursive: true });
             writeFileSync(baselineFile, readFileSync(file));
-            writeFileSync(path.join(baselines, `${id}.hash`), `${hash}\n`);
+            writeFileSync(path.join(baselines, `${viewportName}-${id}.hash`), `${hash}\n`);
             record.rows[ROWS.E] = { pass: true, measured: 'baseline written', baseline: hash, target: 'baseline', detail: '' };
           } else {
             const size = await browser.cdp.evaluate(`(${DECODE})(${JSON.stringify(`/${path.relative(ROOT, baselineFile).split(path.sep).join('/')}`)}, ${JSON.stringify(`${viewportName}-${id}-base`)})`);

@@ -70,14 +70,15 @@ test('wheel, drag, arrow, Home and End step the master progress', () => {
   assert.equal(wheel(state, 3), 0, 'a tiny wheel jitter does not step');
   assert.equal(wheel(state, 120), 1);
   assert.equal(chapterAt(state.target), 1);
-  run(state, [TWEEN_MS]);
+  // The step lock is 660 ms, the whole settle: a deliberate notch inside it is spent.
+  run(state, [660]);
   assert.equal(drag(state, -10), 0, 'a short drag does not step');
   assert.equal(drag(state, -140), 1);
   assert.equal(chapterAt(state.target), 2);
-  run(state, [TWEEN_MS]);
+  run(state, [660]);
   assert.equal(key(state, 'ArrowRight'), 1);
   assert.equal(chapterAt(state.target), 3);
-  run(state, [TWEEN_MS]);
+  run(state, [660]);
   assert.equal(key(state, 'ArrowLeft'), -1);
   assert.equal(chapterAt(state.target), 2);
   assert.equal(key(state, 'Home'), -1);
@@ -289,6 +290,8 @@ test('a key press inside the wheel lock does not double-step', () => {
   advance(state, 300);
   assert.equal(key(state, 'ArrowDown'), 0, 'the key is still inside the lock at 500 ms');
   advance(state, 160);
+  assert.equal(key(state, 'ArrowDown'), 0, 'the key is still inside the 660 ms lock at 660 ms of travel');
+  advance(state, 100);
   assert.equal(key(state, 'ArrowDown'), 1, 'the first key after the lock steps');
   assert.equal(state.target, 2);
 });

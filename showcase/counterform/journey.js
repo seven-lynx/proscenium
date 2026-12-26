@@ -11,7 +11,10 @@
 
 export const SUBSTEP_MS = 4;
 export const SUBSTEP_NS = SUBSTEP_MS * 1000000;
-export const TWEEN_MS = 520;
+// v3: 300 ms of travel, the top of the published 200 to 300 ms band for a substantial screen
+// change (direction section 2.3). The step is one gesture, one chapter; the camera holds the
+// sheet's ground while it moves and no readable type is drawn until it stops.
+export const TWEEN_MS = 300;
 export const DRIFT = Object.freeze({ amplitude: 0.045, periodMs: 24000 });
 
 // The wheel contract from
@@ -24,19 +27,21 @@ export const WHEEL = Object.freeze({
   notchGapMs: 60,
   floorPx: 120,
   settleMs: 120,
-  lockMs: 500,
+  // The lock equals the settle: 300 ms of travel, the stagger, the arrive and the accent, so a
+  // second deliberate notch cannot step while the first chapter is still arriving (direction 6.1).
+  lockMs: 660,
   clampPx: 200,
 });
 
 export const CHAPTERS = Object.freeze([
   Object.freeze({
-    id: 'one-glyph',
-    title: 'One glyph',
+    id: 'sheet',
+    title: 'The sheet',
     camera: Object.freeze({ position: Object.freeze([0, 0, 4200]), lookAt: Object.freeze([0, 0, 0]), fov: 40 }),
   }),
   Object.freeze({
-    id: 'field',
-    title: 'The field',
+    id: 'size',
+    title: 'Size',
     camera: Object.freeze({ position: Object.freeze([0, 0, 2000]), lookAt: Object.freeze([0, 0, -6500]), fov: 46 }),
   }),
   Object.freeze({
@@ -45,13 +50,13 @@ export const CHAPTERS = Object.freeze([
     camera: Object.freeze({ position: Object.freeze([900, 120, -1800]), lookAt: Object.freeze([0, 0, -4200]), fov: 44 }),
   }),
   Object.freeze({
-    id: 'margin',
-    title: 'Margin',
+    id: 'measure',
+    title: 'Measure',
     camera: Object.freeze({ position: Object.freeze([0, 0, -3800]), lookAt: Object.freeze([0, 0, -5200]), fov: 42 }),
   }),
   Object.freeze({
-    id: 'context',
-    title: 'Context',
+    id: 'direction',
+    title: 'Direction',
     camera: Object.freeze({ position: Object.freeze([0, 0, -5200]), lookAt: Object.freeze([0, 0, -8200]), fov: 38 }),
   }),
 ]);

@@ -577,6 +577,9 @@ async function measureBundle() {
         if (entry === 'node_modules') continue;
         walk(file);
       } else if (!/measurements\.json$/.test(entry) && !entry.endsWith('.map')) {
+        // The code ceiling cannot see a texture (`docs/site-parity.md`, row `Bundle, brotli`): the
+        // atlas pages are the `Asset bytes` row, counted from the resource list, not from here.
+        if (/\.(png|webp|ktx2)$/i.test(entry)) return;
         if (skipSource && /\.(mjs|js)$/.test(entry) && !file.includes(`${path.sep}dist${path.sep}`)) continue;
         const bytes = readFileSync(file);
         files.push({
@@ -788,7 +791,7 @@ async function measureAccessibility(cdp, base) {
   const mirrorInSync = mirror.chapter === mirror.shellChapter
     && mirror.ariaCurrent === mirror.chapter
     && mirror.focus === 3
-    && mirror.label.includes(`chapter ${mirror.chapter + 1}`);
+    && mirror.label.toLowerCase().includes(`chapter ${mirror.chapter + 1}`);
 
   // Deep link, live region and history: a chapter URL opens at that chapter,
   // and back and forward return to visited chapters without a reload.

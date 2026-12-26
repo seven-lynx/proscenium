@@ -2,3 +2,4 @@
 node_modules/
 .openclaw/
 demo/dist/
+tools/.fonts/

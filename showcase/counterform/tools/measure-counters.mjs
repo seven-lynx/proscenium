@@ -99,11 +99,21 @@ export function decodePng(buffer) {
   return { width, height, channels, data };
 }
 
-/** The median of an MSDF texel's three channels: above 0.5 is inside the letter. */
-function isInside(atlas, x, y, threshold) {
+/**
+ * The reconstruction value of an MSDF texel: the median of its three channels. The mean is not a
+ * distance field (the channels carry different edges), so a mean threshold draws only part of the
+ * outline, which is how a 52 px `o` once measured a 5 px counter.
+ */
+function fieldAt(atlas, x, y) {
   const at = (y * atlas.width + x) * atlas.channels;
-  const value = (atlas.data[at] + atlas.data[at + 1] + atlas.data[at + 2]) / 3 / 255;
-  return value >= threshold;
+  const r = atlas.data[at] / 255;
+  const g = atlas.data[at + 1] / 255;
+  const b = atlas.data[at + 2] / 255;
+  return Math.max(Math.min(r, g), Math.min(Math.max(r, g), b));
+}
+
+function isInside(atlas, x, y, threshold) {
+  return fieldAt(atlas, x, y) >= threshold;
 }
 
 /**
@@ -117,52 +127,65 @@ export function counterAtMidline(atlas, bounds, { threshold = 0.5, inset = 1 } =
   const top = Math.max(0, Math.round(bounds.top));
   const bottom = Math.min(atlas.height - 1, Math.round(bounds.bottom));
   if (right <= left || bottom <= top) return null;
-  // The midline of a letter is not the middle of its box: the x-height sits above the descender,
-  // so the row with the most strokes is the one that crosses the bowl. Sampling the middle of the
-  // ink extent instead would cut a lowercase counter a third too high.
-  let row = Math.round((top + bottom) / 2);
-  let best = -1;
-  for (let y = top; y <= bottom; y += 1) {
-    let strokes = 0;
-    let inside = false;
-    for (let x = left; x <= right; x += 1) {
-      const now = isInside(atlas, x, y, threshold);
-      if (now && !inside) strokes += 1;
-      inside = now;
+  // The optical midline of a bowl letter is the vertical middle of its ink box: the x-height sits
+  // above the baseline and below the cap, and the counter is widest there. At that row the counter
+  // is the widest run of background that sits between two strokes of the glyph, measured with the
+  // edge interpolated to sub-texel precision rather than snapped to a texel.
+  const row = Math.round((top + bottom) / 2);
+  const edges = [];
+  const startInside = isInside(atlas, left - 1, row, threshold);
+  let previous = startInside;
+  for (let x = left; x <= right + 1; x += 1) {
+    const now = x <= right ? isInside(atlas, x, row, threshold) : false;
+    if (now !== previous) {
+      const before = fieldAt(atlas, x - 1, row);
+      const after = x <= right ? fieldAt(atlas, x, row) : 0;
+      const span = after - before;
+      const t = span === 0 ? 0.5 : (threshold - before) / span;
+      edges.push({ x: x - 1 + Math.max(0, Math.min(1, t)), to: now });
     }
-    if (strokes > best) {
-      best = strokes;
-      row = y;
-    }
+    previous = now;
   }
-  let first = -1;
-  let last = -1;
-  for (let x = left; x <= right; x += 1) {
-    if (isInside(atlas, x, row, threshold)) {
-      if (first < 0) first = x;
-      last = x;
-    }
-  }
-  if (first < 0 || last <= first) return null;
   let widest = 0;
-  let start = -1;
-  for (let x = first; x <= last; x += 1) {
-    const solid = isInside(atlas, x, row, threshold);
-    if (!solid && start < 0) start = x;
-    if (solid && start >= 0) {
-      widest = Math.max(widest, x - start);
-      start = -1;
+  let widestStart = 0;
+  let widestEnd = 0;
+  // The scan may begin inside a stroke, so the first run is counted before any edge is seen.
+  let strokes = startInside ? 1 : 0;
+  let firstInk = startInside ? left - 1 : -1;
+  let lastInk = startInside ? left - 1 : -1;
+  let gapStart = null;
+  for (const edge of edges) {
+    if (edge.to) {
+      // An interior gap ends where ink resumes, and only a gap that began after ink counts: the
+      // background before the first stroke is outside the letter, not its counter.
+      if (gapStart !== null && lastInk >= 0) {
+        const width = edge.x - gapStart;
+        if (width > widest) {
+          widest = width;
+          widestStart = gapStart;
+          widestEnd = edge.x;
+        }
+      }
+      gapStart = null;
+      strokes += 1;
+      if (firstInk < 0) firstInk = edge.x;
+      lastInk = edge.x;
+    } else {
+      gapStart = edge.x;
     }
   }
-  // A glyph with no background between its strokes has no counter: the row was a solid bar, and a
-  // measured zero would be a claim about a letter that has no enclosed space.
-  if (widest === 0) return null;
+  // A glyph with no background between its strokes has no counter on this row: the measurement is
+  // null, not zero, because zero would be a claim about a letter that has no enclosed space.
+  if (widest === 0 || firstInk < 0) return null;
+  const centre = (widestStart + widestEnd) / 2;
   return {
     row,
-    strokes: best,
-    counterTexels: widest,
-    span: last - first,
-    ratio: Number((widest / Math.max(1, last - first)).toFixed(3)),
+    strokes,
+    counterTexels: Number(widest.toFixed(3)),
+    span: Number((lastInk - firstInk).toFixed(1)),
+    ratio: Number((widest / Math.max(1, lastInk - firstInk)).toFixed(3)),
+    cx: Number(((centre - left) / Math.max(1, right - left)).toFixed(4)),
+    cy: Number(((row - top) / Math.max(1, bottom - top)).toFixed(4)),
   };
 }
 
@@ -191,24 +214,27 @@ export function ladderVerdict(values, { floor = FLOOR_PX } = {}) {
 
 // ---------------------------------------------------------------- the run
 
-const SIZES = [96, 72, 48, 32, 22, 15, 11];
-const WORD = 'aperture';
+const SIZES = [112, 96, 76, 72, 48, 44, 34, 32, 26, 22, 18, 17, 16, 15, 11, 10];
+const CUTS = [200, 300, 400, 600, 800];
+const ATLASES = [
+  { key: 'display', file: 'atlas', chars: ['o', 'a', 'e'], label: 'display master, opsz 72' },
+  { key: 'text', file: 'atlas-text', chars: ['o', 'a', 'e'], label: 'text master, opsz 11' },
+  ...CUTS.map((cut) => ({ key: `cut-${cut}`, file: `atlas-cut-${cut}`, chars: ['a'], label: `cut ${cut}, opsz 72`, cut })),
+  { key: 'hebrew', file: 'atlas-hebrew', chars: [], label: 'Hebrew text master' },
+];
 
-function main() {
-  const json = JSON.parse(readFileSync(ATLAS_JSON, 'utf8'));
-  const atlas = decodePng(readFileSync(ATLAS_PNG));
+function measureAtlas(spec, SITE) {
+  const json = JSON.parse(readFileSync(path.join(SITE, 'assets', `${spec.file}.json`), 'utf8'));
+  const atlas = decodePng(readFileSync(path.join(SITE, 'assets', `${spec.file}.png`)));
   const emSize = Number(json.metrics?.emSize ?? 0);
-  const byChar = new Map();
-  for (const glyph of json.glyphs ?? []) {
-    byChar.set(String.fromCodePoint(glyph.unicode), glyph);
-  }
+  const byChar = new Map((json.glyphs ?? []).map((glyph) => [String.fromCodePoint(glyph.unicode), glyph]));
   const glyphs = {};
-  for (const char of [...new Set([...WORD, 'o', 'e', 'a'])]) {
+  for (const char of spec.chars) {
     const glyph = byChar.get(char);
     if (!glyph?.atlasBounds) continue;
     const measured = counterAtMidline(atlas, glyph.atlasBounds);
     if (!measured) {
-      glyphs[char] = { present: true, counter: null, note: 'no enclosed space on the optical midline' };
+      glyphs[char] = { present: true, counter: null, note: 'no counter between two strokes on the optical midline' };
       continue;
     }
     glyphs[char] = {
@@ -218,33 +244,67 @@ function main() {
       px: Object.fromEntries(SIZES.map((size) => [size, renderedPx(measured.counterTexels, size, emSize)])),
     };
   }
-  const word = [...WORD].map((char) => glyphs[char]?.counterTexels).filter((value) => Number.isFinite(value));
-  const narrowest = word.length > 0 ? Math.min(...word) : 0;
-  const ladder = {
-    cuts: [{ name: '400', atlas: 'assets/atlas.png', order: 400 }],
-    // One cut baked means one value; the five instances arrive with the bake, and until then the
-    // ladder is a single row that says so.
-    values: [renderedPx(narrowest, 11, emSize)],
-  };
-  const verdict = ladderVerdict(ladder.values);
-  const record = {
+  return {
+    id: spec.file,
+    label: spec.label,
     face: json.face?.family ?? 'unknown',
+    instance: json.face?.instance ?? null,
     emSize,
     atlas: { width: atlas.width, height: atlas.height },
+    glyphs,
+  };
+}
+
+function main() {
+  const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : OUT;
+  const masters = {};
+  for (const spec of ATLASES) masters[spec.key] = measureAtlas(spec, SITE);
+  const display = masters.display;
+  const byCut = {};
+  const values = [];
+  for (const cut of CUTS) {
+    const measured = masters[`cut-${cut}`]?.glyphs?.a;
+    if (!measured || measured.counter === null) {
+      byCut[String(cut)] = null;
+      continue;
+    }
+    values.push(renderedPx(measured.counterTexels, 76, masters[`cut-${cut}`].emSize));
+    byCut[String(cut)] = {
+      px76: renderedPx(measured.counterTexels, 76, masters[`cut-${cut}`].emSize),
+      px44: renderedPx(measured.counterTexels, 44, masters[`cut-${cut}`].emSize),
+      counterTexels: measured.counterTexels,
+      cx: measured.cx,
+      cy: measured.cy,
+      row: measured.row,
+      strokes: measured.strokes,
+    };
+  }
+  const verdict = ladderVerdict(values);
+  const record = {
+    face: display.face,
+    emSize: display.emSize,
+    atlas: display.atlas,
     threshold: 0.5,
     sizes: SIZES,
-    glyphs,
-    ladder: { ...ladder, ...verdict },
-    method: 'widest interior background run on the glyph optical midline of the baked MSDF atlas, in texels, scaled by size / emSize',
+    glyphs: display.glyphs,
+    masters,
+    ladder: {
+      cuts: CUTS.map((cut) => ({ name: String(cut), atlas: `assets/atlas-cut-${cut}.png`, order: cut })),
+      values,
+      byCut,
+      sizesPx: [76, 44],
+      ...verdict,
+    },
+    method: 'widest background run between two strokes on the glyph optical midline of each baked MSDF atlas, edges interpolated to sub-texel precision, scaled by size / emSize',
   };
-  const out = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : OUT;
   writeFileSync(out, `${JSON.stringify(record, null, 2)}\n`, 'utf8');
-  console.log(`measure-counters  ${record.face}  ${atlas.width}x${atlas.height}  em ${emSize}`);
-  for (const [char, glyph] of Object.entries(glyphs)) {
-    if (glyph.counter === null) console.log(`  ${char}  no counter`);
-    else console.log(`  ${char}  counter ${glyph.counterTexels} texels  ${glyph.px[11]} px at 11  ${glyph.px[96]} px at 96`);
+  console.log(`measure-counters  ${record.face}  ${ATLASES.length} atlases`);
+  for (const spec of ATLASES) {
+    const master = masters[spec.key];
+    const parts = Object.entries(master.glyphs).map(([char, glyph]) => (glyph.counter === null ? `${char} none` : `${char} ${glyph.counterTexels} tx / ${glyph.px[11]} px at 11`));
+    console.log(`  ${spec.key.padEnd(12)} em ${String(master.emSize).padStart(3)}  ${master.atlas.width}x${master.atlas.height}  ${parts.join('  ')}`);
   }
-  console.log(`ladder  ${ladder.values.join(' > ')}  ${verdict.pass ? 'ok' : 'FAIL'}${verdict.note ? `  (${verdict.note})` : ''}`);
+  console.log(`ladder  ${values.map((value) => value.toFixed(2)).join(' > ')}  ${verdict.pass ? 'ok' : 'FAIL'}${verdict.note ? `  (${verdict.note})` : ''}`);
   if (!verdict.pass) {
     console.log(`  ${verdict.detail}`);
     process.exitCode = 1;
