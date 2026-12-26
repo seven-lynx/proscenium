@@ -100,7 +100,8 @@
     "./targets": "./src/targets/index.js",
     "./cymatics": "./src/cymatics/index.js",
     "./starfield": "./src/starfield/index.js",
-    "./lensing": "./src/lensing/index.js"
+    "./lensing": "./src/lensing/index.js",
+    "./surf": "./src/surf/index.js"
   },
   "scripts": {
     "test": "node --test",
