@@ -71,9 +71,9 @@ const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
 test('interval reads twelve rows: the hybrid column plus audio, and no shape row', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 16);
+  assert.equal(rows.length, 21, 'the page gained five rows: ink structure, contrast on surface, frame pacing, asset bytes and chapter text fallback');
   assert.deepEqual(rows.map((row) => row.id), ROW_IDS);
-  const applicable = rows.map((row) => row.id).filter((id) => !['stage-pinned', 'wheel-step', 'touch-step', 'shell-twin'].includes(id));
+  const applicable = rows.map((row) => row.id).filter((id) => !['stage-pinned', 'wheel-step', 'touch-step', 'shell-twin', 'ink-structure', 'contrast-on-surface', 'frame-pacing', 'asset-bytes', 'chapter-text-fallback'].includes(id));
   assert.equal(applicable.length, 12);
   assert.deepEqual(applicable, [
     'first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames',
