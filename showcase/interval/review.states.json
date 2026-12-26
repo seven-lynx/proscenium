@@ -1,0 +1,22 @@
+{
+  "site": "interval",
+  "record": "review.harness.json",
+  "page": "/showcase/interval/index.html",
+  "ready": "Boolean(window.__IV__ && window.__IV__.ready && window.__IV__.firstFrameMs > 0)",
+  "region": "(() => { const node = document.querySelector('.plate-left') || document.querySelector('.log-sheet'); if (!node) return null; const box = node.getBoundingClientRect(); return [box.left, box.top, box.width, box.height]; })()",
+  "transition": { "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('two')" }], "wait": 90 },
+  "gesture": { "kind": "routes", "ceiling": 4 },
+  "states": [
+    { "id": "log", "viewport": "desktop", "url": "/showcase/interval/index.html", "actions": [], "settle": 900 },
+    { "id": "station-1", "viewport": "desktop", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('one')" }], "settle": 700 },
+    { "id": "station-2", "viewport": "desktop", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('two')" }], "settle": 700 },
+    { "id": "station-3", "viewport": "desktop", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('three')" }], "settle": 700 },
+    { "id": "station-4", "viewport": "desktop", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('four')" }], "settle": 700 },
+    { "id": "log", "viewport": "phone", "url": "/showcase/interval/index.html", "actions": [], "settle": 900 },
+    { "id": "station-1", "viewport": "phone", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('one')" }], "settle": 700 },
+    { "id": "station-2", "viewport": "phone", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('two')" }], "settle": 700 },
+    { "id": "station-3", "viewport": "phone", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('three')" }], "settle": 700 },
+    { "id": "station-4", "viewport": "phone", "url": "/showcase/interval/index.html", "actions": [{ "type": "eval", "expression": "window.__IV__.navigate('four')" }], "settle": 700 }
+  ],
+  "note": "Each station is captured after a route change from the log, because the first arrival is a 2356 ms tune and the frame at 700 ms is the frame the reader sees while the figure is still being written. The settle is the page's own clock, not a number invented here; the review that found stations 1, 3 and 4 mid-draw used the same navigation."
+}

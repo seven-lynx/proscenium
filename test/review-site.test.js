@@ -10,6 +10,7 @@ import {
   ROWS,
   contrastRatio,
   contrastRow,
+  cropFrame,
   frameOf,
   hashDistance,
   inkMask,
@@ -17,6 +18,8 @@ import {
   inkVerdict,
   paceRow,
   pHash,
+  routeStepRow,
+  scrollStepRow,
   shimmerRow,
   ssim,
   stepRow,
@@ -26,6 +29,8 @@ import {
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const RECORD = path.join(ROOT, 'showcase', 'counterform', 'review.json');
 const EVIDENCE = path.join(ROOT, '.rundown', 'evidence', 'counterform', 'review');
+const DRY_RECORD = path.join(ROOT, 'showcase', 'dry-lake', 'review.json');
+const INTERVAL_RECORD = path.join(ROOT, 'showcase', 'interval', 'review.harness.json');
 const NO_EVIDENCE = 'the captures are git-ignored local evidence; run tools/review-site.mjs --site counterform on the pinned GPU';
 
 const GROUND = [8, 9, 12];
@@ -206,14 +211,72 @@ test('row F holds one gesture to one chapter', () => {
   assert.equal(stepRow({ ...good, repeat: 6 }).pass, false);
 });
 
+test('row F reads a native document as scroll positions, not chapters on a wheel', () => {
+  const scrolled = { burst: 0, notch: 0, flick: 1, reverse: 0, ceiling: 1 };
+  assert.equal(scrollStepRow(scrolled).pass, true);
+  assert.equal(scrollStepRow({ ...scrolled, burst: 1 }).pass, false);
+  assert.equal(scrollStepRow({ ...scrolled, notch: 1 }).pass, false);
+  assert.equal(scrollStepRow({ ...scrolled, reverse: 1 }).pass, false);
+  assert.equal(scrollStepRow({ ...scrolled, flick: 2 }).pass, false);
+});
+
+test('row F reads a routed site as one link click per route, and Back undoes it', () => {
+  const routed = { burst: 0, notch: 0, flick: 0, click: 1, back: 1, repeat: 3, ceiling: 4 };
+  assert.equal(routeStepRow(routed).pass, true);
+  assert.equal(routeStepRow({ ...routed, click: 0 }).pass, false, 'a click on a disabled link is not a step');
+  assert.equal(routeStepRow({ ...routed, back: 0 }).pass, false);
+  assert.equal(routeStepRow({ ...routed, notch: 1 }).pass, false);
+});
+
+test('a hybrid site judges its type column, cropped from the capture, not the whole viewport', () => {
+  const full = frame(400, 200, (x, y) => (x >= 40 && x < 240 && y >= 20 && y < 40 ? PAPER : GROUND));
+  const cropped = cropFrame(full, [40, 10, 200, 40], 1);
+  assert.equal(cropped.width, 200);
+  assert.equal(cropped.height, 40);
+  assert.equal(inkRow(cropped, { dpr: 1, edgeSides: 'none' }).inkPixels, 200 * 20, 'the paper block inside the crop, not the sheet outside it');
+  assert.equal(inkRow(full, { dpr: 1, edgeSides: 'none' }).edgePixels, 0, 'no edge row means no edge ink');
+  const atEdge = frame(100, 50, (x, y) => (x >= 99 && y >= 10 && y < 20 ? PAPER : GROUND));
+  assert.equal(inkRow(atEdge, { dpr: 1, edgeSides: 'sides' }).edges.right, 10);
+  assert.equal(inkRow(atEdge, { dpr: 1, edgeSides: 'none' }).edgePixels, 0);
+});
+
+test('contrast on paper measures the dark glyph, not its bright anti-aliased halo', () => {
+  // A document draws dark type on a light sheet. The row must pick the pixel farthest from the
+  // ground in either direction; picking the brightest ink pixel would compare the halo with the
+  // sheet and report 1.57:1 for text that is actually 10:1.
+  const paper = frame(240, 120, (x, y) => {
+    const stroke = x % 4 < 2;
+    return y >= 40 && y < 52 && x >= 20 && x < 200 && stroke ? GROUND : PAPER;
+  });
+  const row = contrastRow(paper, { dpr: 1, lines: [{ x: 20, y: 40, w: 180, h: 12, ink: 180 * 6, fill: 0.5 }] });
+  assert.equal(row.lines, 1);
+  assert.ok(row.min > 10, `dark on paper is ${row.min}:1`);
+  assert.equal(row.pass, true);
+});
+
+test('a record names the two hybrid sites and every row it judged', { skip: !existsSync(DRY_RECORD) && 'no dry-lake record yet; run tools/review-site.mjs --site dry-lake on the pinned GPU' }, () => {
+  for (const file of [DRY_RECORD, INTERVAL_RECORD]) {
+    if (!existsSync(file)) continue;
+    const record = JSON.parse(readFileSync(file, 'utf8'));
+    assert.ok(['dry-lake', 'interval'].includes(record.site));
+    assert.equal(/swiftshader|llvmpipe|warp/i.test(record.environment.renderer), false);
+    for (const [id, row] of Object.entries(record.rows)) {
+      assert.ok(Object.values(ROWS).includes(id), `${record.site}: unknown row ${id}`);
+      assert.equal(typeof row.pass, 'boolean', `${record.site}: row ${id} states its verdict`);
+    }
+    assert.ok(record.rows[ROWS.A] && record.rows[ROWS.B], `${record.site}: the two pixel rows`);
+    // A partial run writes a partial record; five states is one viewport. Ten is both.
+    assert.ok(Object.keys(record.states).length >= 5, `${record.site}: at least one viewport of states`);
+  }
+});
+
 test('a usage error exits 2 and names the flag', () => {
   const result = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'review-site.mjs'), '--site', 'nope'], { encoding: 'utf8' });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /no site directory/);
 });
 
-test('the review record names its renderer and every row it judged', { skip: !existsSync(RECORD) && 'no review record yet; run tools/review-site.mjs --site counterform on the pinned GPU' }, () => {
-  const record = JSON.parse(readFileSync(RECORD, 'utf8'));
+test('the review record names its renderer and every row it judged', { skip: !existsSync(RECORD) && 'no review record yet; run tools/review-site.mjs --site counterform on the pinned GPU' }, () => {  const record = JSON.parse(readFileSync(RECORD, 'utf8'));
   assert.equal(record.site, 'counterform');
   assert.equal(record.environment.kind, 'pinned-gpu');
   assert.ok(record.environment.renderer.length > 10);

@@ -1,0 +1,533 @@
+{
+  "site": "interval",
+  "environment": {
+    "kind": "pinned-gpu",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T10:54:51.189Z",
+    "viewports": [
+      "desktop"
+    ],
+    "dpr": 1.75,
+    "browser": "Chrome headless=new, ANGLE D3D11, fresh profile per viewport",
+    "tool": "tools/review-site.mjs"
+  },
+  "rows": {
+    "ink-structure": {
+      "states": 5,
+      "failing": 4,
+      "pass": false,
+      "detail": "ink share 0.75% outside 1.5 to 14%; 14 px of ink on the frame edge (7 right, 0 bottom); 1429 px of ink on the frame edge (0 right, 0 bottom); ink share 0.00% outside 1.5 to 14%",
+      "measured": "ink 0.00-3.32%, edge 1429 px",
+      "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
+    },
+    "contrast-on-surface": {
+      "states": 5,
+      "failing": 5,
+      "pass": false,
+      "detail": "3.06:1 on a line 4 px tall, under 4.5:1 (5 of 35); 2.38:1 on a line 234.3 px tall, under 3:1 (1 of 1); 1.59:1 on a line 482.9 px tall, under 3:1 (1 of 1)",
+      "measured": "min 1.59:1, 7 line(s) under",
+      "target": ">= 4.5:1 text, >= 3:1 large"
+    },
+    "shimmer-at-rest": {
+      "states": 5,
+      "failing": 2,
+      "pass": false,
+      "detail": "270982 px changed inside 1 line box(es) at rest; 232394 px changed inside 1 line box(es) at rest",
+      "measured": "503376 px changed across 5 states",
+      "target": "0 px changed at rest"
+    }
+  },
+  "states": {
+    "desktop/log": {
+      "id": "log",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/interval/review/desktop/log.png",
+      "chapter": "log",
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0247,
+          "inkPixels": 98112,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 228,
+          "sampleBand": [
+            230,
+            245
+          ],
+          "runSpan": [
+            1512,
+            2401
+          ],
+          "runs": 2,
+          "longestRun": 879,
+          "medianRun": 440.5,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 2520,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 35,
+          "worst": {
+            "ratio": 2.37,
+            "box": {
+              "x": 1947,
+              "y": 440,
+              "w": 10,
+              "h": 6,
+              "ink": 29,
+              "fill": 0.483
+            },
+            "text": [
+              85,
+              88,
+              87
+            ],
+            "surface": [
+              27,
+              28,
+              30
+            ],
+            "large": false
+          },
+          "failing": 5,
+          "failingBoxes": [
+            {
+              "ratio": 3.06,
+              "box": {
+                "x": 1968,
+                "y": 422,
+                "w": 14,
+                "h": 7,
+                "ink": 39,
+                "fill": 0.398
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 3.08,
+              "box": {
+                "x": 1958,
+                "y": 431,
+                "w": 14,
+                "h": 8,
+                "ink": 38,
+                "fill": 0.339
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 2.37,
+              "box": {
+                "x": 1947,
+                "y": 440,
+                "w": 10,
+                "h": 6,
+                "ink": 29,
+                "fill": 0.483
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 3.55,
+              "box": {
+                "x": 1877,
+                "y": 459,
+                "w": 55,
+                "h": 40,
+                "ink": 135,
+                "fill": 0.061
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 3.5,
+              "box": {
+                "x": 1824,
+                "y": 508,
+                "w": 46,
+                "h": 33,
+                "ink": 73,
+                "fill": 0.048
+              },
+              "min": 4.5
+            }
+          ],
+          "min": 2.37,
+          "pass": false,
+          "detail": "3.06:1 on a line 4 px tall, under 4.5:1 (5 of 35)"
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        0,
+        0,
+        1440,
+        1067
+      ]
+    },
+    "desktop/station-1": {
+      "id": "station-1",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/interval/review/desktop/station-1.png",
+      "chapter": "one",
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0075,
+          "inkPixels": 7262,
+          "ground": 0.0391,
+          "edgePixels": 14,
+          "edges": {
+            "left": 7,
+            "right": 7,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 974,
+          "sampleBand": [
+            667,
+            872
+          ],
+          "runSpan": [
+            0,
+            741
+          ],
+          "runs": 10,
+          "longestRun": 2,
+          "medianRun": 2,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 742,
+          "pass": false,
+          "detail": "ink share 0.75% outside 1.5 to 14%; 14 px of ink on the frame edge (7 right, 0 bottom)"
+        },
+        "contrast-on-surface": {
+          "lines": 1,
+          "worst": {
+            "ratio": 2.38,
+            "box": {
+              "x": 0,
+              "y": 565,
+              "w": 742,
+              "h": 410,
+              "ink": 7262,
+              "fill": 0.024
+            },
+            "text": [
+              80,
+              78,
+              65
+            ],
+            "surface": [
+              6,
+              9,
+              14
+            ],
+            "large": true
+          },
+          "failing": 1,
+          "failingBoxes": [
+            {
+              "ratio": 2.38,
+              "box": {
+                "x": 0,
+                "y": 565,
+                "w": 742,
+                "h": 410,
+                "ink": 7262,
+                "fill": 0.024
+              },
+              "min": 3
+            }
+          ],
+          "min": 2.38,
+          "pass": false,
+          "detail": "2.38:1 on a line 234.3 px tall, under 3:1 (1 of 1)"
+        },
+        "shimmer-at-rest": {
+          "changed": 270982,
+          "boxes": 1,
+          "worst": [
+            {
+              "box": {
+                "x": 0,
+                "y": 565,
+                "w": 742,
+                "h": 410,
+                "ink": 7262,
+                "fill": 0.024
+              },
+              "changed": 270982
+            }
+          ],
+          "pass": false,
+          "detail": "270982 px changed inside 1 line box(es) at rest"
+        }
+      },
+      "region": [
+        64,
+        64,
+        424,
+        748
+      ]
+    },
+    "desktop/station-2": {
+      "id": "station-2",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/interval/review/desktop/station-2.png",
+      "chapter": "two",
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0332,
+          "inkPixels": 33651,
+          "ground": 0.0391,
+          "edgePixels": 1429,
+          "edges": {
+            "left": 357,
+            "right": 0,
+            "top": 1072,
+            "bottom": 0
+          },
+          "densestRow": 28,
+          "sampleBand": [
+            38,
+            113
+          ],
+          "runSpan": [
+            15,
+            421
+          ],
+          "runs": 2,
+          "longestRun": 46,
+          "medianRun": 34.5,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 742,
+          "pass": false,
+          "detail": "1429 px of ink on the frame edge (0 right, 0 bottom)"
+        },
+        "contrast-on-surface": {
+          "lines": 1,
+          "worst": {
+            "ratio": 1.59,
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 431,
+              "h": 845,
+              "ink": 33650,
+              "fill": 0.092
+            },
+            "text": [
+              42,
+              78,
+              90
+            ],
+            "surface": [
+              25,
+              45,
+              54
+            ],
+            "large": true
+          },
+          "failing": 1,
+          "failingBoxes": [
+            {
+              "ratio": 1.59,
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 431,
+                "h": 845,
+                "ink": 33650,
+                "fill": 0.092
+              },
+              "min": 3
+            }
+          ],
+          "min": 1.59,
+          "pass": false,
+          "detail": "1.59:1 on a line 482.9 px tall, under 3:1 (1 of 1)"
+        },
+        "shimmer-at-rest": {
+          "changed": 232394,
+          "boxes": 1,
+          "worst": [
+            {
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 431,
+                "h": 845,
+                "ink": 33650,
+                "fill": 0.092
+              },
+              "changed": 232394
+            }
+          ],
+          "pass": false,
+          "detail": "232394 px changed inside 1 line box(es) at rest"
+        }
+      },
+      "region": [
+        64,
+        64,
+        424,
+        780
+      ]
+    },
+    "desktop/station-3": {
+      "id": "station-3",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/interval/review/desktop/station-3.png",
+      "chapter": "three",
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0,
+          "inkPixels": 0,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 0,
+          "sampleBand": [
+            0,
+            0
+          ],
+          "runSpan": [
+            0,
+            741
+          ],
+          "runs": 0,
+          "longestRun": 0,
+          "medianRun": 0,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 742,
+          "pass": false,
+          "detail": "ink share 0.00% outside 1.5 to 14%"
+        },
+        "contrast-on-surface": {
+          "lines": 0,
+          "worst": null,
+          "failing": 0,
+          "failingBoxes": [],
+          "min": null,
+          "pass": false,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        64,
+        64,
+        424,
+        748
+      ]
+    },
+    "desktop/station-4": {
+      "id": "station-4",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/interval/review/desktop/station-4.png",
+      "chapter": "four",
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0022,
+          "inkPixels": 2098,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 414,
+          "sampleBand": [
+            479,
+            873
+          ],
+          "runSpan": [
+            726,
+            729
+          ],
+          "runs": 1,
+          "longestRun": 3,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 742,
+          "pass": false,
+          "detail": "ink share 0.22% outside 1.5 to 14%"
+        },
+        "contrast-on-surface": {
+          "lines": 0,
+          "worst": null,
+          "failing": 0,
+          "failingBoxes": [],
+          "min": null,
+          "pass": false,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        64,
+        64,
+        424,
+        750
+      ]
+    }
+  },
+  "files": [
+    ".rundown/evidence/interval/review/desktop/log.png",
+    ".rundown/evidence/interval/review/desktop/station-1.png",
+    ".rundown/evidence/interval/review/desktop/station-2.png",
+    ".rundown/evidence/interval/review/desktop/station-3.png",
+    ".rundown/evidence/interval/review/desktop/station-4.png"
+  ]
+}

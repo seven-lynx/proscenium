@@ -60,6 +60,37 @@ export const VIEWPORTS = Object.freeze({
   phone: { width: 390, height: 844, dpr: 1.75, mobile: true },
 });
 
+// What each site calls a step, and how it is driven. Counterform steps a chapter on a wheel;
+// Dry Lake is a native document where a chapter is a scroll position; Interval steps a route on
+// a link. The row letters are the same; only the accessor and the gesture change.
+const DRIVERS = Object.freeze({
+  counterform: {
+    ready: 'Boolean(window.__CF__ && (window.__CF__.fallback || window.__CF__.firstFrameMs > 0))',
+    step: 'window.__CF__ && window.__CF__.state ? window.__CF__.state().chapter : -1',
+    reset: 'window.__CF__.home(); window.__CF__.settle()',
+    gesture: 'chapters',
+  },
+  'dry-lake': {
+    ready: 'Boolean(window.__DL__ && window.__DL__.ready && window.__DL__.firstFrameMs > 0)',
+    step: 'window.__DL__ ? window.__DL__.state().chapter : -1',
+    reset: 'window.__DL__.setChapter(0); window.__DL__.settle()',
+    gesture: 'native',
+  },
+  interval: {
+    ready: 'Boolean(window.__IV__ && window.__IV__.ready && window.__IV__.firstFrameMs > 0)',
+    step: 'window.__IV__ ? window.__IV__.route : ""',
+    reset: "window.__IV__.navigate('log')",
+    gesture: 'routes',
+  },
+});
+
+const ROUTE_ORDER = Object.freeze(['log', 'one', 'two', 'three', 'four']);
+
+/** A route name as its index in the strip, so a step is a number on every site. */
+function routeIndex(route) {
+  return ROUTE_ORDER.indexOf(String(route));
+}
+
 // Thresholds. Every one research 18 proposed is marked [proposal] there and here; the contrast
 // thresholds are WCAG 1.4.3 and the ink-share band is the report's 1.5 to 14 percent.
 export const LIMITS = Object.freeze({
@@ -219,11 +250,17 @@ export function runBandOf(mask, width, height, densest) {
   };
 }
 
+/** A row that is one long horizontal stroke is a rule or a table line, not a line of type. */
+function isRuleRow(mask, width, y) {
+  const runs = runsOf(Array.from({ length: width }, (_, x) => (mask[y * width + x] ? 1 : 0)));
+  return runs.length > 0 && runs.length <= 2 && runs.reduce((sum, run) => sum + run.length, 0) >= width * 0.7;
+}
+
 /**
  * Row A. `navColumn` is a CSS-px rect on the page (`[x, width]`), scaled here by the capture's
  * own dpr: the nav column belongs to the layout, and the pixels do not know about it.
  */
-export function inkRow(frame, { dpr = 1, navColumn = null } = {}) {
+export function inkRow(frame, { dpr = 1, navColumn = null, edgeSides = 'all', skipRules = false } = {}) {
   const { width, height } = frame;
   const ink = inkMask(frame);
   const rowCounts = new Uint32Array(height);
@@ -242,18 +279,35 @@ export function inkRow(frame, { dpr = 1, navColumn = null } = {}) {
   const bandY = Math.max(1, Math.round(height * 0.01));
   let edgePixels = 0;
   const edges = { left: 0, right: 0, top: 0, bottom: 0 };
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (!ink.mask[y * width + x]) continue;
-      if (x < bandX) edges.left += 1;
-      else if (x >= width - bandX) edges.right += 1;
-      if (y < bandY) edges.top += 1;
-      else if (y >= height - bandY) edges.bottom += 1;
+  if (edgeSides !== 'none') {
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (!ink.mask[y * width + x]) continue;
+        if (x < bandX) edges.left += 1;
+        else if (x >= width - bandX) edges.right += 1;
+        if (edgeSides === 'all') {
+          if (y < bandY) edges.top += 1;
+          else if (y >= height - bandY) edges.bottom += 1;
+        }
+      }
     }
   }
   edgePixels = edges.left + edges.right + edges.top + edges.bottom;
   let densest = 0;
-  for (let y = 1; y < height; y += 1) if (rowCounts[y] > rowCounts[densest]) densest = y;
+  if (skipRules) {
+    let found = -1;
+    let most = -1;
+    for (let y = 0; y < height; y += 1) {
+      if (isRuleRow(ink.mask, width, y)) continue;
+      if (rowCounts[y] > most) {
+        most = rowCounts[y];
+        found = y;
+      }
+    }
+    if (found >= 0) densest = found;
+  } else {
+    for (let y = 1; y < height; y += 1) if (rowCounts[y] > rowCounts[densest]) densest = y;
+  }
   const band = runBandOf(ink.mask, width, height, densest);
   const bandHeights = [];
   if (navColumn) {
@@ -368,9 +422,12 @@ export function contrastRow(frame, { dpr = 1, lines = null, ground = null } = {}
       for (let x = box.x; x < box.x + box.w; x += 1) {
         const at = y * frame.width + x;
         const lum = frame.lum[at];
-        if (Math.abs(lum - base) > 0.18) {
-          if (lum > best) {
-            best = lum;
+        const away = Math.abs(lum - base);
+        if (away > 0.18) {
+          // The text pixel is the one farthest from the surface, whichever way the polarity runs:
+          // Counterform draws light type on a dark ground, a document draws dark type on paper.
+          if (away > best) {
+            best = away;
             bestAt = at;
           }
         } else {
@@ -411,6 +468,21 @@ export function contrastRow(frame, { dpr = 1, lines = null, ground = null } = {}
       ? `${failing[0].ratio}:1 on a line ${failing[0].cssHeight} px tall, under ${failing[0].min}:1 (${failing.length} of ${measurements.length})`
       : '',
   };
+}
+
+/** A frame cropped to a CSS-px box, which is how a hybrid site's type column is judged. */
+export function cropFrame(frame, [x, y, width, height], dpr = 1) {
+  const left = Math.max(0, Math.min(frame.width - 1, Math.round(x * dpr)));
+  const top = Math.max(0, Math.min(frame.height - 1, Math.round(y * dpr)));
+  const right = Math.max(left + 1, Math.min(frame.width, Math.round((x + width) * dpr)));
+  const bottom = Math.max(top + 1, Math.min(frame.height, Math.round((y + height) * dpr)));
+  const box = { width: right - left, height: bottom - top };
+  const data = Buffer.alloc(box.width * box.height * 4);
+  for (let row = 0; row < box.height; row += 1) {
+    const from = ((top + row) * frame.width + left) * 4;
+    frame.data.copy(data, row * box.width * 4, from, from + box.width * 4);
+  }
+  return frameOf({ ...box, data });
 }
 
 /** Row D: pixels that changed inside a line box between two captures of a static state. */
@@ -577,6 +649,30 @@ export function paceRow(deltas, loaf = [], interval = 1000 / 60) {
   };
 }
 
+/** Row F on a native document: a chapter is a scroll position, so the targets are its own. */
+export function scrollStepRow(measured) {
+  const fails = [];
+  if (Number(measured.burst) !== 0) fails.push(`a burst of four 8 px events crossed ${measured.burst} chapter(s)`);
+  if (Number(measured.notch) !== 0) fails.push(`a 120 px notch crossed ${measured.notch} chapter(s)`);
+  if (Number(measured.flick) > 1) fails.push(`the 31-event flick crossed ${measured.flick} chapters`);
+  if (Number(measured.reverse) !== 0) fails.push(`a direction change ended ${measured.reverse} chapter(s) away`);
+  return { pass: fails.length === 0, detail: fails.join('; ') };
+}
+
+/** Row F on a routed site: a wheel does nothing, one link click steps one route, Back undoes it. */
+export function routeStepRow(measured) {
+  const fails = [];
+  if (Number(measured.burst) !== 0) fails.push(`a burst of four 8 px events stepped ${measured.burst} route(s)`);
+  if (Number(measured.notch) !== 0) fails.push(`a 120 px notch stepped ${measured.notch} route(s)`);
+  if (Number(measured.flick) !== 0) fails.push(`the 31-event flick stepped ${measured.flick} route(s)`);
+  if (Number(measured.click) !== 1) fails.push(`one link click stepped ${measured.click} route(s)`);
+  if (Number(measured.back) !== 1) fails.push(`Back returned ${measured.back} route(s)`);
+  if (Number(measured.repeat) > Number(measured.ceiling)) {
+    fails.push(`nine rapid clicks stepped ${measured.repeat} over ${measured.ceiling}`);
+  }
+  return { pass: fails.length === 0, detail: fails.join('; ') };
+}
+
 /** Row F: what the site did with a burst, a notch, a flick and a reversal. */
 export function stepRow(measured) {
   const fails = [];
@@ -730,7 +826,7 @@ async function runActions(cdp, actions = []) {
 // ---------------------------------------------------------------- rows that need the live page
 
 /** Row C: rAF deltas sampled while a chapter change runs, not in an idle window. */
-async function paceTransition(browser, page, ready) {
+async function paceTransition(browser, page, ready, transition = null) {
   // The capture loop leaves the browser at the last viewport it shot (the phone). A wheel at the
   // desktop centre is then outside the viewport and never reaches the page, which would measure an
   // idle window and call it a transition. Both rows are defined at 1440 x 900; restore it.
@@ -757,8 +853,9 @@ async function paceTransition(browser, page, ready) {
       requestAnimationFrame(tick);
     })();
     'started'`);
-  await sleep(90);
-  await browser.cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 450, deltaX: 0, deltaY: 100 });
+  await sleep(Number(transition?.wait ?? 90));
+  if (transition?.actions) await runActions(browser.cdp, transition.actions);
+  else await browser.cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 450, deltaX: 0, deltaY: 100 });
   const started = Date.now();
   let deltas = null;
   while (Date.now() - started < 5000) {
@@ -778,12 +875,16 @@ async function paceTransition(browser, page, ready) {
 }
 
 /** Row F: a burst that must not step, a notch that must step once, and the recorded flick. */
-async function gestureSteps(browser, page, ready, { ceiling = 4 } = {}) {
+async function gestureSteps(browser, page, ready, driver, { kind = driver.gesture, ceiling = 4 } = {}) {
   const desktop = VIEWPORTS.desktop;
   await browser.cdp.send('Emulation.setDeviceMetricsOverride', {
     width: desktop.width, height: desktop.height, deviceScaleFactor: desktop.dpr, mobile: false,
   });
-  const chapterOf = async () => browser.cdp.evaluate('window.__CF__ ? window.__CF__.state().chapter : -1');
+  const stepOf = async () => browser.cdp.evaluate(driver.step);
+  const chapterOf = async () => {
+    const value = await stepOf();
+    return kind === 'routes' ? routeIndex(value) : Number(value);
+  };
   const wheel = async (delta) => browser.cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseWheel', x: 720, y: 450, deltaX: 0,
     deltaY: Math.round(delta * VIEWPORTS.desktop.dpr),
@@ -791,12 +892,96 @@ async function gestureSteps(browser, page, ready, { ceiling = 4 } = {}) {
     pointerType: 'mouse',
   });
   const reset = async () => {
-    await browser.cdp.evaluate('window.__CF__.home(); window.__CF__.settle()');
+    await browser.cdp.evaluate(driver.reset);
     await sleep(500);
   };
   await browser.cdp.send('Page.navigate', { url: `${page}?review=gesture-${Date.now()}` });
   await waitFor(browser.cdp, ready, 25000, 'first frame');
   const measured = {};
+
+  if (kind === 'routes') {
+    const click = async (selector) => {
+      const box = await browser.cdp.evaluate(`(() => { const node = document.querySelector(${JSON.stringify(selector)}); if (!node) return null; const rect = node.getBoundingClientRect(); return [rect.left + rect.width / 2, rect.top + rect.height / 2]; })()`);
+      if (!box) throw new Error(`row F: no ${selector}`);
+      await browser.cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: box[0], y: box[1], button: 'left', clickCount: 1 });
+      await browser.cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: box[0], y: box[1], button: 'left', clickCount: 1 });
+    };
+
+    await reset();
+    const burstBefore = await chapterOf();
+    for (let index = 0; index < 4; index += 1) { await wheel(8); await sleep(60); }
+    await sleep(800);
+    measured.burst = (await chapterOf()) - burstBefore;
+
+    await reset();
+    const notchBefore = await chapterOf();
+    await wheel(120);
+    await sleep(900);
+    measured.notch = (await chapterOf()) - notchBefore;
+
+    await reset();
+    const flickBefore = await chapterOf();
+    const flickSent = [];
+    for (let index = 0; index < 31; index += 1) { flickSent.push(wheel(13)); await sleep(12); }
+    await Promise.all(flickSent);
+    await sleep(1000);
+    measured.flick = (await chapterOf()) - flickBefore;
+
+    // The log's own Next link is disabled, so the click and repeat rows start on a station.
+    await reset();
+    await browser.cdp.evaluate("window.__IV__.navigate('one')");
+    await sleep(900);
+    const clickBefore = await chapterOf();
+    await click('a[data-nav="next"]');
+    await sleep(1000);
+    const clickAfter = await chapterOf();
+    measured.click = clickAfter - clickBefore;
+
+    await browser.cdp.evaluate('history.back()');
+    await sleep(1000);
+    measured.back = clickAfter - (await chapterOf());
+
+    await browser.cdp.evaluate("window.__IV__.navigate('one')");
+    await sleep(900);
+    const repeatBefore = await chapterOf();
+    for (let index = 0; index < 9; index += 1) { await click('a[data-nav="next"]'); await sleep(80); }
+    await sleep(1000);
+    measured.repeat = (await chapterOf()) - repeatBefore;
+    measured.ceiling = ceiling;
+    return { ...measured, ...routeStepRow(measured) };
+  }
+
+  if (kind === 'native') {
+    await reset();
+    const burstBefore = await chapterOf();
+    for (let index = 0; index < 4; index += 1) { await wheel(8); await sleep(60); }
+    await sleep(800);
+    measured.burst = (await chapterOf()) - burstBefore;
+
+    await reset();
+    const notchBefore = await chapterOf();
+    await wheel(120);
+    await sleep(900);
+    measured.notch = (await chapterOf()) - notchBefore;
+
+    await reset();
+    const flickBefore = await chapterOf();
+    const flickSent = [];
+    for (let index = 0; index < 31; index += 1) { flickSent.push(wheel(13)); await sleep(12); }
+    await Promise.all(flickSent);
+    await sleep(1000);
+    measured.flick = (await chapterOf()) - flickBefore;
+
+    await reset();
+    const reverseBefore = await chapterOf();
+    await wheel(420);
+    await sleep(200);
+    await wheel(-420);
+    await sleep(900);
+    measured.reverse = (await chapterOf()) - reverseBefore;
+    measured.ceiling = ceiling;
+    return { ...measured, ...scrollStepRow(measured) };
+  }
 
   await reset();
   const burstBefore = await chapterOf();
@@ -899,11 +1084,12 @@ async function main(argv) {
   for (const letter of requested) if (!ROWS[letter]) return usage(`unknown row: ${letter}`);
   const wanted = (argument(argv, 'viewports') || 'desktop,phone').split(',').map((name) => name.trim()).filter(Boolean);
   for (const name of wanted) if (!VIEWPORTS[name]) return usage(`unknown viewport: ${name}`);
+  const driver = DRIVERS[site] ?? DRIVERS.counterform;
   const update = argv.includes('--update');
   const recordOnly = argv.includes('--record-only');
   const evidence = path.join(ROOT, '.rundown', 'evidence', site, 'review');
-  const recordPath = path.join(siteDir, 'review.json');
-  const ready = plan.ready || 'Boolean(window.__CF__ && (window.__CF__.fallback || window.__CF__.firstFrameMs > 0))';
+  const recordPath = path.join(siteDir, plan.record || 'review.json');
+  const ready = plan.ready || driver.ready || 'Boolean(window.__CF__ && (window.__CF__.fallback || window.__CF__.firstFrameMs > 0))';
 
   const { server, port, pixels } = await startServer();
   const base = `http://127.0.0.1:${port}`;
@@ -950,7 +1136,10 @@ async function main(argv) {
       for (const state of plan.states ?? []) {
         if ((state.viewport ?? 'desktop') !== viewportName) continue;
         const id = String(state.id);
-        const url = `${page}?review=${viewportName}-${id}-${Date.now()}`;
+        // A routed site captures each route at its own address, because a client-side navigation
+        // is a different frame from a first load and the row must name the frame it judged.
+        const location = state.url ?? plan.page ?? `/showcase/${site}/index.html`;
+        const url = `${base}${location}?review=${viewportName}-${id}-${Date.now()}`;
         await browser.cdp.send('Emulation.setEmulatedMedia', {
           features: [{ name: 'prefers-reduced-motion', value: state.reducedMotion ? 'reduce' : 'no-preference' }],
         });
@@ -967,20 +1156,37 @@ async function main(argv) {
           viewport: viewportName,
           size: `${viewport.width}x${viewport.height} at DPR ${viewport.dpr}`,
           file: path.relative(ROOT, file).split(path.sep).join('/'),
-          chapter: await browser.cdp.evaluate('window.__CF__ && window.__CF__.state ? window.__CF__.state().chapter : null'),
+          chapter: await browser.cdp.evaluate('window.__CF__ && window.__CF__.state ? window.__CF__.state().chapter : (window.__DL__ ? window.__DL__.state().chapter : (window.__IV__ ? window.__IV__.route : null))'),
           rows: {},
         };
         const dpr = viewport.dpr;
+        // On a hybrid site the type rows judge the column the type is set in, not the viewport:
+        // the canvas is row G's subject, and a document's bottom edge is continuation, not clipping.
+        let region = null;
+        if (typeof plan.region === 'string') {
+          const box = await browser.cdp.evaluate(plan.region);
+          if (Array.isArray(box) && box.length === 4 && box.every((value) => Number.isFinite(Number(value)))) {
+            region = box.map(Number);
+          }
+          record.region = region;
+        }
+        const typeFrame = region ? cropFrame(frame, region, dpr) : frame;
+        const edgeSides = plan.edgeSides === 'sides' ? 'sides' : plan.edgeSides === 'none' ? 'none' : 'all';
         if (requested.includes('A')) {
-          const row = inkRow(frame, { dpr, navColumn: Array.isArray(state.navColumn) ? state.navColumn : null });
+          let navColumn = Array.isArray(state.navColumn) ? state.navColumn : null;
+          if (!navColumn && typeof plan.navColumn === 'string') {
+            navColumn = await browser.cdp.evaluate(plan.navColumn);
+            if (!Array.isArray(navColumn)) navColumn = null;
+          }
+          const row = inkRow(typeFrame, { dpr, navColumn, edgeSides, skipRules: plan.ignoreRules === true });
           record.rows[ROWS.A] = { ...row, ...inkVerdict(row) };
         }
-        const lines = textLines(frame).lines;
-        if (requested.includes('B')) record.rows[ROWS.B] = contrastRow(frame, { dpr, lines });
+        const lines = textLines(typeFrame).lines;
+        if (requested.includes('B')) record.rows[ROWS.B] = contrastRow(typeFrame, { dpr, lines });
         if (requested.includes('D')) {
           await sleep(250);
           const still = await shoot(browser, path.join(evidence, viewportName, `still-${id}.png`), `${viewportName}-${id}-b`, pixels);
-          record.rows[ROWS.D] = shimmerRow(frame, still, lines);
+          record.rows[ROWS.D] = shimmerRow(typeFrame, region ? cropFrame(still, region, dpr) : still, lines);
         }
         if (requested.includes('E')) {
           // The state ids repeat across viewports; a baseline keyed by the id alone is the phone
@@ -1016,14 +1222,20 @@ async function main(argv) {
       }
     }
 
-    if (requested.includes('C')) rowState[ROWS.C] = await paceTransition(browser, page, ready);
+    if (requested.includes('C')) rowState[ROWS.C] = await paceTransition(browser, page, ready, plan.transition ?? null);
     if (requested.includes('F')) {
-      const steps = await gestureSteps(browser, page, ready, plan.gesture ?? {});
-      rowState[ROWS.F] = {
-        ...steps,
-        measured: `burst ${steps.burst}, notch ${steps.notch}, flick ${steps.flick}, reverse ${steps.reverse}, repeat ${steps.repeat}`,
-        target: '0 / 1 / <= 1 / 1 / under the lock',
-      };
+      const steps = await gestureSteps(browser, page, ready, driver, plan.gesture ?? {});
+      const measuredText = driver.gesture === 'routes'
+        ? `burst ${steps.burst}, notch ${steps.notch}, flick ${steps.flick}, click ${steps.click}, back ${steps.back}, repeat ${steps.repeat}`
+        : driver.gesture === 'native'
+          ? `burst ${steps.burst}, notch ${steps.notch}, flick ${steps.flick}, reverse ${steps.reverse}`
+          : `burst ${steps.burst}, notch ${steps.notch}, flick ${steps.flick}, reverse ${steps.reverse}, repeat ${steps.repeat}`;
+      const targetText = driver.gesture === 'routes'
+        ? '0 wheel / 1 click / 1 back / under the lock'
+        : driver.gesture === 'native'
+          ? '0 / 0 / <= 1 / 0 chapters'
+          : '0 / 1 / <= 1 / 1 / under the lock';
+      rowState[ROWS.F] = { ...steps, measured: measuredText, target: targetText };
     }
   } finally {
     await browser?.close();

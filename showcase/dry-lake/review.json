@@ -1,0 +1,501 @@
+{
+  "site": "dry-lake",
+  "environment": {
+    "kind": "pinned-gpu",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T10:54:37.987Z",
+    "viewports": [
+      "desktop"
+    ],
+    "dpr": 1.75,
+    "browser": "Chrome headless=new, ANGLE D3D11, fresh profile per viewport",
+    "tool": "tools/review-site.mjs"
+  },
+  "rows": {
+    "ink-structure": {
+      "states": 5,
+      "failing": 1,
+      "pass": false,
+      "detail": "run 11 px at 3.67x the 3 px median",
+      "measured": "ink 2.06-3.34%, edge 0 px",
+      "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
+    },
+    "contrast-on-surface": {
+      "states": 5,
+      "failing": 1,
+      "pass": false,
+      "detail": "4.13:1 on a line 12 px tall, under 4.5:1 (3 of 19)",
+      "measured": "min 1.01:1, 3 line(s) under",
+      "target": ">= 4.5:1 text, >= 3:1 large"
+    },
+    "shimmer-at-rest": {
+      "states": 5,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "0 px changed across 5 states",
+      "target": "0 px changed at rest"
+    }
+  },
+  "states": {
+    "desktop/horizon": {
+      "id": "horizon",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/dry-lake/review/desktop/horizon.png",
+      "chapter": 0,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0334,
+          "inkPixels": 54269,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 854,
+          "sampleBand": [
+            846,
+            851
+          ],
+          "runSpan": [
+            67,
+            948
+          ],
+          "runs": 91,
+          "longestRun": 6,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1032,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 26,
+          "worst": {
+            "ratio": 5.78,
+            "box": {
+              "x": 63,
+              "y": 876,
+              "w": 101,
+              "h": 23,
+              "ink": 508,
+              "fill": 0.219
+            },
+            "text": [
+              150,
+              75,
+              34
+            ],
+            "surface": [
+              246,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 5.78,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        98,
+        0,
+        590,
+        900
+      ]
+    },
+    "desktop/crust": {
+      "id": "crust",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/dry-lake/review/desktop/crust.png",
+      "chapter": 1,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.03,
+          "inkPixels": 48780,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 1046,
+          "sampleBand": [
+            1034,
+            1044
+          ],
+          "runSpan": [
+            62,
+            552
+          ],
+          "runs": 5,
+          "longestRun": 4,
+          "medianRun": 2,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1032,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 19,
+          "worst": {
+            "ratio": 1.01,
+            "box": {
+              "x": 266,
+              "y": 1496,
+              "w": 13,
+              "h": 11,
+              "ink": 54,
+              "fill": 0.378
+            },
+            "text": [
+              200,
+              198,
+              191
+            ],
+            "surface": [
+              202,
+              199,
+              193
+            ],
+            "large": false
+          },
+          "failing": 3,
+          "failingBoxes": [
+            {
+              "ratio": 4.13,
+              "box": {
+                "x": 62,
+                "y": 1029,
+                "w": 491,
+                "h": 21,
+                "ink": 2168,
+                "fill": 0.21
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 1.01,
+              "box": {
+                "x": 266,
+                "y": 1496,
+                "w": 13,
+                "h": 11,
+                "ink": 54,
+                "fill": 0.378
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 1.07,
+              "box": {
+                "x": 206,
+                "y": 1529,
+                "w": 43,
+                "h": 46,
+                "ink": 1101,
+                "fill": 0.557
+              },
+              "min": 3
+            }
+          ],
+          "min": 1.01,
+          "pass": false,
+          "detail": "4.13:1 on a line 12 px tall, under 4.5:1 (3 of 19)"
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        98,
+        0,
+        590,
+        900
+      ]
+    },
+    "desktop/pan": {
+      "id": "pan",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/dry-lake/review/desktop/pan.png",
+      "chapter": 2,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0206,
+          "inkPixels": 33444,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 1051,
+          "sampleBand": [
+            1045,
+            1050
+          ],
+          "runSpan": [
+            64,
+            250
+          ],
+          "runs": 14,
+          "longestRun": 11,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1032,
+          "pass": false,
+          "detail": "run 11 px at 3.67x the 3 px median"
+        },
+        "contrast-on-surface": {
+          "lines": 13,
+          "worst": {
+            "ratio": 5.93,
+            "box": {
+              "x": 64,
+              "y": 1125,
+              "w": 558,
+              "h": 21,
+              "ink": 2556,
+              "fill": 0.218
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              245,
+              244,
+              238
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 5.93,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        98,
+        0,
+        590,
+        900
+      ]
+    },
+    "desktop/mirage": {
+      "id": "mirage",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/dry-lake/review/desktop/mirage.png",
+      "chapter": 3,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0263,
+          "inkPixels": 42811,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 913,
+          "sampleBand": [
+            897,
+            908
+          ],
+          "runSpan": [
+            63,
+            953
+          ],
+          "runs": 80,
+          "longestRun": 7,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1032,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 12,
+          "worst": {
+            "ratio": 5.98,
+            "box": {
+              "x": 64,
+              "y": 1037,
+              "w": 865,
+              "h": 22,
+              "ink": 3778,
+              "fill": 0.199
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              246,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 5.98,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        98,
+        0,
+        590,
+        900
+      ]
+    },
+    "desktop/survey": {
+      "id": "survey",
+      "viewport": "desktop",
+      "size": "1440x900 at DPR 1.75",
+      "file": ".rundown/evidence/dry-lake/review/desktop/survey.png",
+      "chapter": 4,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0268,
+          "inkPixels": 43496,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 847,
+          "sampleBand": [
+            850,
+            857
+          ],
+          "runSpan": [
+            71,
+            953
+          ],
+          "runs": 78,
+          "longestRun": 6.5,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1032,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 11,
+          "worst": {
+            "ratio": 5.78,
+            "box": {
+              "x": 63,
+              "y": 1019,
+              "w": 484,
+              "h": 19,
+              "ink": 2380,
+              "fill": 0.259
+            },
+            "text": [
+              150,
+              75,
+              34
+            ],
+            "surface": [
+              246,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 5.78,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        }
+      },
+      "region": [
+        98,
+        0,
+        590,
+        900
+      ]
+    }
+  },
+  "files": [
+    ".rundown/evidence/dry-lake/review/desktop/horizon.png",
+    ".rundown/evidence/dry-lake/review/desktop/crust.png",
+    ".rundown/evidence/dry-lake/review/desktop/pan.png",
+    ".rundown/evidence/dry-lake/review/desktop/mirage.png",
+    ".rundown/evidence/dry-lake/review/desktop/survey.png"
+  ]
+}

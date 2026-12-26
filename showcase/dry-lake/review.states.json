@@ -1,0 +1,24 @@
+{
+  "site": "dry-lake",
+  "page": "/showcase/dry-lake/index.html",
+  "ready": "Boolean(window.__DL__ && window.__DL__.ready && window.__DL__.firstFrameMs > 0)",
+  "navColumn": "(() => { const node = document.querySelector('.rail'); if (!node || getComputedStyle(node).display === 'none') return null; const box = node.getBoundingClientRect(); return [box.left, box.width]; })()",
+  "region": "(() => { const sheet = [...document.querySelectorAll('.sheet')].find((node) => { const box = node.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }); if (!sheet) return null; const box = sheet.getBoundingClientRect(); return [box.left + 2, 0, box.width - 4, innerHeight]; })()",
+  "edgeSides": "none",
+  "ignoreRules": true,
+  "transition": { "actions": [{ "type": "wheel", "delta": 700 }], "wait": 90 },
+  "gesture": { "kind": "native", "ceiling": 1 },
+  "states": [
+    { "id": "horizon", "viewport": "desktop", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(0); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "crust", "viewport": "desktop", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(1); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "pan", "viewport": "desktop", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(2); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "mirage", "viewport": "desktop", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(3); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "survey", "viewport": "desktop", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(4); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "horizon", "viewport": "phone", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(0); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "crust", "viewport": "phone", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(1); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "pan", "viewport": "phone", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(2); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "mirage", "viewport": "phone", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(3); window.__DL__.settle()" }], "settle": 900 },
+    { "id": "survey", "viewport": "phone", "actions": [{ "type": "eval", "expression": "window.__DL__.setChapter(4); window.__DL__.settle()" }], "settle": 900 }
+  ],
+  "note": "A chapter here is a scroll position, so setChapter places the chapter under the reading line. The rail is the nav column on desktop and absent below 980 px; the expression reads its box, so a hidden rail skips the band check rather than measuring a zero-width column. The type rows read the sheet, not the viewport: the canvas is row G's subject. The frame-edge sub-check is off because a scrolling document's type cannot be clipped by the viewport edge without a horizontal scrollbar, which the site's own phone row measures; the bottom of a sheet is continuation, not clipping."
+}
