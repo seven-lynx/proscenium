@@ -22,6 +22,7 @@ import {
 import { createField } from './field.js';
 import { renderStation } from './model.mjs';
 import { MOMENT, momentOpen, tuneLength, writingAt } from './moment.js';
+import { createSound } from './audio.js';
 
 const BASE = baseFor(location.pathname);
 const visits = createVisitLog();
@@ -163,6 +164,12 @@ function buildStrip() {
 }
 
 const strip = buildStrip();
+const sound = createSound({
+  rendered: RENDERED,
+  currentStation: () => state.route,
+  reducedMotion: () => reducedQuery.matches,
+});
+sound.attach(strip.sound);
 
 function updateStrip(id) {
   strip.strip.querySelector('.status-left').textContent = statusText(readings, id);
@@ -195,6 +202,7 @@ function render(id, { unknown = false } = {}) {
     field.draw({ stationId: 'log', progress: 1 });
   }
   updateStrip(id);
+  sound.setStation();
   state.focusTarget = id;
 }
 
@@ -372,6 +380,7 @@ window.__IV__ = {
   get stationCount() { return main.querySelectorAll('.plate-left').length; },
   get canvasCreated() { return Boolean(canvas && field.ok); },
   get reduced() { return reducedQuery.matches; },
+  get sound() { return sound.state; },
   navigate(id) { navigate(id); },
   visit(id) { visits.mark(id); },
   clearVisits() { visits.clear(); },
