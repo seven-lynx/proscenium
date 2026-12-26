@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T03:28:52.741Z",
+    "measuredAt": "2026-12-26T03:32:27.001Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "9423b48d0910371b0966fe282f5fd37058e242671541afc957f02da8e3f894d8"
+    "bundleSha256": "03ea273d1397979c3c89706d1aaa3de13b80a2086149169e89baba6ff5373851"
   },
   "rows": {
     "cls": {
@@ -77,6 +77,186 @@
         }
       ],
       "method": "60 at-rest frame-body samples per chapter after 10 warm-up draws, five bodies per timed sample and gl.finish() inside the region; drawP95 forces a full draw in the same sample"
+    },
+    "accessibility": {
+      "pass": true,
+      "audit": {
+        "pass": true,
+        "keyboardParity": true,
+        "targets44": true,
+        "tableWithoutCanvas": true,
+        "forcedColors": true,
+        "reducedPath": true
+      },
+      "axe": {
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "keyboardParity": true,
+      "targets44": true,
+      "keyboard": {
+        "order": [
+          "Skip to the notebook",
+          "1 Horizon",
+          "2 Crust",
+          "3 Pan",
+          "4 Mirage",
+          "5 Survey end",
+          "1"
+        ],
+        "orderOk": true,
+        "markerLifts": true,
+        "disclosurePass": true,
+        "railPass": true,
+        "tableRow": {
+          "row": "elevation",
+          "focus": true,
+          "active": "elevation",
+          "label": "Surface elevation: 1184.2 m",
+          "value": "1184.2",
+          "unit": "m"
+        },
+        "disclosure": {
+          "openNow": true,
+          "mirrorNow": "true",
+          "expandedNow": "true",
+          "label": "Method"
+        },
+        "disclosureAfter": {
+          "open": true,
+          "mirror": "true",
+          "expanded": "true",
+          "height": 1
+        }
+      },
+      "tableWithoutCanvas": true,
+      "forcedColors": true,
+      "forced": {
+        "color": "rgb(255, 255, 255)",
+        "background": "rgba(0, 0, 0, 0.94)",
+        "border": "rgb(255, 255, 255)"
+      },
+      "contrast": {
+        "chalk": "#F7F5EF",
+        "ink": "#1B1D1E",
+        "muted": "#565F63",
+        "rust": "#B4602F",
+        "link": "#964B22",
+        "water": "#C8D6D8"
+      },
+      "reducedPath": true,
+      "targets": [
+        {
+          "name": "Skip to the notebook",
+          "w": 204,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "1 Horizon",
+          "w": 81,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "2 Crust",
+          "w": 61,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "3 Pan",
+          "w": 48,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "4 Mirage",
+          "w": 72,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "5 Survey end",
+          "w": 102,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Surface elevation1184.2mAgainst ",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Crust thickness3.6cmPlate lifted",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Surface temperature41.8CAt 09:40",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Wind, ten minute mean2.4m/sAt 0.",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Evaporation, 24 hours1.9mmFrom t",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Horizon visibility11.2kmAt 06:20",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Water present0mmIn every reading",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Method",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Instrument",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Datum",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Access",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        }
+      ],
+      "reduced": {
+        "canvasCreated": true,
+        "reduced": true,
+        "posters": 1,
+        "text": 4885,
+        "href": "http://127.0.0.1:51140/showcase/dry-lake/index.html?measure=a11y-reduced&cb=1798255946183"
+      }
     }
   },
   "samples": {

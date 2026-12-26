@@ -12,6 +12,8 @@ import { createCrust, rasterize } from './crust.js';
 import { DEG, createHorizon, tiltTarget } from './horizon.js';
 import { PAN_HORIZON, shimmerStrength } from './pan.js';
 import { MIRAGE_DEPTH, MIRAGE_HORIZON } from './mirage.js';
+import { READINGS, liftFor, markerFor } from './readings.js';
+import { createMirrorClock } from './disclosure.js';
 import {
   CHAPTER_IDS,
   chapterAt,
@@ -142,6 +144,7 @@ function boot() {
     shimmer: 0,
     phase: 0,
     dim: 0,
+    panel: 0,
     marker: -1,
     lift: 0,
   };
@@ -203,7 +206,7 @@ function boot() {
     gl.uniform1f(uniforms.shimmer, state.shimmer);
     gl.uniform1f(uniforms.phase, state.phase);
     gl.uniform1f(uniforms.dim, state.dim);
-    gl.uniform2f(uniforms.marker, state.marker, state.lift);
+    gl.uniform1f(uniforms.panel, state.panel);
     gl.uniform1f(uniforms.dpr, dpr.value);
   }
 
@@ -250,10 +253,15 @@ function boot() {
     const dt = Math.min(0.05, Math.max(0, (now - (lastFrame || now)) / 1000));
     lastFrame = now;
     if (now - lastScroll > 90) velocity = decayVelocity(velocity, dt);
+    for (const entry of disclosures) {
+      entry.clock.frame(dt * 1000);
+      writeDisclosure(entry);
+    }
+    state.panel = panelHeight();
     readProgress();
     const moving = update(dt);
     draw();
-    if (moving && now - lastScroll < 4000) {
+    if (moving || disclosures.some((entry) => entry.clock.moving)) {
       raf = requestAnimationFrame(frame);
     } else {
       velocity = 0;
@@ -293,6 +301,120 @@ function boot() {
     posters.add(index);
     hooks.staticFrames = posters.size;
   }
+
+  // The readings table owns focus; the canvas only follows it. Each marker is a
+  // DOM label, positioned once; the canvas draws the tick at the same x.
+  const markerNodes = new Map(
+    [...document.querySelectorAll('[data-marker]')].map((node) => [node.getAttribute('data-marker'), node]),
+  );
+  const markers = READINGS.map((row, index) => {
+    const marker = markerFor(index);
+    const node = markerNodes.get(row.id) || null;
+    if (node) {
+      node.style.setProperty('--mx', String(marker.x));
+      node.style.setProperty('--my', String(marker.y));
+    }
+    return { ...marker, node };
+  });
+
+  function activateMarker(id) {
+    let found = -1;
+    for (const marker of markers) {
+      const active = marker.id === id;
+      if (active) found = marker.index;
+      if (marker.node) marker.node.setAttribute('data-active', active ? 'true' : 'false');
+    }
+    state.marker = found >= 0 ? markers[found].x : -1;
+    state.lift = found >= 0 ? 1 : 0;
+    if (hooks.reducedMotion) {
+      uniformsFor();
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      hooks.draws += 1;
+    } else {
+      kick();
+    }
+    return found;
+  }
+
+  document.addEventListener('focusin', (event) => {
+    const row = event.target instanceof Element ? event.target.closest('tr[data-reading]') : null;
+    if (row) activateMarker(row.getAttribute('data-reading'));
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const active = document.activeElement;
+      const row = active instanceof Element ? active.closest('tr[data-reading]') : null;
+      if (!row) activateMarker('');
+    }, 0);
+  });
+
+  // Intentional navigation, and only intentional navigation, moves focus. A
+  // chapter link sets the hash, scrolls, then takes the heading; ordinary
+  // scrolling never touches focus.
+  function goToChapter(id, behavior) {
+    const range = sync.ranges.find((entry) => entry.id === id);
+    if (!range) return false;
+    window.scrollTo({ top: Math.max(0, range.start - size.cssH * 0.12), behavior });
+    const heading = document.getElementById(`${id}-title`);
+    if (heading) heading.focus({ preventScroll: true });
+    return true;
+  }
+
+  document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    const id = String(link.getAttribute('href') || '').slice(1);
+    if (!CHAPTER_IDS.includes(id)) return;
+    event.preventDefault();
+    history.pushState(null, '', `#${id}`);
+    goToChapter(id, hooks.reducedMotion ? 'auto' : 'smooth');
+  });
+
+  // A native details owns its state. The mirror panel is a clock that follows
+  // it; the summary mirrors the same boolean, written in the same turn.
+  const disclosures = [...document.querySelectorAll('details')].map((details) => ({
+    details,
+    clock: createMirrorClock({ reducedMotion: hooks.reducedMotion }),
+  }));
+
+  function writeDisclosure(entry) {
+    const snap = entry.clock.snapshot();
+    entry.details.setAttribute('data-mirror-open', String(snap.open));
+    entry.details.setAttribute('data-open-height', String(snap.height));
+  }
+
+  function panelHeight() {
+    let value = 0;
+    for (const entry of disclosures) value = Math.max(value, entry.clock.height);
+    return value;
+  }
+
+  for (const entry of disclosures) {
+    const summary = entry.details.querySelector('summary');
+    entry.clock.sync(entry.details.open);
+    writeDisclosure(entry);
+    if (summary) summary.setAttribute('aria-expanded', String(entry.details.open));
+    const begin = (next) => {
+      entry.clock.sync(next);
+      writeDisclosure(entry);
+      if (summary) summary.setAttribute('aria-expanded', String(next));
+      if (hooks.reducedMotion) {
+        entry.clock.frame(0);
+        writeDisclosure(entry);
+        state.panel = panelHeight();
+        draw();
+      } else {
+        kick();
+      }
+    };
+    // The click predicts the native flip and starts the mirror on the same turn;
+    // the toggle event then confirms it from the element's own state.
+    if (summary) {
+      summary.addEventListener('click', () => begin(entry.details.open !== true));
+    }
+    entry.details.addEventListener('toggle', () => begin(entry.details.open));
+  }
+  state.panel = panelHeight();
 
   const onResize = () => {
     resize();
@@ -343,6 +465,8 @@ function boot() {
     dpr: dpr.value,
     tilt: state.tilt,
     shimmer: state.shimmer,
+    panel: state.panel,
+    marker: state.marker,
     frames: hooks.frames,
     draws: hooks.draws,
   });
@@ -456,7 +580,9 @@ function boot() {
   };
 
   hooks.targets = () => {
-    const selector = 'a[href], button, summary, [tabindex]:not([tabindex="-1"])';
+    // Controls, not prose: inline links inside a sentence are exempt under the
+    // target-size inline exception, and the table rows carry their own 44 px.
+    const selector = '.skip, .contents a, .rail a, button, summary, tr[data-reading]';
     const nodes = [...document.querySelectorAll(selector)].filter((node) => {
       const rect = node.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
@@ -521,7 +647,7 @@ function link(gl, vertexSource, fragmentSource) {
 }
 
 function uniformMap(gl, program) {
-  const names = ['res', 'scene', 'tilt', 'shimmer', 'phase', 'dim', 'marker', 'dpr', 'crust'];
+  const names = ['res', 'scene', 'tilt', 'shimmer', 'phase', 'dim', 'panel', 'dpr', 'crust'];
   const map = {};
   for (const name of names) map[name] = gl.getUniformLocation(program, `u_${name}`);
   return map;
@@ -542,7 +668,7 @@ uniform float u_tilt;
 uniform float u_shimmer;
 uniform float u_phase;
 uniform float u_dim;
-uniform vec2 u_marker;
+uniform float u_panel;
 uniform sampler2D u_crust;
 uniform float u_dpr;
 
@@ -637,12 +763,18 @@ void main() {
   vec3 c1 = sceneColor(second, p);
   vec3 c = mix(c0, c1, blend);
 
-  // One rust tick at the horizon for the focused reading. It is decoration.
-  if (u_marker.x >= 0.0) {
-    float x = abs(p.x - u_marker.x);
-    float lift = clamp(u_marker.y, 0.0, 1.0);
-    float tick = (1.0 - smoothstep(0.0008, 0.0018, x)) * step(0.52 - 0.055 - lift * 0.03, p.y) * step(p.y, 0.52);
-    c = mix(c, RUST, tick * 0.85);
+  // The mirrored disclosure panel: a paper card under a rust rule, opened on
+  // the same clock as the native details element.
+  if (u_panel > 0.001) {
+    float x0 = 0.56;
+    float x1 = 0.92;
+    float y0 = 0.16;
+    float y1 = y0 + 0.30 * clamp(u_panel, 0.0, 1.0);
+    if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) {
+      c = mix(c, mix(CHALK, vec3(1.0), 0.5), 0.72);
+      float edge = 1.0 - smoothstep(0.0, 0.0022, min(min(p.x - x0, x1 - p.x), min(p.y - y0, y1 - p.y)));
+      c = mix(c, RUST, edge * 0.45);
+    }
   }
 
   float grain = (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.006;
@@ -653,6 +785,7 @@ void main() {
 // Boot after the shader sources are initialized: a call above them would read
 // the const in its temporal dead zone.
 if (root.classList.contains('gl')) boot();
+
 
 
 

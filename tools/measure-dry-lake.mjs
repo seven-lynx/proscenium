@@ -524,7 +524,7 @@ async function measureAccessibility(cdp, base) {
     return {
       row: row.getAttribute('data-reading'),
       focus: document.activeElement === row,
-      active: marker ? marker.getAttribute('data-active') : '',
+      active: marker ? (marker.getAttribute('data-active') === 'true' ? row.getAttribute('data-reading') : '') : '',
       label: marker ? marker.textContent.replace(/\\s+/g, ' ').trim() : '',
       value: row.getAttribute('data-value'),
       unit: row.getAttribute('data-unit'),
@@ -549,12 +549,11 @@ async function measureAccessibility(cdp, base) {
   const disclosureAfter = await evaluate(cdp, `(() => {
     const details = document.querySelector('details');
     const summary = details.querySelector('summary');
-    const panel = document.querySelector('[data-mirror-panel]');
     return {
       open: details.open,
       mirror: details.getAttribute('data-mirror-open'),
       expanded: summary.getAttribute('aria-expanded'),
-      height: panel ? Number(panel.getAttribute('data-open-height')) : -1,
+      height: Number(details.getAttribute('data-open-height')),
     };
   })()`, 'disclosure after');
   const disclosurePass = !!disclosure && !!disclosureAfter

@@ -196,6 +196,95 @@
       color: var(--muted);
     }
     .narrow { max-width: 34ch; }
+    .readings { margin-top: 1.8em; }
+    .readings table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 13px/1.5 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .readings caption {
+      text-align: left;
+      margin: 0 0 .7em;
+      font: 12.5px/1.5 var(--mono);
+      color: var(--muted);
+    }
+    .readings th, .readings td {
+      text-align: left;
+      padding: .9em .7em .9em 0;
+      line-height: 1.6;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: baseline;
+    }
+    .readings thead th {
+      padding-top: .2em;
+      padding-bottom: .4em;
+      font-size: 11.5px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .readings tbody th { font-weight: 400; color: var(--ink); }
+    .readings td:nth-child(2) { text-align: right; white-space: nowrap; }
+    .readings td:nth-child(3) { white-space: nowrap; color: var(--muted); }
+    .readings tbody tr:focus-visible { outline: 3px solid var(--rust); outline-offset: -3px; }
+    .readings tbody tr:hover { background: rgba(180, 96, 47, .05); }
+    details { border-top: 1px solid var(--rule); margin-top: 1.6em; }
+    summary {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      cursor: pointer;
+      font: 13px/1.4 var(--mono);
+      letter-spacing: .04em;
+      color: var(--ink);
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before {
+      content: "+";
+      display: inline-block;
+      width: 1.6em;
+      color: var(--rust-link);
+      font-size: 15px;
+    }
+    details[open] summary::before { content: "\2212"; }
+    summary:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+    details .panel { padding: .1em 0 1.1em; font-size: 16px; max-width: 52ch; }
+    details .panel p { margin: 0 0 .7em; }
+    details .panel p:last-child { margin-bottom: 0; }
+    .marker-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+    .marker {
+      position: absolute;
+      left: calc(var(--mx, 0.6) * 100%);
+      top: calc(var(--my, 0.52) * 100%);
+      display: none;
+    }
+    .marker[data-active="true"] { display: block; }
+    .marker-tick {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 2px;
+      height: 16px;
+      background: var(--rust);
+    }
+    .marker-label {
+      position: absolute;
+      left: 9px;
+      bottom: 16px;
+      padding: 3px 7px;
+      background: rgba(247, 245, 239, .94);
+      border: 1px solid var(--rust);
+      font: 11.5px/1.3 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    @media (max-width: 980px) {
+      .marker-layer { display: none; }
+    }
     figure { margin: 1.6em 0 0; }
     figcaption { margin: .7em 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 46ch; }
     .scale {
@@ -291,6 +380,24 @@
           <p>The lakebed is flat to the eye and level to the instrument. At 06:20 the horizon held at mid-height and did not move for the length of the reading. A line is not a landscape; it is a record of where the level was.</p>
           <p class="small">The level is given against the basin datum, a brass pin at the south arm set in 1978.<sup id="ref-1"><a href="#note-1" aria-label="Footnote 1">1</a></sup></p>
           <p class="reading-line">Level 1184.2 m &middot; Visibility 11.2 km &middot; Wind 2.4 m/s</p>
+          <figure class="readings">
+            <table>
+              <caption>Table 1. The seven readings, south arm, 12 December.</caption>
+              <thead>
+                <tr><th scope="col">Reading</th><th scope="col">Value</th><th scope="col">Unit</th><th scope="col">Note</th></tr>
+              </thead>
+              <tbody>
+                <tr tabindex="0" data-reading="elevation" data-value="1184.2" data-unit="m" data-note="Against the basin datum"><th scope="row">Surface elevation</th><td>1184.2</td><td>m</td><td>Against the basin datum</td></tr>
+                <tr tabindex="0" data-reading="crust" data-value="3.6" data-unit="cm" data-note="Plate lifted by a blade"><th scope="row">Crust thickness</th><td>3.6</td><td>cm</td><td>Plate lifted by a blade</td></tr>
+                <tr tabindex="0" data-reading="pan" data-value="41.8" data-unit="C" data-note="At 09:40"><th scope="row">Surface temperature</th><td>41.8</td><td>C</td><td>At 09:40</td></tr>
+                <tr tabindex="0" data-reading="wind" data-value="2.4" data-unit="m/s" data-note="At 0.5 m"><th scope="row">Wind, ten minute mean</th><td>2.4</td><td>m/s</td><td>At 0.5 m</td></tr>
+                <tr tabindex="0" data-reading="evaporation" data-value="1.9" data-unit="mm" data-note="From the marked pan"><th scope="row">Evaporation, 24 hours</th><td>1.9</td><td>mm</td><td>From the marked pan</td></tr>
+                <tr tabindex="0" data-reading="visibility" data-value="11.2" data-unit="km" data-note="At 06:20"><th scope="row">Horizon visibility</th><td>11.2</td><td>km</td><td>At 06:20</td></tr>
+                <tr tabindex="0" data-reading="water" data-value="0" data-unit="mm" data-note="In every reading"><th scope="row">Water present</th><td>0</td><td>mm</td><td>In every reading</td></tr>
+              </tbody>
+            </table>
+            <figcaption>Focus a row to lift its marker on the horizon. The table reads the same with the canvas off.</figcaption>
+          </figure>
           <figure>
             <figcaption>Figure 1. The level at first light. No water was present.</figcaption>
           </figure>
@@ -310,6 +417,13 @@
             <p class="scale-labels" aria-hidden="true"><span>0 cm</span><span>5</span><span>10</span></p>
             <figcaption>Figure 2. Crust plates at the south arm, 07:05. Raking light from the east. Scale bar, 0 to 10 cm.</figcaption>
           </figure>
+          <details>
+            <summary>Method</summary>
+            <div class="panel">
+              <p>The crust was photographed at 07:05 with the sun eight degrees above the east rim. Each plate was measured across its longest chord; the blade lift is the mean of nine attempts at three plates.</p>
+              <p>The network is generated, not photographed. Its cells are polygons with raised rims, and no two cells share a size or a tone.</p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -327,6 +441,13 @@
           <figure>
             <figcaption>Figure 3. Ground field looking north, 09:40. Air temperature 41.8 C at the surface.</figcaption>
           </figure>
+          <details>
+            <summary>Instrument</summary>
+            <div class="panel">
+              <p>A gradient probe at 0.02, 0.1 and 0.5 m above the surface. The surface reading is the probe's lowest element, shielded and shaded.</p>
+              <p>The wind is a ten minute mean at 0.5 m. The shimmer begins at 1.8 m/s and stops when the wind stops.</p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -342,6 +463,13 @@
           <figure>
             <figcaption>Figure 4. Inverted horizon, 11:10. The water grey is reflected sky, not water.</figcaption>
           </figure>
+          <details>
+            <summary>Datum</summary>
+            <div class="panel">
+              <p>Every elevation is given against the basin datum, a brass pin at the south arm set in 1978. The pin was re-read at 06:10 and again at 14:00; it did not move.</p>
+              <p>The water grey in this chapter is a reading of the air, not a color the page owns. It appears once and is gone by the next chapter.</p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -355,6 +483,13 @@
           <p>The record is complete. Two other records from this programme are linked below; each proves a different claim about what a page can be.</p>
           <p class="out"><a href="../counterform/index.html">Counterform: the canvas as the document</a><br>
           <a href="../interval/index.html">Interval: four stations, one route</a></p>
+          <details>
+            <summary>Access</summary>
+            <div class="panel">
+              <p>This page uses the browser's own scrollbar, find-in-page and focus order. The canvas is decorative, hidden from assistive technology, and never a hit target.</p>
+              <p>Reduced motion draws one still frame per chapter and stops. The drawing can also be paused by hand; the control reports its state.</p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -374,6 +509,17 @@
 
   <p id="live" class="sr" aria-live="polite" aria-atomic="true"></p>
 
+  <div id="markers" class="marker-layer" aria-hidden="true">
+    <span class="marker" data-marker="elevation"><span class="marker-tick"></span><span class="marker-label">Surface elevation: 1184.2 m</span></span>
+    <span class="marker" data-marker="crust"><span class="marker-tick"></span><span class="marker-label">Crust thickness: 3.6 cm</span></span>
+    <span class="marker" data-marker="pan"><span class="marker-tick"></span><span class="marker-label">Surface temperature: 41.8 C</span></span>
+    <span class="marker" data-marker="wind"><span class="marker-tick"></span><span class="marker-label">Wind, ten minute mean: 2.4 m/s</span></span>
+    <span class="marker" data-marker="evaporation"><span class="marker-tick"></span><span class="marker-label">Evaporation, 24 hours: 1.9 mm</span></span>
+    <span class="marker" data-marker="visibility"><span class="marker-tick"></span><span class="marker-label">Horizon visibility: 11.2 km</span></span>
+    <span class="marker" data-marker="water"><span class="marker-tick"></span><span class="marker-label">Water present: 0 mm</span></span>
+  </div>
+
   <script type="module" src="dist/dry-lake.js"></script>
 </body>
 </html>
+
