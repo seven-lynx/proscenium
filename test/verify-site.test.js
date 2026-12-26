@@ -29,8 +29,8 @@ function run(args) {
 function measured(overrides = {}) {
   return {
     'first-frame': { value: 2100, unit: 'ms' },
-    lcp: { value: 1.9, unit: 's' },
-    cls: { value: 0.05 },
+    lcp: { value: 1.9, unit: 's', page: 'twin', surfaces: { twin: { value: 1.9, unit: 's', page: 'twin' }, experience: { value: null, unit: 's', element: 'none', reason: 'a canvas is not an LCP candidate' } } },
+    cls: { value: 0.05, page: 'twin', surfaces: { twin: { value: 0.05, page: 'twin' }, experience: { value: 0.05, page: 'experience' } } },
     inp: { value: 120, unit: 'ms' },
     'idle-p95': { value: 5.5, unit: 'ms' },
     'long-frames': { over33: 0, over50: 0, sampleSeconds: 5 },
@@ -539,5 +539,63 @@ test('the asset row reads two ceilings from the page and the paging rule from th
     }
   } finally {
     atBar.remove();
+  }
+});
+
+test('the two blind rows are re-scoped to both surfaces on the canvas column', () => {
+  // A record whose only LCP sample is the twin fails: 64 ms describes the static page a minority
+  // of readers sees, and research 18 section 8 item 2 is the reason the row now refuses it.
+  const twinOnly = fixture('counterform', { rows: { lcp: { value: 0.064, unit: 's', page: 'twin' } } });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'lcp', '--measurements', twinOnly.file, '--review', twinOnly.reviewFile]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /sampled on the twin only/);
+  } finally {
+    twinOnly.remove();
+  }
+  // Neither surface measured, but the record says so: it passes, because a canvas emits no
+  // candidate and the row states that fact rather than inventing a number.
+  const none = fixture('counterform', {
+    rows: { lcp: { value: 0.064, unit: 's', page: 'twin', surfaces: { twin: { value: 0.064, unit: 's' }, experience: { value: null, element: 'none' } } } },
+  });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'lcp', '--measurements', none.file, '--review', none.reviewFile]);
+    assert.equal(result.code, 0, result.all);
+  } finally {
+    none.remove();
+  }
+  // A hybrid site's document is the page, so the same shape is not asked of it.
+  const lake = fixture('dry-lake', {
+    rows: {
+      'first-frame': { value: 1500, unit: 'ms' },
+      'idle-p95': { value: 3.5, unit: 'ms' },
+      'reduced-motion': { pass: true, idleRaf: 0, staticFrames: 1, travel: false },
+      lcp: { value: 0.27, unit: 's', page: 'document', element: 'p "..."' },
+      cls: { value: 0, page: 'document' },
+    },
+  });
+  try {
+    const result = run(['--check', 'dry-lake', '--measurements', lake.file]);
+    assert.equal(result.code, 0, result.all);
+  } finally {
+    lake.remove();
+  }
+});
+
+test('the long-frames row says where it sampled', () => {
+  const data = fixture('counterform', { rows: { 'long-frames': { over33: 0, over50: 0, sampleSeconds: 2, acrossTransition: true } } });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'long-frames', '--measurements', data.file, '--review', data.reviewFile]);
+    assert.equal(result.code, 0, result.all);
+  } finally {
+    data.remove();
+  }
+  const idle = fixture('counterform', { rows: { 'long-frames': { over33: 2, over50: 0, sampleSeconds: 2, acrossTransition: true } } });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'long-frames', '--measurements', idle.file, '--review', idle.reviewFile]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /2 over 33 ms/);
+  } finally {
+    idle.remove();
   }
 });

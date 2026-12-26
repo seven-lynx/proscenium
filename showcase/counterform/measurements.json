@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T05:06:49.602Z",
+    "measuredAt": "2026-12-26T08:03:04.468Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "9a7ad1037108cf4d921dce696ea2355f7c2a14714d0ac92619a6614304a77862"
+    "bundleSha256": "8807c37e393d7d04ae9de532122526d4a46b9d9e8518189b516787502746da3f"
   },
   "rows": {
     "first-frame": {
@@ -73,9 +73,10 @@
     "long-frames": {
       "over33": 0,
       "over50": 0,
-      "sampleSeconds": 5,
-      "samples": 300,
-      "max": 20.7
+      "sampleSeconds": 2,
+      "samples": 6554,
+      "max": 18.5,
+      "acrossTransition": true
     },
     "bundle": {
       "bytes": 197423,
@@ -276,12 +277,34 @@
     },
     "cls": {
       "value": 0,
-      "page": "twin"
+      "page": "twin",
+      "surfaces": {
+        "twin": {
+          "value": 0,
+          "page": "twin"
+        },
+        "experience": {
+          "value": 0,
+          "page": "experience"
+        }
+      }
     },
     "lcp": {
       "value": 0.064,
       "unit": "s",
-      "page": "twin"
+      "page": "twin",
+      "surfaces": {
+        "twin": {
+          "value": 0.064,
+          "unit": "s",
+          "page": "twin"
+        },
+        "experience": {
+          "value": 0.032,
+          "unit": "s",
+          "element": "reported"
+        }
+      }
     },
     "inp": {
       "value": 48,
@@ -724,6 +747,31 @@
       ],
       "measuredAt": "2026-12-26T05:06:49.602Z",
       "method": "CDP Input.dispatchTouchEvent touchStart/touchMove/touchEnd at the viewport center with touch emulation on; 160 px left, 40 px left and 240 px up; chapter read from the page journey and page scroll read after the vertical drag. A synthesized finger has no OS fling, palm rejection or contact geometry."
+    },
+    "asset-bytes": {
+      "beforeFirstFrame": 282046,
+      "fullyPaged": 282046,
+      "files": 3,
+      "atlasPagesBeforeFrame": 1,
+      "before": [
+        "counterform.js 44419",
+        "atlas.json 16347",
+        "atlas.png 221280"
+      ],
+      "method": "sum of encodedBodySize over performance resource entries, split at the first drawn frame"
+    },
+    "chapter-text-fallback": {
+      "pass": true,
+      "fallback": "asset-error",
+      "fallbackShown": true,
+      "missingGlyphBoxes": 0,
+      "firstFramePages": 1,
+      "residentMaxBytes": 221280,
+      "textCharacters": 3308,
+      "blocked": [
+        "*/assets/atlas.png"
+      ],
+      "linkAssumptionMbps": 1.5
     }
   }
 }

@@ -189,6 +189,33 @@ function applicable(site, row) {
   return true;
 }
 
+/**
+ * Research 18 section 8 item 2: a record whose only LCP or CLS sample is the twin describes the
+ * page a minority of readers sees. Both surfaces must be on the record and named.
+ */
+function surfacesFailure(id, record, target, site) {
+  if (id !== 'lcp' && id !== 'cls') return '';
+  // Only a full-canvas site has a twin to blind the row with: a hybrid site's document is the page
+  // and its LCP element is the DOM hero, so `page: document` is already the whole story.
+  if (SITES[site]?.column !== 'canvas') return '';
+  const surfaces = record.surfaces;
+  if (!surfaces || !surfaces.twin || !surfaces.experience) {
+    return record.page === 'twin'
+      ? `${id} is sampled on the twin only; the experience page is not on the record`
+      : `${id} carries no surface split`;
+  }
+  if (id === 'lcp') {
+    const experience = surfaces.experience;
+    if (experience.element === 'none') return '';
+    const value = Number(experience.value) * (experience.unit === 's' ? 1000 : 1);
+    if (!Number.isFinite(value)) return 'the experience page carries neither an LCP candidate nor the fact that it has none';
+    return value <= target.value ? '' : `experience LCP ${value} ms > ${target.value} ms`;
+  }
+  const value = Number(surfaces.experience.value);
+  if (!Number.isFinite(value)) return 'the experience page records no CLS';
+  return value <= target.value ? '' : `experience CLS ${value} > ${target.value}`;
+}
+
 function ascii(text) {
   return String(text).replace(/[^\x00-\x7f]/g, '');
 }
@@ -377,6 +404,8 @@ function evaluate(site, row, measurements, review) {
   if (target.kind === 'time') {
     const value = Number(record.value) * (record.unit === 's' ? 1000 : 1);
     if (!Number.isFinite(value)) return { state: 'fail', detail: `${row.id} has no numeric value`, target };
+    const surfaces = surfacesFailure(row.id, record, target, site);
+    if (surfaces) return { state: 'fail', detail: surfaces, target };
     return value <= target.value
       ? { state: 'ok', target }
       : { state: 'fail', detail: `${value} ms > ${target.value} ms`, target };
@@ -384,6 +413,8 @@ function evaluate(site, row, measurements, review) {
   if (target.kind === 'number') {
     const value = Number(record.value);
     if (!Number.isFinite(value)) return { state: 'fail', detail: `${row.id} has no numeric value`, target };
+    const surfaces = surfacesFailure(row.id, record, target, site);
+    if (surfaces) return { state: 'fail', detail: surfaces, target };
     return value <= target.value
       ? { state: 'ok', target }
       : { state: 'fail', detail: `${value} > ${target.value}`, target };
