@@ -908,7 +908,10 @@ async function main() {
       renderer,
       compileMs: value.compileMs,
       firstFrameMs: value.value,
-      attributed: value.compileMs > 0 && value.compileMs < value.value ? 'compile' : 'first-frame',
+      interactiveMs: value.interactive,
+      // The compile is paid between the first plate and the raymarch's own first frame; comparing
+      // it with the first plate would call a 1326 ms compile a first-frame cost.
+      attributed: value.compileMs > 0 && value.compileMs < value.interactive ? 'compile' : 'first-frame',
     };
     console.log(`compile         ${value.compileMs} ms, attributed ${samples.hitch.attributed}`);
   }

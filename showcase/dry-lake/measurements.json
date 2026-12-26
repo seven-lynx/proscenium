@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T13:53:07.822Z",
+    "measuredAt": "2026-12-26T14:25:23.765Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "49b2936cd5d2ffc30b7abd01b8e21176cee49dae1c9e7369ea2cc11cb4c1b792"
+    "bundleSha256": "d760350cf60197271f5e0ba0fb658aeef52e0c13ff0834e77f3be0494854633c"
   },
   "rows": {
     "cls": {
@@ -15,7 +15,7 @@
       "method": "layout-shift sum without recent input, cold load, canvas box reserved before paint"
     },
     "lcp": {
-      "value": 0.064,
+      "value": 0.236,
       "unit": "s",
       "page": "document",
       "element": "p \"A cast-iron tide gauge, 612 mm, 18.4 kg, from th\"",
@@ -25,10 +25,10 @@
       "value": 0.1,
       "unit": "ms",
       "p50": 0,
-      "max": 0.2,
+      "max": 0.8,
       "frames": 300,
       "drawP95": 0.1,
-      "drawMax": 0.2,
+      "drawMax": 0.8,
       "canvas": [
         2520,
         1575
@@ -47,9 +47,9 @@
           "chapter": 1,
           "p50": 0,
           "p95": 0.1,
-          "max": 0.2,
+          "max": 0.8,
           "drawP95": 0.1,
-          "drawMax": 0.2
+          "drawMax": 0.8
         },
         {
           "chapter": 2,
@@ -71,9 +71,9 @@
           "chapter": 4,
           "p50": 0,
           "p95": 0.1,
-          "max": 0.2,
+          "max": 0.1,
           "drawP95": 0.1,
-          "drawMax": 0.2
+          "drawMax": 0.1
         }
       ],
       "method": "60 at-rest frame-body samples per chapter after 10 warm-up draws, five bodies per timed sample and gl.finish() inside the region; drawP95 forces a full draw in the same sample"
@@ -262,7 +262,7 @@
         "reduced": true,
         "posters": 1,
         "text": 5279,
-        "href": "http://127.0.0.1:60462/showcase/dry-lake/index.html?measure=a11y-reduced&cb=1798293065523"
+        "href": "http://127.0.0.1:64379/showcase/dry-lake/index.html?measure=a11y-reduced&cb=1798294521038"
       }
     },
     "reduced-motion": {
@@ -277,39 +277,39 @@
       "reduced": true
     },
     "first-frame": {
-      "value": 1117.4,
+      "value": 1159.3,
       "unit": "ms",
       "runs": [
-        1091.7,
-        1117.4,
-        1157.1
+        1141.2,
+        1159.3,
+        1350.2
       ],
-      "interactive": 1900.1,
+      "interactive": 2494.6,
       "interactiveRuns": [
-        1898,
-        1900.1,
-        1971.2
+        2474.8,
+        2494.6,
+        2685.1
       ],
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "compileMs": 796.1,
+      "compileMs": 1325.8,
       "lcpElement": "",
       "method": "navigationStart to end of the first drawn plate, fresh browser profile per run, HTTP cache disabled, median of 3; interactive is the raymarch program's own first drawn frame in the same run"
     },
     "bundle": {
-      "bytes": 16994,
+      "bytes": 18420,
       "files": [
         {
           "file": "showcase/dry-lake/index.html",
-          "raw": 27444,
-          "brotli": 6183
+          "raw": 27477,
+          "brotli": 6178
         },
         {
           "file": "showcase/dry-lake/dist/dry-lake.js",
-          "raw": 33985,
-          "brotli": 10811
+          "raw": 38776,
+          "brotli": 12242
         }
       ],
-      "raw": 61429,
+      "raw": 66253,
       "routes": [
         "/showcase/dry-lake/index.html"
       ]
@@ -320,33 +320,25 @@
       "canvas": 0,
       "backdrop": 5,
       "textLength": 5279,
-      "href": "http://127.0.0.1:60462/showcase/dry-lake/index.html?measure=fallback&cb=1798293066714",
-      "requested": "http://127.0.0.1:60462/showcase/dry-lake/index.html?measure=fallback&cb=1798293066714"
+      "href": "http://127.0.0.1:64379/showcase/dry-lake/index.html?measure=fallback&cb=1798294522274",
+      "requested": "http://127.0.0.1:64379/showcase/dry-lake/index.html?measure=fallback&cb=1798294522274"
     },
     "inp": {
-      "value": 48,
+      "value": 40,
       "unit": "ms",
-      "samples": 38,
+      "samples": 33,
       "events": [
         {
           "name": "keydown",
           "duration": 40
         },
         {
-          "name": "keydown",
-          "duration": 48
-        },
-        {
           "name": "keyup",
-          "duration": 48
+          "duration": 32
         },
         {
           "name": "keydown",
-          "duration": 16
-        },
-        {
-          "name": "click",
-          "duration": 16
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -354,43 +346,31 @@
         },
         {
           "name": "pointerover",
-          "duration": 24
+          "duration": 16
         },
         {
           "name": "pointerenter",
-          "duration": 24
+          "duration": 16
         },
         {
           "name": "pointerenter",
-          "duration": 24
+          "duration": 16
         },
         {
           "name": "mouseover",
-          "duration": 24
+          "duration": 16
         },
         {
           "name": "pointerdown",
-          "duration": 24
+          "duration": 16
         },
         {
           "name": "mousedown",
-          "duration": 24
-        },
-        {
-          "name": "pointerup",
-          "duration": 16
-        },
-        {
-          "name": "mouseup",
-          "duration": 16
-        },
-        {
-          "name": "click",
           "duration": 16
         },
         {
           "name": "keydown",
-          "duration": 16
+          "duration": 24
         },
         {
           "name": "keyup",
@@ -402,35 +382,35 @@
         },
         {
           "name": "keyup",
-          "duration": 24
+          "duration": 16
         },
         {
           "name": "pointerout",
-          "duration": 24
+          "duration": 32
         },
         {
           "name": "pointerover",
-          "duration": 24
+          "duration": 32
         },
         {
           "name": "pointerenter",
-          "duration": 24
+          "duration": 32
         },
         {
           "name": "pointerenter",
-          "duration": 24
+          "duration": 32
         },
         {
           "name": "pointerenter",
-          "duration": 24
+          "duration": 32
         },
         {
           "name": "mouseout",
-          "duration": 24
+          "duration": 32
         },
         {
           "name": "mouseover",
-          "duration": 24
+          "duration": 32
         },
         {
           "name": "pointerdown",
@@ -458,27 +438,27 @@
         },
         {
           "name": "pointerdown",
-          "duration": 48
+          "duration": 32
         },
         {
           "name": "mousedown",
-          "duration": 48
+          "duration": 32
         },
         {
           "name": "pointerup",
-          "duration": 48
+          "duration": 24
         },
         {
           "name": "mouseup",
-          "duration": 48
+          "duration": 24
         },
         {
           "name": "click",
-          "duration": 48
+          "duration": 24
         },
         {
           "name": "pointerover",
-          "duration": 48
+          "duration": 24
         }
       ],
       "method": "Event Timing durations for real CDP keys and one click on the document; max is the recorded INP"
@@ -488,102 +468,102 @@
       "over50": 0,
       "sampleSeconds": 5,
       "samples": 301,
-      "max": 16.8,
+      "max": 16.9,
       "p95": 16.8
     },
     "memory": {
       "pass": true,
       "minutes": 10,
-      "growthMb": -0.27,
-      "peakMb": 1.99,
-      "floorMb": 0.97,
-      "slopeMbPerMinute": -0.027,
-      "firstHalfPeakMb": 1.99,
-      "secondHalfPeakMb": 1.74,
+      "growthMb": -0.21,
+      "peakMb": 5.68,
+      "floorMb": 4.17,
+      "slopeMbPerMinute": -0.021,
+      "firstHalfPeakMb": 5.68,
+      "secondHalfPeakMb": 4.34,
       "samples": [
         {
           "minute": 0,
-          "bytes": 1751806
+          "bytes": 5957596
         },
         {
           "minute": 0.5,
-          "bytes": 1266375
+          "bytes": 4367618
         },
         {
           "minute": 1,
-          "bytes": 1661157
+          "bytes": 4379030
         },
         {
           "minute": 1.5,
-          "bytes": 2089437
+          "bytes": 4392890
         },
         {
           "minute": 2,
-          "bytes": 1705801
+          "bytes": 4406002
         },
         {
           "minute": 2.5,
-          "bytes": 2038397
+          "bytes": 4414794
         },
         {
           "minute": 3,
-          "bytes": 1594477
+          "bytes": 4423474
         },
         {
           "minute": 3.5,
-          "bytes": 1016337
+          "bytes": 4432514
         },
         {
           "minute": 4,
-          "bytes": 1233285
+          "bytes": 4447630
         },
         {
           "minute": 4.5,
-          "bytes": 1524837
+          "bytes": 4456894
         },
         {
           "minute": 5,
-          "bytes": 1819317
+          "bytes": 4465734
         },
         {
           "minute": 5.5,
-          "bytes": 1383633
+          "bytes": 4474406
         },
         {
           "minute": 6,
-          "bytes": 1660153
+          "bytes": 4483438
         },
         {
           "minute": 6.5,
-          "bytes": 1125809
+          "bytes": 4492650
         },
         {
           "minute": 7,
-          "bytes": 1402129
+          "bytes": 4501746
         },
         {
           "minute": 7.5,
-          "bytes": 1677845
+          "bytes": 4510530
         },
         {
           "minute": 8,
-          "bytes": 1204017
+          "bytes": 4519202
         },
         {
           "minute": 8.5,
-          "bytes": 1479793
+          "bytes": 4528234
         },
         {
           "minute": 9,
-          "bytes": 1749609
+          "bytes": 4537446
         },
         {
           "minute": 9.5,
-          "bytes": 1220049
+          "bytes": 4546554
         },
         {
           "minute": 10,
-          "bytes": 1497025
+          "bytes": 4555326
         }
       ],
       "method": "usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak"
@@ -594,7 +574,7 @@
       "dpr": 1,
       "idleP95": 0.1,
       "drawP95": 0.1,
-      "drawMax": 0.1,
+      "drawMax": 0.7,
       "canvas": [
         1440,
         900
@@ -604,9 +584,10 @@
     },
     "hitch": {
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "compileMs": 796.1,
-      "firstFrameMs": 1117.4,
-      "attributed": "compile"
+      "compileMs": 1325.8,
+      "firstFrameMs": 1159.3,
+      "attributed": "compile",
+      "interactiveMs": 2494.6
     }
   }
 }
