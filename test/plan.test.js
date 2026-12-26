@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const plan = () => readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
@@ -643,28 +643,21 @@ function siteGradeSection() {
 
 test('the plan builds site-grade phases before effect phases', () => {
   const section = siteGradeSection();
-  assert.match(section, /owner 2026-12-24/, 'the section records the owner decision date');
+  assert.match(section, /owner 2026-12-24/i, 'the section records the owner decision date');
   assert.match(section, /extend-plan steps and new effect phases are paused/, 'the section pauses new phases');
-  assert.match(section, /lowest-numbered unbuilt phase on the list before any phase not on it/, 'the section states the lane order');
-  const listed = [...section.matchAll(/^- Phase (\d+) [^\n]*proof `test\/([a-z0-9-]+)\*\.test\.js`/gm)]
-    .map(([, phase, key]) => ({ phase: Number(phase), key }));
-  assert.equal(listed.length, 12, 'the section lists twelve site-grade phases with proof keys');
-  const expected = [21, 24, 33, 197, 44, 28, 43, 25, 22, 34, 178, 32];
-  for (const phase of expected) {
-    assert.ok(listed.some((entry) => entry.phase === phase), `the section lists phase ${phase}`);
-  }
-  const files = readdirSync(new URL('../test', import.meta.url));
-  const hasProof = (key) => files.some((name) => new RegExp(`^${key}[^/]*\\.test\\.js$`).test(name));
-  const listedPhases = new Set(listed.map((entry) => entry.phase));
-  const unlistedBuilt = [...scope().matchAll(/^- Phase (\d+)\b[^\n]*proof `test\/([a-z0-9-]+)\*\.test\.js`/gm)]
-    .map(([, phase, key]) => ({ phase: Number(phase), key }))
-    .filter((entry) => entry.phase > 242 && !listedPhases.has(entry.phase) && hasProof(entry.key));
-  const missingListed = listed.filter((entry) => !hasProof(entry.key));
-  assert.ok(
-    unlistedBuilt.length === 0 || missingListed.length === 0,
-    `effect phase(s) ${unlistedBuilt.map((entry) => entry.phase).join(', ')} are built while site-grade phase(s) `
-      + `${missingListed.map((entry) => entry.phase).join(', ')} lack their proof test`,
-  );
+  assert.match(section, /lowest-numbered module-map walk is retired/, 'the section retires the module-map walk');
+  assert.match(section, /\[docs\/site-build-order\.md\]\(site-build-order\.md\)/, 'the section points at the site order');
+  const rows = [...readFileSync(new URL('../docs/site-build-order.md', import.meta.url), 'utf8')
+    .matchAll(/^\| (\d+) \| (\d+) \| `([A-Za-z0-9]+)` [^|]*\| (\d+|MISSING) \| (both|full-canvas|hybrid) \|/gm)]
+    .map(([, , , capability, phase]) => ({ capability, phase }));
+  assert.equal(rows.length, 43, 'docs/site-build-order.md lists the 43 ranked gaps');
+  const listed = [...section.matchAll(/^- Phase (\d+|pending) ([A-Za-z0-9]+): /gm)]
+    .map(([, phase, capability]) => ({ phase: phase === 'pending' ? 'MISSING' : phase, capability }));
+  assert.equal(listed.length, 15, 'the section lists the next fifteen phases and no more');
+  listed.forEach((entry, index) => {
+    assert.equal(entry.capability, rows[index].capability, `plan line ${index + 1} is row ${index + 1} of the site order`);
+    assert.equal(entry.phase, rows[index].phase, `plan line ${index + 1} carries the phase of row ${index + 1}`);
+  });
 });
 
 test('the plan doc keeps its required sections', () => {

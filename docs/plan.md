@@ -87,33 +87,24 @@ Ahead is counted as the highest phase number named in [docs/full-toolkit-scope.m
 Research update and release note (2026-12-23): Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add: WebGL2 only; renderer dispose order (req-11); downgrade-only tiers with hysteresis, `MAX_TEXTURE_SIZE` and `pageshow` (req-12); headless CI verify vs local GPU measure;
 v0.2 route handoff with dispose-on-route and RT cross-fade, never an empty-body full-canvas page; `RawShaderMaterial` default, exact peer `three@0.188.0`, no `three/addons/*`, SHA-256 vendor test, app-side loaders, lygia excluded; README records the 118,050 B brotli floor and reduced-motion headline.
 Release note: new MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer three only); no effect on any existing repo or the seven-lynx-dot-com shell.
-Phase 260 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) adds dust motes and sunbeam drift to the toolkit.
-Phases 261-262 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add celtic knotwork and interlace braids, and shibori tie-dye and bound-resist folds to the toolkit.
-Phases 263-267 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add viewport-aware DOM sync, decorative text mirror handoff, transition overlay and focus handoff, input capture and deterministic replay, and a live motion and memory governor to the toolkit.
-Phases 268-272 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add critically damped interaction springs, a scroll-to-camera path with wheel inertia, a dev-only authoring overlay and shader hot-reload, software-GL downgrade with a reserved canvas box, and multi-mip bloom with an anamorphic streak to the toolkit.
-Phases 273-277 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add DOM-first accessibility contract probes, gesture-gated procedural ambience, a shader program cache and batch queue, a transient render-target pool with mip-chain budgets, and a per-route performance probe and budget gate to the toolkit.
-Phases 278-282 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add hero-first staged loading and an idle prefetch stream, a camera-journey scene data contract, always-on ambient life, texture-held particle state, and refresh-rate normalized pacing to the toolkit.
-Phases 283-287 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add a user-preference and device-environment matrix, bidi and ligature-aware text mirror layout, gesture-gated canvas clip recording, a media and sensor consent gate, and deterministic share-card composition to the toolkit.
-Phases 288-292 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add a continuous seek contract, cursor magnetic pull and spring follow, hero shader warm-up and time-to-first-frame, canvas box reserve and Core Web Vitals, and link pane spiral orbit to the toolkit.
-Phases 293-297 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add route seam hold and DOM-only recovery, per-chapter idle vignettes, motion-token choreography beats, intentional chapter navigation and focus sync, and a procedural-first payload ceiling gate to the toolkit.
-Phases 298-302 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add afterimage core morph and strand condensation, a chapter golden-frame matrix, route-by-route verification assertions, a low-tier performance sample and long-session soak, and a cursor ring press and trail contract to the toolkit.
-Phases 303-307 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add scroll-velocity transition warp, self-hosted font subset manifest and fallback metrics, a DOM chapter progress rail, native details disclosure mirror sync, and a no-WebGL2 static CSS backdrop to the toolkit.
-Phases 308-312 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add a DOM view-transition name registry, WebGL context restore and renderer rebuild, looping ambient creature splines, sticky scroll-track chapter geometry, and CSS containment and content-visibility guards to the toolkit.
-Phases 313-317 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add offscreen canvas worker render handoff, route-intent prefetch and request priority, contrast and forced-colors canvas adaptation, long-task and shader-compile hitch telemetry, and a scene setup error boundary with readable DOM retry to the toolkit.
-Phases 318-327 of [docs/full-toolkit-scope.md](full-toolkit-scope.md) add passive input, context-limit gates, readiness, codec deferral, screenmode, atlas packing, idle GPU trim, a degradation ladder, ambient cast and cross-document view transitions to the toolkit.
+Phases 260-327, with their delivery and proof lines, are in [docs/full-toolkit-scope.md](full-toolkit-scope.md); this page no longer restates them. Restating them meant one packed line per group, the habit the 2026-12-24 plan audit F1 flags.
 
 ## Site-grade build order
-Decided by the owner 2026-12-24: extend-plan steps and new effect phases are paused until every listed phase is built.
-A lane builds the lowest-numbered unbuilt phase on the list before any phase not on it:
-- Phase 21 bridge: proof `test/bridge*.test.js`.
-- Phase 24 text: proof `test/text*.test.js`.
-- Phase 33 transitions: proof `test/transitions*.test.js`.
-- Phase 197 intro: proof `test/intro*.test.js`.
-- Phase 44 precompile: proof `test/precompile*.test.js`.
-- Phase 28 caps: proof `test/caps*.test.js`.
-- Phase 43 color: proof `test/color*.test.js`.
-- Phase 25 a11y: proof `test/a11y*.test.js`.
-- Phase 22 devtools: proof `test/devtools*.test.js`.
-- Phase 34 golden: proof `test/golden*.test.js`.
-- Phase 178 framing: proof `test/framing*.test.js`.
-- Phase 32 workers: proof `test/workers*.test.js`.
+Owner 2026-12-24: extend-plan steps and new effect phases are paused until the sites are built.
+The lowest-numbered module-map walk is retired. The list is [docs/site-build-order.md](site-build-order.md), ordered by how many site moments depend on a phase; a lane takes its first unbuilt row.
+The next fifteen:
+- Phase 295 choreo: motion-token beats.
+- Phase 280 ambient: ambient life at rest.
+- Phase 317 boundary: setup, asset and context error card.
+- Phase 296 chapters: navigation and focus sync.
+- Phase 304 fonts: self-hosted subset manifest.
+- Phase pending GLUI: in-GL UI and focus ring.
+- Phase 325 ladder: cheapest-lever-first degrade.
+- Phase 289 magnetic: DOM-target magnetic pull.
+- Phase 282 pacing: refresh-rate normalized pacing.
+- Phase 163 permalink: URL state.
+- Phase 309 restore: context restore and rebuild.
+- Phase 322 screenmode: fixed-screen vs native-scroll contract.
+- Phase 291 vitals: canvas box and Core Web Vitals.
+- Phase 290 warmup: time to first frame.
+- Phase pending A11YMIRROR: live hidden document mirror.
