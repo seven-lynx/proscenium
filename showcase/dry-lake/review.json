@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T12:49:30.761Z",
+    "measuredAt": "2026-12-26T14:12:44.537Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,12 +13,71 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
+    "frame-pacing": {
+      "samples": 54,
+      "p50": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "over33": 0,
+      "over50": 0,
+      "percentDropped": 0,
+      "loaf": 0,
+      "loafOver50": 0,
+      "blockingMs": 0,
+      "pass": true,
+      "measured": "p95 16.7 ms, max 16.8 ms, 0 over 33 ms, 0 LoAF / 0 ms",
+      "target": "0 over 33 ms, blocking <= 100 ms",
+      "detail": ""
+    },
+    "gesture-step": {
+      "burst": 0,
+      "notch": 0,
+      "flick": 1,
+      "reverse": 0,
+      "ceiling": 1,
+      "pass": true,
+      "detail": "",
+      "measured": "burst 0, notch 0, flick 1, reverse 0",
+      "target": "0 / 0 / <= 1 / 0 chapters"
+    },
+    "ink-structure": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "ink 2.33-13.18%, edge 0 px",
+      "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
+    },
+    "contrast-on-surface": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "min 6.00:1, 0 line(s) under",
+      "target": ">= 4.5:1 text, >= 3:1 large"
+    },
+    "shimmer-at-rest": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "0 px changed across 10 states",
+      "target": "0 px changed at rest"
+    },
+    "visual-regression": {
+      "states": 10,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "10 of 10 states within tolerance",
+      "target": "<= 0.06 pHash, >= 0.99 SSIM"
+    },
     "canvas-visibility": {
       "states": 10,
       "failing": 0,
       "pass": true,
       "detail": "",
-      "measured": "min 2.44% of viewport (10 states)",
+      "measured": "min 2.73% of viewport (10 states)",
       "target": ">= 1.5% of viewport at 3:1"
     }
   },
@@ -30,12 +89,88 @@
       "file": ".rundown/evidence/dry-lake/review/desktop/lot.png",
       "chapter": 0,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.0289,
+          "inkPixels": 48065,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 544,
+          "sampleBand": [
+            538,
+            543
+          ],
+          "runSpan": [
+            64,
+            976
+          ],
+          "runs": 76,
+          "longestRun": 3,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1057,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 14,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 64,
+              "y": 103,
+              "w": 519,
+              "h": 18,
+              "ink": 2031,
+              "fill": 0.217
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0613,
-          "boxShare": 0.0613,
-          "visible": 243188,
+          "share": 0.0591,
+          "boxShare": 0.0591,
+          "visible": 234734,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "6dff9b4193006cbf9200e03e6cbf93406db66cbf9340683ff01d97c06d83b6c0",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -53,12 +188,88 @@
       "file": ".rundown/evidence/dry-lake/review/desktop/provenance.png",
       "chapter": 1,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.0436,
+          "inkPixels": 72556,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 324,
+          "sampleBand": [
+            327,
+            334
+          ],
+          "runSpan": [
+            66,
+            987
+          ],
+          "runs": 81,
+          "longestRun": 5,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1057,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 20,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 64,
+              "y": 103,
+              "w": 278,
+              "h": 18,
+              "ink": 1241,
+              "fill": 0.248
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0244,
-          "boxShare": 0.0244,
-          "visible": 96679,
+          "share": 0.0273,
+          "boxShare": 0.0273,
+          "visible": 108310,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "6fff9b6390e4659f9001b0226f9b904024bc6d9f924069f66f9b92407db66798",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -76,12 +287,88 @@
       "file": ".rundown/evidence/dry-lake/review/desktop/condition.png",
       "chapter": 2,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.0414,
+          "inkPixels": 68935,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 196,
+          "sampleBand": [
+            186,
+            193
+          ],
+          "runSpan": [
+            73,
+            981
+          ],
+          "runs": 44,
+          "longestRun": 10,
+          "medianRun": 8,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1057,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 32,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 64,
+              "y": 103,
+              "w": 264,
+              "h": 18,
+              "ink": 1111,
+              "fill": 0.234
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0535,
-          "boxShare": 0.0535,
-          "visible": 212426,
+          "share": 0.0521,
+          "boxShare": 0.0521,
+          "visible": 206597,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "6fff990780066efd9001c6586ef99102645c6dfb93006cfc7db383047cfc4f82",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -99,12 +386,88 @@
       "file": ".rundown/evidence/dry-lake/review/desktop/measurements.png",
       "chapter": 3,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.0407,
+          "inkPixels": 67766,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 196,
+          "sampleBand": [
+            167,
+            187
+          ],
+          "runSpan": [
+            73,
+            923
+          ],
+          "runs": 48,
+          "longestRun": 11,
+          "medianRun": 8,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1057,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 36,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 64,
+              "y": 103,
+              "w": 304,
+              "h": 18,
+              "ink": 1351,
+              "fill": 0.247
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0722,
-          "boxShare": 0.0722,
-          "visible": 286541,
+          "share": 0.071,
+          "boxShare": 0.071,
+          "visible": 281930,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "6fff926190006fff9000601e6dff90046c9e6ddf92006dfa6db393247cd806f4",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -122,12 +485,88 @@
       "file": ".rundown/evidence/dry-lake/review/desktop/sale.png",
       "chapter": 4,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.0233,
+          "inkPixels": 38770,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 198,
+          "sampleBand": [
+            190,
+            196
+          ],
+          "runSpan": [
+            67,
+            883
+          ],
+          "runs": 42,
+          "longestRun": 11,
+          "medianRun": 8,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 1057,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 19,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 64,
+              "y": 103,
+              "w": 197,
+              "h": 18,
+              "ink": 730,
+              "fill": 0.206
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0512,
-          "boxShare": 0.0512,
-          "visible": 203159,
+          "share": 0.0481,
+          "boxShare": 0.0481,
+          "visible": 190900,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "6ef99b07932664f99106e4926cf9930664f864f99b026cf874f99b0660fc0f26",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -145,12 +584,88 @@
       "file": ".rundown/evidence/dry-lake/review/phone/lot.png",
       "chapter": 0,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.1133,
+          "inkPixels": 101199,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 949,
+          "sampleBand": [
+            952,
+            959
+          ],
+          "runSpan": [
+            47,
+            537
+          ],
+          "runs": 44,
+          "longestRun": 5,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 605,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 17,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 0,
+              "y": 549,
+              "w": 521,
+              "h": 21,
+              "ink": 2166,
+              "fill": 0.198
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0691,
-          "boxShare": 0.0691,
-          "visible": 69673,
+          "share": 0.0668,
+          "boxShare": 0.0668,
+          "visible": 67341,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "3ce0c6cdc31e31323ce1fe39c33e11ee7cc1fe0000fe01ffe6003c0019fec6fe",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -168,12 +683,88 @@
       "file": ".rundown/evidence/dry-lake/review/phone/provenance.png",
       "chapter": 1,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.0817,
+          "inkPixels": 73006,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 743,
+          "sampleBand": [
+            729,
+            740
+          ],
+          "runSpan": [
+            53,
+            494
+          ],
+          "runs": 24,
+          "longestRun": 8,
+          "medianRun": 7,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 605,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 18,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 0,
+              "y": 549,
+              "w": 598,
+              "h": 21,
+              "ink": 2674,
+              "fill": 0.213
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0277,
-          "boxShare": 0.0277,
-          "visible": 27963,
+          "share": 0.0306,
+          "boxShare": 0.0306,
+          "visible": 30874,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "3c7ec4d5c789870038e2387bc71d878838e6787fc619c78019e2787fec3dcf00",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -191,12 +782,88 @@
       "file": ".rundown/evidence/dry-lake/review/phone/condition.png",
       "chapter": 2,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.1229,
+          "inkPixels": 109793,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 744,
+          "sampleBand": [
+            730,
+            741
+          ],
+          "runSpan": [
+            53,
+            513
+          ],
+          "runs": 24,
+          "longestRun": 8,
+          "medianRun": 7,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 605,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 16,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 0,
+              "y": 550,
+              "w": 585,
+              "h": 21,
+              "ink": 2491,
+              "fill": 0.203
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0603,
-          "boxShare": 0.0603,
-          "visible": 60788,
+          "share": 0.0589,
+          "boxShare": 0.0589,
+          "visible": 59466,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "3c7cc6cdc38d38323cf121cfc30f3c383ec011de0cff8e01e500686e1dffcf90",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -214,12 +881,88 @@
       "file": ".rundown/evidence/dry-lake/review/phone/measurements.png",
       "chapter": 3,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.1318,
+          "inkPixels": 117755,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 794,
+          "sampleBand": [
+            786,
+            793
+          ],
+          "runSpan": [
+            46,
+            553
+          ],
+          "runs": 32,
+          "longestRun": 8,
+          "medianRun": 6,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 605,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 19,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 0,
+              "y": 549,
+              "w": 559,
+              "h": 21,
+              "ink": 2488,
+              "fill": 0.212
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0817,
-          "boxShare": 0.0817,
-          "visible": 82465,
+          "share": 0.0801,
+          "boxShare": 0.0801,
+          "visible": 80820,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "1cece3ebe3195cbc38f37991c30d35997c6216661cf28a4bc308cd723ce62a94",
+          "target": "baseline",
           "detail": ""
         }
       },
@@ -237,12 +980,88 @@
       "file": ".rundown/evidence/dry-lake/review/phone/sale.png",
       "chapter": 4,
       "rows": {
+        "ink-structure": {
+          "inkShare": 0.1013,
+          "inkPixels": 90559,
+          "ground": 0.9609,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 874,
+          "sampleBand": [
+            864,
+            871
+          ],
+          "runSpan": [
+            50,
+            543
+          ],
+          "runs": 43,
+          "longestRun": 4,
+          "medianRun": 3,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 605,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 17,
+          "skipped": 0,
+          "worst": {
+            "ratio": 6,
+            "box": {
+              "x": 0,
+              "y": 550,
+              "w": 568,
+              "h": 21,
+              "ink": 2496,
+              "fill": 0.209
+            },
+            "text": [
+              86,
+              95,
+              99
+            ],
+            "surface": [
+              247,
+              245,
+              239
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6,
+          "pass": true,
+          "detail": ""
+        },
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
+        },
         "canvas-visibility": {
-          "share": 0.0578,
-          "boxShare": 0.0578,
-          "visible": 58324,
+          "share": 0.0544,
+          "boxShare": 0.0544,
+          "visible": 54871,
           "boxes": 1,
           "pass": true,
+          "detail": ""
+        },
+        "visual-regression": {
+          "pass": true,
+          "measured": "baseline written",
+          "baseline": "3c78c6cdc38f3b323ce11bb9c39f33b07e00646e0dfead51e0008cd61efeca40",
+          "target": "baseline",
           "detail": ""
         }
       },

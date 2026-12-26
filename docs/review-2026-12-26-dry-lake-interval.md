@@ -22,12 +22,13 @@ named below.
 
 ## Numbers the rows printed
 
-Dry Lake v2, ink 1.85 to 13.32 percent, edge 0 px, nav band within 1.35x, run inside 3x; contrast min
-6.00:1 on every state, 0 line boxes under; canvas visibility 2.44 to 8.17 percent (desktop min 2.38,
-phone min 2.77); pacing p95 16.8 to 18.5 ms across runs, 0 over 33 ms; shimmer 0 px; visual regression 10 of
-10; gesture burst 0, notch 0, flick 0, reverse 0. The v1 numbers this paragraph used to carry (canvas
-0.00 to 0.06 percent, contrast 4.06 to 4.09 on 12 px lines) are in the 2026-12-26 v1 record and are
-superseded, not deleted: `showcase/dry-lake/review.json` is the v2 capture.
+Dry Lake v2 after the 2026-12-26 shading and composition pass, ink 2.33 to 13.18 percent, edge 0 px,
+nav band within 1.35x, run inside 3x; contrast min 6.00:1 over 208 line boxes, 0 under; canvas
+visibility 2.73 to 8.01 percent over ten states (desktop min 2.73, phone min 3.06); pacing p95
+16.7 ms, max 16.8 ms, 0 over 33 ms; shimmer 0 px; visual regression 10 of 10 against the new
+baseline; gesture burst 0, notch 0, flick 1, reverse 0. The v1 numbers this paragraph used to carry
+(canvas 0.00 to 0.06 percent, contrast 4.06 to 4.09 on 12 px lines) are in the 2026-12-26 v1 record
+and are superseded, not deleted: `showcase/dry-lake/review.json` is the current capture.
 
 Interval, ink 2.47 to 15.09 percent, run 15 px at 3.75x (desktop), a 613 px rule and 8270 px of edge
 ink on the phone plates; contrast 3.06:1 on a 4 px line (5 of 35) and 2.64:1 on a 5.1 px line (3 of 33),
@@ -72,13 +73,42 @@ research 19 Pattern 2). The visibility row is answered by the layout before the 
 - **The record is the print source.** `showcase/dry-lake/content/record.json` holds every numeral;
   the gate reads the shipped HTML against it (C1 0, C2 0, C3 0, C4 0). The tables render from the
   record, and the static rows are the no-script twin.
-- **The measurement's own red number.** The repo's measure tool printed first interactive frame
-  **1730 to 1764 ms** in three runs, with a 533 ms shader compile, on the pinned GPU. That is over
-  the 1600 ms hybrid target. Lowering the raymarch to 64 steps did not move the compile (543 ms), so
-  the cost is program compilation, not the loop; the direction's 96 steps stand and this row is red.
-  LCP measured 0.072 s and CLS 0 on the DOM hero. `measurements.json` was not rewritten because the
-  rest of that tool still asserts the notebook's markers and disclosure mirror; the review harness
-  record is the measured evidence this page carries.
+- **The record measured a page nobody loads, and now cannot.** The committed record named bundle
+  `9730045a...` while the shipped `dist/dry-lake.js` hashed `69491a8e...`: its 1420.2 ms first frame
+  described an earlier build. `tools/verify-site.mjs` now compares the recorded
+  `environment.bundleSha256` with the served bundle and fails every row of a stale record, naming
+  both hashes. The guard is on Dry Lake today; Counterform's record (77a4dc1e against a served
+  020db1a4) and Interval's (b310b2d3, with two rows remeasured on df4c3262) are stale in the same
+  way and wait for their own passes.
+- **The first frame, timed on the served bundle.** On `69491a8e...` the tool printed first frame
+  **1947.2 ms** (runs 1886.3, 1947.2, 2007) with an **812.2 ms** compile; after the measurement
+  harness was repaired for v2 it printed **1757.2 ms** (1712.3, 1757.2, 1936.1) with a **763.6 ms**
+  compile. Both are over the 1600 ms row, and the compile is the cost. The direction's 96 steps
+  stay. The fix is the cheaper plate the direction already specifies: the record's own line
+  drawing paints first, the raymarch compiles on the next frame. On the current bundle the tool
+  printed first frame **1159.3 ms** (1141.2, 1159.3, 1350.2) and the raymarch's own first frame
+  **2494.6 ms** (2474.8, 2494.6, 2685.1), with a **1325.8 ms** compile attributed to the upgrade.
+  The row is green at 1600 ms on the first plate; the object still arrives 1335.3 ms after that
+  plate, 894.6 ms past the target, and that gap is recorded rather than dropped. Renderer, every run:
+  `ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)`.
+- **The contrast row had no number, and now has one.** The v2 stage canvas covers the whole type
+  crop, so the textless-canvas subtraction skipped all 208 line boxes and the row printed `min
+  ?:1`. A canvas that covers the whole crop is a backdrop, not a plot in the type column; the row
+  now measures those boxes and reads **min 6.00:1, 0 under**, with the 4.5:1 threshold unchanged.
+- **The drawing was a slab, and is now lit.** The 2026-12-26 screenshot review called the gauge a
+  dark flat-shaded slab and plate 4 almost a black rectangle. Three mechanical causes are fixed in
+  `showcase/dry-lake/gauge.js`: the key light was world-fixed, so the rear plate faced away from
+  it; the cast frames were subtracted as deep boxes, which put a phantom slab in front of each
+  face and self-shadowed it; and the bezel ring was using the bare-metal patch material. The key
+  now travels with each view, both faces carry a 2D ring frame, a seam and two rear bosses, the
+  ring is painted iron, the three lifted patches are bare metal (A confined to the ring face so
+  the dial stays unclouded), and a fresnel lip plus two-octave albedo variation give the plate
+  edges and material.
+- **The first viewport was empty on the left, and is not.** `.plate-box` preceded `.sheet` in the
+  section grid and took row 1; the sheet, which names column 1, was pushed to row 2. Both items
+  now name row 1, so the kicker, 84 px title, deck, estimate, meta and contents start at the top
+  left beside the 420 x 560 plate. The phone order (plate at the top, sheet from y 300) is
+  asserted unchanged.
 
 ### Interval
 
@@ -98,6 +128,15 @@ research 19 Pattern 2). The visibility row is answered by the layout before the 
 | 12 | Nothing is cut by a shape it does not belong to | pass | no hard step inside a text band |
 | 13 | Words are real copy or a labeled specimen | pass | the Interval content gate reports C1-C4 at 0 |
 | 14 | A first-time viewer can say what it is | pass | "a station log in four frequencies": the kicker, the headline and the readings carry it |
+
+## The five Interval captures this review had not read
+
+Desktop stations 2, 3 and 4 and phone stations 2 and 4 were viewed after the capture pass:
+`reports`-side findings are in `docs/review-2026-12-26-interval-captures.md`, and nothing under
+`showcase/interval/` was changed. The two findings worth naming here: desktop station-3's
+3600-row spectrogram is a one-pixel diagonal in an otherwise black frame, and the phone's fixed
+bottom strip lies across the last paragraph on stations 2 and 4 - the chrome holds its box, which
+check 8 asks, but its box is over the document.
 
 ## What the rows cannot see
 

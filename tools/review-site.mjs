@@ -619,6 +619,11 @@ function insideAnyRect(box, rects) {
  * claim a bitmap can make about its own text; a canvas a reader can reach is still measured.
  * `boxes` are `[left, top, width, height, text]` in CSS px on the page, `region` is the CSS-px crop
  * the frame was taken from (null for the viewport), and `dpr` is the capture's scale.
+ *
+ * A canvas that covers the whole crop is a backdrop, not a plot in the type column: Dry Lake's
+ * stage canvas is the viewport behind an opaque sheet, and subtracting it skipped every line of
+ * the page, which left the row with no number at all. Only a canvas that sits inside the crop can
+ * own a line box.
  */
 export function canvasSkipRects(boxes, region = null, dpr = 1) {
   const originX = region ? Number(region[0]) : 0;
@@ -628,12 +633,19 @@ export function canvasSkipRects(boxes, region = null, dpr = 1) {
     const [left, top, width, height, text] = box;
     if (text === true || Number(text) === 1) continue;
     if (!(Number(width) > 0) || !(Number(height) > 0)) continue;
-    rects.push([
+    const frame = [
       (Number(left) - originX) * dpr,
       (Number(top) - originY) * dpr,
       Number(width) * dpr,
       Number(height) * dpr,
-    ]);
+    ];
+    if (region) {
+      const covers = frame[0] <= 0 && frame[1] <= 0
+        && frame[0] + frame[2] >= Number(region[2]) * dpr
+        && frame[1] + frame[3] >= Number(region[3]) * dpr;
+      if (covers) continue;
+    }
+    rects.push(frame);
   }
   return rects;
 }
