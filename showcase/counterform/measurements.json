@@ -3,28 +3,28 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T02:52:08.318Z",
+    "measuredAt": "2026-12-26T02:56:48.279Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "2b24417d51602708afb834483cf0cb0c7650f0d30435e76d6637f9749a22c2df"
+    "bundleSha256": "4c991097c589deae0d392fa98dde24c879603a39889f5acf274d87cc44a1ff3a"
   },
   "rows": {
     "first-frame": {
-      "value": 1295.1000000238419,
+      "value": 1336.199999988079,
       "unit": "ms",
       "runs": [
-        1167.9000000357628,
-        1295.1000000238419,
-        1375.199999988079
+        1273.2999999523163,
+        1336.199999988079,
+        1390.1000000238419
       ],
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "method": "navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3"
     },
     "idle-p95": {
-      "value": 0.5,
+      "value": 0.9,
       "unit": "ms",
-      "p50": 0.1,
-      "max": 0.8,
+      "p50": 0.4,
+      "max": 1.4,
       "frames": 300,
       "canvas": [
         2520,
@@ -34,38 +34,38 @@
       "chapters": [
         {
           "chapter": 0,
-          "p50": 0.1,
-          "p95": 0.3,
-          "max": 0.3,
-          "quads": 9
+          "p50": 0.3,
+          "p95": 0.6,
+          "max": 0.7,
+          "quads": 44
         },
         {
           "chapter": 1,
-          "p50": 0.4,
-          "p95": 0.7,
-          "max": 0.8,
-          "quads": 384
+          "p50": 0.7,
+          "p95": 1.2,
+          "max": 1.4,
+          "quads": 419
         },
         {
           "chapter": 2,
-          "p50": 0,
-          "p95": 0.1,
-          "max": 0.1,
-          "quads": 5
+          "p50": 0.3,
+          "p95": 0.5,
+          "max": 0.7,
+          "quads": 49
         },
         {
           "chapter": 3,
-          "p50": 0,
-          "p95": 0.1,
-          "max": 0.1,
-          "quads": 13
+          "p50": 0.5,
+          "p95": 0.9,
+          "max": 1,
+          "quads": 333
         },
         {
           "chapter": 4,
-          "p50": 0,
-          "p95": 0.2,
-          "max": 0.3,
-          "quads": 6
+          "p50": 0.2,
+          "p95": 0.4,
+          "max": 0.4,
+          "quads": 41
         }
       ],
       "method": "60 measured frames per chapter after 10 warm-up frames each, gl.finish() inside the timed region, p95 over all 300"
@@ -75,15 +75,15 @@
       "over50": 0,
       "sampleSeconds": 5,
       "samples": 300,
-      "max": 16.8
+      "max": 20.7
     },
     "bundle": {
-      "bytes": 209793,
+      "bytes": 223937,
       "files": [
         {
           "file": "showcase/counterform/assets/atlas.json",
-          "raw": 16314,
-          "brotli": 1581
+          "raw": 16346,
+          "brotli": 1588
         },
         {
           "file": "showcase/counterform/assets/atlas.LICENSE.txt",
@@ -101,14 +101,19 @@
           "brotli": 1343
         },
         {
+          "file": "showcase/counterform/controls.js",
+          "raw": 3466,
+          "brotli": 1298
+        },
+        {
           "file": "showcase/counterform/counter.js",
           "raw": 3400,
           "brotli": 1188
         },
         {
           "file": "showcase/counterform/dist/counterform.js",
-          "raw": 31359,
-          "brotli": 10749
+          "raw": 43160,
+          "brotli": 14448
         },
         {
           "file": "showcase/counterform/fonts.js",
@@ -117,8 +122,8 @@
         },
         {
           "file": "showcase/counterform/index.html",
-          "raw": 9356,
-          "brotli": 2252
+          "raw": 11213,
+          "brotli": 2597
         },
         {
           "file": "showcase/counterform/journey.js",
@@ -131,9 +136,29 @@
           "brotli": 853
         },
         {
+          "file": "showcase/counterform/links.js",
+          "raw": 2318,
+          "brotli": 770
+        },
+        {
           "file": "showcase/counterform/main.js",
-          "raw": 28572,
-          "brotli": 7006
+          "raw": 40937,
+          "brotli": 9707
+        },
+        {
+          "file": "showcase/counterform/margin.js",
+          "raw": 3335,
+          "brotli": 1198
+        },
+        {
+          "file": "showcase/counterform/restore.js",
+          "raw": 3634,
+          "brotli": 1206
+        },
+        {
+          "file": "showcase/counterform/shell.js",
+          "raw": 2456,
+          "brotli": 867
         },
         {
           "file": "showcase/counterform/stroke.js",
@@ -141,12 +166,22 @@
           "brotli": 1307
         },
         {
+          "file": "showcase/counterform/tiers.js",
+          "raw": 2646,
+          "brotli": 907
+        },
+        {
+          "file": "showcase/counterform/twin.mjs",
+          "raw": 3513,
+          "brotli": 1146
+        },
+        {
           "file": "showcase/counterform/weight.js",
           "raw": 2951,
           "brotli": 1113
         }
       ],
-      "raw": 336706
+      "raw": 384129
     },
     "accessibility": {
       "pass": true,
@@ -262,8 +297,185 @@
       "redirect": false,
       "twin": true,
       "explained": true,
-      "href": "http://127.0.0.1:63125/showcase/counterform/index.html?measure=fallback&cb=1798253525358",
-      "requested": "http://127.0.0.1:63125/showcase/counterform/index.html?measure=fallback&cb=1798253525358"
+      "href": "http://127.0.0.1:50891/showcase/counterform/index.html?measure=fallback&cb=1798253797895",
+      "requested": "http://127.0.0.1:50891/showcase/counterform/index.html?measure=fallback&cb=1798253797895",
+      "restore": {
+        "forced": true,
+        "lost": {
+          "phase": "lost",
+          "chapter": 2,
+          "attempt": 0,
+          "terminal": false,
+          "card": {
+            "title": "The view stopped",
+            "body": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. You can try once more, or read the same content on the static page.",
+            "kept": "Chapter 3 is kept.",
+            "retry": true,
+            "read": true,
+            "chapter": 2,
+            "kind": "context",
+            "terminal": false
+          },
+          "cardVisible": true,
+          "cardTitle": "The view stopped",
+          "cardBody": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. You can try once more, or read the same content on the static page.",
+          "retryVisible": true
+        },
+        "afterRetry": {
+          "chapter": 2,
+          "hash": "#chapter-3",
+          "firstFrameMs": 85.5
+        },
+        "second": {
+          "phase": "lost",
+          "chapter": 2,
+          "attempt": 1,
+          "terminal": true,
+          "card": {
+            "title": "The view stopped again",
+            "body": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. Retrying this session would loop, so this time the static reading page is the way on.",
+            "kept": "Chapter 3 is kept.",
+            "retry": false,
+            "read": true,
+            "chapter": 2,
+            "kind": "context",
+            "terminal": true
+          },
+          "cardVisible": true,
+          "cardTitle": "The view stopped again",
+          "cardBody": "The graphics context stopped, so the canvas can no longer draw. Chapter 3 is kept. Retrying this session would loop, so this time the static reading page is the way on.",
+          "retryVisible": false
+        }
+      },
+      "restorePass": true
+    },
+    "cls": {
+      "value": 0,
+      "page": "twin"
+    },
+    "lcp": {
+      "value": 0.064,
+      "unit": "s",
+      "page": "twin"
+    },
+    "inp": {
+      "value": 48,
+      "unit": "ms",
+      "samples": 26,
+      "canvas": [
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 48
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        }
+      ],
+      "twin": [
+        {
+          "name": "keydown",
+          "duration": 16
+        },
+        {
+          "name": "keydown",
+          "duration": 16
+        },
+        {
+          "name": "keydown",
+          "duration": 16
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        }
+      ],
+      "method": "Event Timing durations for real CDP key presses on the canvas page and the twin; max is the recorded INP"
+    },
+    "shell-twin": {
+      "equalAfterWhitespace": true,
+      "shellLength": 1463,
+      "twinLength": 1463
     }
   }
 }

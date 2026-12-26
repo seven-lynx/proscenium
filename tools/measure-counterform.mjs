@@ -43,10 +43,32 @@ const MIME = {
   '.gltf': 'model/gltf+json',
 };
 const KNOWN = new Set([
-  'first-frame', 'idle-p95', 'long-frames', 'cls', 'inp', 'bundle', 'shell-twin',
+  'first-frame', 'idle-p95', 'long-frames', 'lcp', 'cls', 'inp', 'bundle', 'shell-twin',
   'reduced-motion', 'tier-fallback', 'accessibility', 'memory',
 ]);
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|warp/i;
+const OBSERVE = `(() => {
+  window.__PERF__ = { cls: 0, lcp: 0, events: [] };
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__PERF__.cls += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  } catch (error) { /* older engine */ }
+  try {
+    new PerformanceObserver((list) => {
+      const entries = list.getEntries();
+      const last = entries[entries.length - 1];
+      if (last) window.__PERF__.lcp = last.startTime;
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+  } catch (error) { /* older engine */ }
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        window.__PERF__.events.push({ name: entry.name, duration: entry.duration });
+      }
+    }).observe({ type: 'event', durationThreshold: 0, buffered: true });
+  } catch (error) { /* older engine */ }
+})();`;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const args = process.argv.slice(2);
 
@@ -168,6 +190,7 @@ async function launchBrowser(flags = []) {
     '--mute-audio',
     '--ignore-gpu-blocklist',
     '--enable-gpu',
+    '--enable-precise-memory-info',
     '--use-angle=d3d11',
     '--use-gl=angle',
     `--window-size=${VIEWPORT.width},${VIEWPORT.height}`,
@@ -389,12 +412,48 @@ async function measureTierFallback(cdp, base) {
     };
   })()`, 'fallback');
   const pass = result.canvas === 0 && result.twinVisible && result.noteVisible && result.redirects === 0;
-  return { pass, redirect: result.redirects !== 0, twin: result.twinVisible, explained: result.noteVisible, href: result.href, requested: opened.url };
+
+  // Forced context loss: the card keeps the chapter, retry restores the same
+  // chapter, and a second loss offers no retry, so there is no loop.
+  if (opened.scriptId) {
+    await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: opened.scriptId });
+  }
+  await openPage(cdp, base, { query: `?measure=restore&cb=${Date.now()}#chapter-3` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'restore page');
+  await evaluate(cdp, 'window.__CF__.setChapter(2); window.__CF__.settle()', 'settle chapter 3');
+  const forced = await evaluate(cdp, 'window.__CF__.forceLoss()', 'force loss');
+  await sleep(400);
+  const lost = await evaluate(cdp, 'window.__CF__.restoreState()', 'lost state');
+  await evaluate(cdp, 'document.getElementById("card-retry").click()', 'retry');
+  await sleep(1600);
+  const afterRetry = await evaluate(cdp, `({
+    chapter: window.__CF__ ? window.__CF__.mirror().chapter : -1,
+    hash: location.hash,
+    firstFrameMs: window.__CF__ ? window.__CF__.firstFrameMs : 0,
+  })`, 'after retry');
+  await evaluate(cdp, 'window.__CF__.forceLoss()', 'second loss');
+  await sleep(400);
+  const second = await evaluate(cdp, 'window.__CF__.restoreState()', 'second loss state');
+  const restorePass = forced === true
+    && lost.phase === 'lost' && lost.cardVisible === true && lost.chapter === 2 && lost.retryVisible === true
+    && lost.cardBody.includes('Chapter 3 is kept')
+    && afterRetry.chapter === 2 && afterRetry.hash === '#chapter-3' && afterRetry.firstFrameMs > 0
+    && second.terminal === true && second.retryVisible === false && second.cardTitle === 'The view stopped again';
+  return {
+    pass,
+    redirect: result.redirects !== 0,
+    twin: result.twinVisible,
+    explained: result.noteVisible,
+    href: result.href,
+    requested: opened.url,
+    restore: { forced, lost, afterRetry, second },
+    restorePass,
+  };
 }
 
 async function measureBundle() {
   const files = [];
-  const walk = (dir) => {
+  const walk = (dir, { skipSource = false } = {}) => {
     for (const entry of readdirSync(dir)) {
       const file = path.join(dir, entry);
       const stats = statSync(file);
@@ -402,6 +461,7 @@ async function measureBundle() {
         if (entry === 'node_modules') continue;
         walk(file);
       } else if (!/measurements\.json$/.test(entry) && !entry.endsWith('.map')) {
+        if (skipSource && /\.(mjs|js)$/.test(entry) && !file.includes(`${path.sep}dist${path.sep}`)) continue;
         const bytes = readFileSync(file);
         files.push({
           file: path.relative(ROOT, file).replace(/\\/g, '/'),
@@ -411,7 +471,15 @@ async function measureBundle() {
       }
     }
   };
-  walk(SITE);
+  // The bundle is what ships: the page, the built bundle and the atlas assets.
+  // Sources in the site directory are not fetched by the browser and are counted
+  // by the build budget, not by the served bundle.
+  for (const name of ['index.html']) {
+    const bytes = readFileSync(path.join(SITE, name));
+    files.push({ file: `showcase/counterform/${name}`, raw: bytes.length, brotli: brotliCompressSync(bytes).length });
+  }
+  walk(path.join(SITE, 'dist'));
+  walk(path.join(SITE, 'assets'));
   const bytes = files.reduce((sum, entry) => sum + entry.brotli, 0);
   return { bytes, files, raw: files.reduce((sum, entry) => sum + entry.raw, 0) };
 }
@@ -436,6 +504,76 @@ async function runAxe(cdp, axeSource) {
     impact: violation.impact,
     nodes: violation.nodes.length
   })))`, 'axe run');
+}
+
+async function measureVitals(cdp, base) {
+  await openPage(cdp, base, { reducedMotion: true, beforeNavigate: OBSERVE, query: `?measure=vitals&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.fallback === "reduced-motion"', 15000, 'twin boot');
+  await sleep(2500);
+  const twin = await evaluate(cdp, 'window.__PERF__', 'twin vitals');
+  return {
+    lcp: { value: Number((twin.lcp / 1000).toFixed(3)), unit: 's', page: 'twin' },
+    cls: { value: Number(twin.cls.toFixed(4)), page: 'twin' },
+  };
+}
+
+async function measureInp(cdp, base) {
+  await openPage(cdp, base, { beforeNavigate: OBSERVE, query: `?measure=inp&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'inp boot');
+  await evaluate(cdp, 'window.__CF__.settle()', 'settle');
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  for (const [key, code, virtualKeyCode] of [
+    ['ArrowDown', 'ArrowDown', 40], ['ArrowUp', 'ArrowUp', 38], ['Home', 'Home', 36],
+    ['End', 'End', 35], ['ArrowRight', 'ArrowRight', 39],
+  ]) {
+    await pressKey(cdp, key, code, virtualKeyCode);
+  }
+  await sleep(400);
+  const canvas = await evaluate(cdp, 'window.__PERF__.events', 'canvas events');
+  await openPage(cdp, base, { reducedMotion: true, beforeNavigate: OBSERVE, query: `?measure=inp-twin&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.fallback === "reduced-motion"', 15000, 'twin inp');
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  for (const [key, code, virtualKeyCode] of [['Tab', 'Tab', 9], ['ArrowDown', 'ArrowDown', 40], ['ArrowUp', 'ArrowUp', 38]]) {
+    await pressKey(cdp, key, code, virtualKeyCode);
+  }
+  await sleep(400);
+  const twin = await evaluate(cdp, 'window.__PERF__.events', 'twin events');
+  const kept = [...canvas, ...twin].filter((entry) => Number.isFinite(entry.duration));
+  const durations = kept.map((entry) => entry.duration).sort((a, b) => a - b);
+  const max = durations.length > 0 ? durations[durations.length - 1] : 0;
+  return {
+    value: Number(max.toFixed(3)),
+    unit: 'ms',
+    samples: durations.length,
+    canvas: canvas.map((entry) => ({ name: entry.name, duration: Number(entry.duration.toFixed(3)) })),
+    twin: twin.map((entry) => ({ name: entry.name, duration: Number(entry.duration.toFixed(3)) })),
+    method: 'Event Timing durations for real CDP key presses on the canvas page and the twin; max is the recorded INP',
+  };
+}
+
+async function measureMemory(cdp, base) {
+  await openPage(cdp, base, { query: `?measure=memory&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'memory boot');
+  const samples = [];
+  const read = () => evaluate(cdp, 'performance.memory ? performance.memory.usedJSHeapSize : 0', 'heap');
+  for (let index = 0; index <= 20; index += 1) {
+    await evaluate(cdp, `window.__CF__.setChapter(${index % 5}); window.__CF__.settle()`, 'cycle chapter');
+    const bytes = await read();
+    samples.push({ minute: index / 2, bytes });
+    if (index < 20) await sleep(30000);
+  }
+  const first = samples[0].bytes;
+  const last = samples[samples.length - 1].bytes;
+  const growthMb = (last - first) / (1024 * 1024);
+  const peakMb = (Math.max(...samples.map((sample) => sample.bytes)) - first) / (1024 * 1024);
+  return {
+    pass: growthMb <= 8 && peakMb <= 12,
+    minutes: 10,
+    growthMb: Number(growthMb.toFixed(2)),
+    peakMb: Number(peakMb.toFixed(2)),
+    samples,
+    method: 'usedJSHeapSize every 30 s for ten minutes while cycling all five chapters',
+  };
 }
 
 async function measureAccessibility(cdp, base) {
@@ -555,9 +693,13 @@ async function runRow(row, cdp, base) {
     case 'bundle': return measureBundle();
     case 'accessibility': return measureAccessibility(cdp, base);
     case 'cls':
-    case 'inp':
-    case 'memory':
-      throw new Error(`row ${row} is not implemented in this run`);
+      cdp.vitals = cdp.vitals ?? await measureVitals(cdp, base);
+      return cdp.vitals.cls;
+    case 'lcp':
+      cdp.vitals = cdp.vitals ?? await measureVitals(cdp, base);
+      return cdp.vitals.lcp;
+    case 'inp': return measureInp(cdp, base);
+    case 'memory': return measureMemory(cdp, base);
     default:
       throw new Error(`unknown row ${row}`);
   }

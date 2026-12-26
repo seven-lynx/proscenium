@@ -39,6 +39,7 @@ import {
 import { createAnnouncer, mirrorState } from './shell.js';
 import { chapterFromState, commitChapter, initialChapter } from './links.js';
 import { planFor, startTier } from './tiers.js';
+import { attemptFromStorage, cardFor, createBoundary, handleError, retry as retryBoundary } from './restore.js';
 
 const root = document.documentElement;
 const stageBox = document.getElementById('stage-box');
@@ -100,6 +101,54 @@ function boot() {
   }
   hooks.canvasCreated = true;
 
+  const card = document.getElementById('context-card');
+  const cardTitle = document.getElementById('card-title');
+  const cardBody = document.getElementById('card-body');
+  const cardRetry = document.getElementById('card-retry');
+  const cardRead = document.getElementById('card-read');
+  const boundary = createBoundary({
+    attempt: attemptFromStorage(window.sessionStorage.getItem('counterform-loss')),
+  });
+  hooks.lost = false;
+
+  function showCard(state) {
+    if (!card) return;
+    const view = cardFor(state);
+    if (!view) {
+      card.hidden = true;
+      return;
+    }
+    cardTitle.textContent = view.title;
+    cardBody.textContent = view.body;
+    cardRetry.hidden = !view.retry;
+    card.hidden = false;
+  }
+
+  function fail(kind, message) {
+    hooks.lost = true;
+    handleError(boundary, { kind, chapter: journey.chapter, message });
+    window.sessionStorage.setItem('counterform-loss', String(boundary.attempt + 1));
+    showCard(boundary);
+  }
+
+  cardRetry.addEventListener('click', () => {
+    const action = retryBoundary(boundary);
+    if (action) {
+      // Rebuild renderer, programs, textures and targets by booting the same
+      // chapter URL again, so the restored first frame is the deterministic one.
+      commitChapter(window.history, action.chapter, CHAPTERS.length, { replace: true });
+      window.location.reload();
+    }
+  });
+  cardRead.addEventListener('click', () => {
+    twinMode('read-twin');
+    if (card) card.hidden = true;
+  });
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    fail('context', 'the graphics context was lost');
+  });
+
   const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
   hooks.renderer = String(debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
   hooks.rendererVendor = String(debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
@@ -116,6 +165,10 @@ function boot() {
   }
   const plan = planFor(start.tier);
   hooks.tier = { name: start.tier, plan, ladder: start.ladder };
+  const journey = createJourney({ reducedMotion: false, drift: plan.ambient ? {} : { amplitude: 0 } });
+  const announcer = createAnnouncer();
+  setChapter(journey, initialChapter(window.location.hash));
+  commitChapter(window.history, journey.chapter, CHAPTERS.length, { replace: true });
 
   const readiness = createReadiness([
     { id: 'context', weight: 1 },
@@ -221,6 +274,7 @@ function boot() {
   } catch (error) {
     hooks.error = String(error.message ?? error);
     twinMode('setup-error');
+    fail('setup', hooks.error);
     return;
   }
   resolveTask(readiness, 'program');
@@ -298,12 +352,9 @@ function boot() {
     .catch((error) => {
       hooks.error = String(error?.message ?? error);
       twinMode('asset-error');
+      fail('asset', hooks.error);
     });
 
-  const journey = createJourney({ reducedMotion: false, drift: plan.ambient ? {} : { amplitude: 0 } });
-  const announcer = createAnnouncer();
-  setChapter(journey, initialChapter(window.location.hash));
-  commitChapter(window.history, journey.chapter, CHAPTERS.length, { replace: true });
   let introMs = 0;
   let lastFrame = performance.now();
   let firstDrawn = false;
@@ -695,7 +746,7 @@ function boot() {
   }
 
   // ---- input --------------------------------------------------------------
-  const canDraw = () => mayDrawFirstFrame({ readiness, reducedMotion });
+  const canDraw = () => mayDrawFirstFrame({ readiness, reducedMotion, contextLost: hooks.lost === true });
 
   skip.addEventListener('click', () => {
     setChapter(journey, CHAPTERS.length - 1);
@@ -1025,4 +1076,25 @@ function boot() {
     rects: selectionRects.length,
   });
   hooks.targets = () => boxes.map((box) => ({ index: box.index, w: box.w, h: box.h, ok: box.w >= 44 && box.h >= 44 }));
+  hooks.forceLoss = () => {
+    const lose = gl.getExtension('WEBGL_lose_context');
+    if (!lose) return false;
+    lose.loseContext();
+    return true;
+  };
+  hooks.restoreState = () => ({
+    phase: boundary.phase,
+    chapter: boundary.chapter,
+    attempt: boundary.attempt,
+    terminal: boundary.terminal,
+    card: cardFor(boundary),
+    cardVisible: card ? card.hidden === false : false,
+    cardTitle: cardTitle ? cardTitle.textContent : '',
+    cardBody: cardBody ? cardBody.textContent : '',
+    retryVisible: cardRetry ? cardRetry.hidden === false : false,
+  });
+  hooks.readTwin = () => {
+    cardRead.click();
+    return { canvasCreated: hooks.canvasCreated, twin: document.documentElement.classList.contains('twin-mode') };
+  };
 }
