@@ -58,7 +58,7 @@ export const SITES = {
     rows: ['stage-pinned'],
     record: 'showcase/measurements.json',
   },
-  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step' },
+  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step' },
   'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false, stage: 'fixed' },
   interval: { column: 'hybrid', shape: 'hybrid', audio: true, stage: 'stations' },
 };
@@ -79,6 +79,7 @@ const ID_RULES = [
   ['audio', /^Audio/],
   ['stage-pinned', /^Stage pinned/],
   ['wheel-step', /^Wheel steps/],
+  ['touch-step', /^Touch steps/],
 ];
 
 export const ROW_IDS = ID_RULES.map(([id]) => id);
@@ -86,7 +87,7 @@ export const ROW_IDS = ID_RULES.map(([id]) => id);
 const PERFORMANCE = new Set(['first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames', 'memory']);
 // Two rows are behavior measured in a real engine rather than time, and a software renderer is
 // no more a measurement of a gesture than it is of a frame.
-const MEASURED = new Set([...PERFORMANCE, 'stage-pinned', 'wheel-step']);
+const MEASURED = new Set([...PERFORMANCE, 'stage-pinned', 'wheel-step', 'touch-step']);
 
 function idOf(target) {
   const rule = ID_RULES.find(([, pattern]) => pattern.test(target.trim()));
@@ -155,6 +156,7 @@ function applicable(site, row) {
   if (row.id === 'shell-twin' && SITES[site].column === 'hybrid') return false;
   if (row.id === 'stage-pinned' && SITES[site].stage !== 'pinned') return false;
   if (row.id === 'wheel-step' && SITES[site].wheel !== 'step') return false;
+  if (row.id === 'touch-step' && SITES[site].touch !== 'step') return false;
   if (SITES[site].rows && !SITES[site].rows.includes(row.id)) return false;
   if (/^not applicable\b/i.test(cell) && !/at or under/.test(cell)) return false;
   return true;
@@ -184,6 +186,7 @@ function targetText(id, target, site) {
     case 'audio': return 'no AudioContext before a gesture';
     case 'stage-pinned': return 'top constant at desktop, mobile and reduced motion, progress 0 -> 1';
     case 'wheel-step': return '0 / 1 / <= 1 / one back / under the lock';
+    case 'touch-step': return '1 / 0 / 0 with the page at 0';
     default: return 'evidence';
   }
 }
@@ -220,6 +223,9 @@ function measuredText(id, record, site) {
   }
   if (id === 'wheel-step') {
     return `burst ${record.burst}, notch ${record.notch}, flick ${record.flick}, reverse ${record.reverse}, repeat ${record.repeat?.steps ?? '?'}`;
+  }
+  if (id === 'touch-step') {
+    return `horizontal ${record.horizontal}, short ${record.short}, vertical ${record.vertical}, page scroll ${record.pageScrollY}`;
   }
   return 'recorded';
 }
@@ -276,6 +282,16 @@ function evidencePass(id, site, record) {
       && Number(record.reverse) === 1
       && Number(repeat.steps) >= 1
       && Number(repeat.steps) <= Number(repeat.ceiling)
+      && String(record.renderer ?? '') !== '';
+  } else if (id === 'touch-step') {
+    // The pointer path is only trusted with a finger when all three shapes and the page's own
+    // scroll offset are recorded together: a vertical drag that steps, or one that scrolls the
+    // fixed page, is the gesture this row exists to fail.
+    ok = record.pass === true
+      && Number(record.horizontal) === 1
+      && Number(record.short) === 0
+      && Number(record.vertical) === 0
+      && Number(record.pageScrollY) === 0
       && String(record.renderer ?? '') !== '';
   }
   return { ok, detail: ok ? '' : 'evidence record does not meet the row' };

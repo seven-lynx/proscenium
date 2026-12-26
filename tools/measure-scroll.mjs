@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// Measure the two scroll rows of docs/site-parity.md in real Chrome.
+// Measure the three scroll rows of docs/site-parity.md in real Chrome.
 //
 // `--site showcase` reads `stage-pinned`: the pinned stage's top across a sweep of scroll
 // offsets, and the page's own timeline progress at each. `--site counterform` reads
 // `wheel-step`: the chapter a burst, a notch, a flick, a direction change and a held repeat
-// produce, all delivered through CDP Input.dispatchMouseEvent with type mouseWheel.
+// produce through CDP Input.dispatchMouseEvent, and `touch-step`: the chapter a 160 px left drag,
+// a 40 px left drag and a 240 px up drag produce through CDP Input.dispatchTouchEvent, with the
+// page's scroll offset after each.
 //
 // A software renderer is refused outright: the probe prints the renderer string beside every
 // number, and a run on SwiftShader, llvmpipe or WARP is not a measurement of anything. The row
@@ -513,6 +515,35 @@ async function dispatchSequence(cdp, deltas, gapMs) {
   await Promise.all(sent);
 }
 
+/**
+ * One finger, delivered as trusted touch events through CDP. Chrome synthesizes the pointer
+ * events the page listens for. This is not a physical finger: there is no OS fling, no palm
+ * rejection and no contact geometry, so the row states that and asserts only the step contract.
+ */
+async function touchDrag(cdp, { fromX, fromY, toX, toY, steps = 12, gapMs = 16 }) {
+  const point = (x, y) => ({ x: Math.round(x), y: Math.round(y), radiusX: 2, radiusY: 2, force: 1, id: 1 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(fromX, fromY)] });
+  for (let index = 1; index <= steps; index += 1) {
+    const at = index / steps;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [point(fromX + (toX - fromX) * at, fromY + (toY - fromY) * at)],
+    });
+    await sleep(gapMs);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(WHEEL.quietMs);
+}
+
+function touchCounts(log) {
+  return {
+    down: log.filter((entry) => entry.type === 'pointerdown').length,
+    move: log.filter((entry) => entry.type === 'pointermove').length,
+    up: log.filter((entry) => entry.type === 'pointerup').length,
+    cancel: log.filter((entry) => entry.type === 'pointercancel').length,
+  };
+}
+
 export async function probeCounterform(cdp, base) {
   await open(cdp, base, PAGES.counterform.page, `?measure=scroll&cb=${Date.now()}`);
   await waitFor(cdp, 'document.readyState === "complete"', 15000, 'counterform ready');
@@ -595,6 +626,53 @@ export async function probeCounterform(cdp, base) {
     expected: `1..${heldCeiling}`,
   });
 
+  // Touch drags: touch emulation is on only for these three shapes, so the wheel shapes above
+  // keep the pointer type they were written for. Each shape starts from a quiet journey and an
+  // empty pointer log; the page sees trusted touch events and synthesizes the pointer events
+  // its drag path listens for.
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await evaluate(cdp, `(() => {
+    window.__TOUCH_LOG__ = [];
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
+      window.addEventListener(type, (event) => {
+        window.__TOUCH_LOG__.push({ type, pointerType: event.pointerType, x: Math.round(event.clientX), y: Math.round(event.clientY) });
+      }, { passive: true, capture: true });
+    }
+    return true;
+  })()`, 'touch log listener');
+
+  await resetJourney(cdp);
+  await evaluate(cdp, 'window.__TOUCH_LOG__ = []; true', 'clear touch log');
+  await touchDrag(cdp, { fromX: 820, fromY: 450, toX: 660, toY: 450 });
+  await sleep(SETTLE_READ_MS);
+  const horizontalTouch = await counterformState(cdp);
+  const horizontalLog = await evaluate(cdp, 'window.__TOUCH_LOG__ || []', 'horizontal touch log');
+
+  await resetJourney(cdp);
+  await evaluate(cdp, 'window.__TOUCH_LOG__ = []; true', 'clear touch log');
+  await touchDrag(cdp, { fromX: 820, fromY: 450, toX: 780, toY: 450 });
+  await sleep(SETTLE_READ_MS);
+  const shortTouch = await counterformState(cdp);
+  const shortLog = await evaluate(cdp, 'window.__TOUCH_LOG__ || []', 'short touch log');
+
+  await resetJourney(cdp);
+  await evaluate(cdp, 'window.__TOUCH_LOG__ = []; true', 'clear touch log');
+  await touchDrag(cdp, { fromX: 720, fromY: 620, toX: 720, toY: 380 });
+  await sleep(SETTLE_READ_MS);
+  const verticalTouch = await counterformState(cdp);
+  const verticalLog = await evaluate(cdp, 'window.__TOUCH_LOG__ || []', 'vertical touch log');
+
+  const touchShapes = [
+    { name: 'horizontal', detail: '160 px left', steps: horizontalTouch.chapter, scrollY: horizontalTouch.scrollY, counts: touchCounts(horizontalLog), pointerTypes: [...new Set(horizontalLog.map((entry) => entry.pointerType))], expected: '1' },
+    { name: 'short', detail: '40 px left', steps: shortTouch.chapter, scrollY: shortTouch.scrollY, counts: touchCounts(shortLog), pointerTypes: [...new Set(shortLog.map((entry) => entry.pointerType))], expected: '0' },
+    { name: 'vertical', detail: '240 px up', steps: verticalTouch.chapter, scrollY: verticalTouch.scrollY, counts: touchCounts(verticalLog), pointerTypes: [...new Set(verticalLog.map((entry) => entry.pointerType))], expected: '0' },
+  ];
+  const touchPass = horizontalTouch.chapter === 1
+    && shortTouch.chapter === 0
+    && verticalTouch.chapter === 0
+    && verticalTouch.scrollY === 0
+    && touchShapes.every((shape) => shape.counts.down > 0 && shape.counts.up > 0 && shape.counts.cancel === 0);
+
   const byName = Object.fromEntries(shapes.map((shape) => [shape.name, shape.steps]));
   const cancelable = shapes.some((shape) => shape.saw.cancelable === true);
   const pageScrollY = notch.scrollY;
@@ -605,7 +683,21 @@ export async function probeCounterform(cdp, base) {
     && byName.repeat >= 1
     && byName.repeat <= heldCeiling
     && cancelable === false
-    && pageScrollY === 0;
+    && pageScrollY === 0
+    && touchPass;
+  const touchRow = {
+    row: 'touch-step',
+    renderer,
+    pass: touchPass,
+    horizontal: horizontalTouch.chapter,
+    short: shortTouch.chapter,
+    vertical: verticalTouch.chapter,
+    pageScrollY: verticalTouch.scrollY,
+    events: horizontalLog.length + shortLog.length + verticalLog.length,
+    shapes: touchShapes,
+    measuredAt: new Date().toISOString(),
+    method: 'CDP Input.dispatchTouchEvent touchStart/touchMove/touchEnd at the viewport center with touch emulation on; 160 px left, 40 px left and 240 px up; chapter read from the page journey and page scroll read after the vertical drag. A synthesized finger has no OS fling, palm rejection or contact geometry.',
+  };
   return {
     row: 'wheel-step',
     renderer,
@@ -619,6 +711,15 @@ export async function probeCounterform(cdp, base) {
     reverse: byName.reverse,
     repeat: { steps: byName.repeat, events: heldEvents, spanMs: heldSpan, ceiling: heldCeiling },
     shapes,
+    touch: {
+      horizontal: touchRow.horizontal,
+      short: touchRow.short,
+      vertical: touchRow.vertical,
+      pageScrollY: touchRow.pageScrollY,
+      events: touchRow.events,
+      shapes: touchShapes,
+    },
+    touchRow,
     measuredAt: new Date().toISOString(),
     method: 'CDP Input.dispatchMouseEvent mouseWheel at the viewport center, one fresh gesture per shape after a 700 ms quiet, chapter read from the page journey; every event checked for a cancelable flag and the page scroll offset read after the notch',
   };
@@ -631,6 +732,8 @@ function writeRow(site, result) {
   const previous = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { site, rows: {} };
   const bundle = site === 'counterform' ? 'showcase/counterform/dist/counterform.js' : 'showcase/dist/showcase.js';
   const bundlePath = path.join(ROOT, ...bundle.split('/'));
+  const stored = { ...result };
+  delete stored.touchRow;
   const next = {
     site,
     environment: {
@@ -647,8 +750,9 @@ function writeRow(site, result) {
         ? { bundleSha256: createHash('sha256').update(readFileSync(bundlePath)).digest('hex') }
         : {}),
     },
-    rows: { ...(previous.rows ?? {}), [result.row]: result },
+    rows: { ...(previous.rows ?? {}), [result.row]: stored },
   };
+  if (result.touchRow) next.rows[result.touchRow.row] = result.touchRow;
   writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
   return file;
 }
@@ -673,6 +777,10 @@ function print(site, result) {
     }
     lines.push(`wheel-step  burst ${result.burst} notch ${result.notch} flick ${result.flick} reverse ${result.reverse} repeat ${result.repeat.steps} of ${result.repeat.ceiling}  ${result.pass ? 'ok' : 'FAIL'}`);
     lines.push(`interception  cancelable ${result.cancelable}, page scroll ${result.pageScrollY} px after the notch`);
+    for (const shape of result.touch.shapes) {
+      lines.push(`  touch-${shape.name.padEnd(10)}${shape.detail.padEnd(16)}${String(shape.steps).padStart(2)} chapter(s)  ${shape.counts.down}/${shape.counts.move}/${shape.counts.up}/${shape.counts.cancel} down/move/up/cancel / ${shape.pointerTypes.join(',')}  page scroll ${shape.scrollY}`);
+    }
+    lines.push(`touch-step  horizontal ${result.touch.horizontal} short ${result.touch.short} vertical ${result.touch.vertical}, page scroll ${result.touch.pageScrollY}  ${result.touchRow.pass ? 'ok' : 'FAIL'}`);
     lines.push(`journey clock ${result.clockRate} ms per wall ms (1.000 is a clock that tracks the wall)`);
   }
   lines.push(`${''.padEnd(width)}exit ${result.pass ? 0 : 1}`);

@@ -70,6 +70,14 @@ function measured(overrides = {}) {
       repeat: { steps: 2, ceiling: 4 },
       renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)',
     },
+    'touch-step': {
+      pass: true,
+      horizontal: 1,
+      short: 0,
+      vertical: 0,
+      pageScrollY: 0,
+      renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    },
     ...overrides,
   };
 }
@@ -93,13 +101,14 @@ function fixture(site, { rows = {}, environment = {} } = {}) {
 
 const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
-test('the parity page carries the fifteen rows and both columns', () => {
+test('the parity page carries the sixteen rows and both columns', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 15, 'fifteen target rows');
+  assert.equal(rows.length, 16, 'sixteen target rows');
   assert.equal(rows[0].target, 'First interactive frame, mid-tier laptop, cold cache');
   assert.equal(rows[12].target, 'Audio');
   assert.equal(rows[13].target, 'Stage pinned');
   assert.equal(rows[14].target, 'Wheel steps');
+  assert.equal(rows[15].target, 'Touch steps');
   assert.deepEqual(rows.map((row) => row.id), ROW_IDS);
   assert.match(rows[0].hybrid, /1600 ms/);
   assert.match(rows[0].canvas, /2200 ms/);
@@ -107,6 +116,7 @@ test('the parity page carries the fifteen rows and both columns', () => {
   assert.match(rows[6].canvas, /260 KB total/);
   assert.match(rows[13].hybrid, /stage top constant/);
   assert.match(rows[14].canvas, /at most 1/);
+  assert.match(rows[15].canvas, /90 px or more/);
 });
 
 test('the checker reads a target from the page instead of a constant', () => {
@@ -129,7 +139,7 @@ test('a counterform fixture at the bar exits 0 and prints values against targets
     assert.equal(result.code, 0, result.all);
     assert.match(result.stdout, /first-frame\s+2100 ms\s+<= 2200 ms\s+ok/);
     assert.match(result.stdout, /bundle\s+250000 B\s+<= 260000 B\s+ok/);
-    assert.match(result.stdout, /ok - verify-site --check counterform \(13 rows\)/);
+    assert.match(result.stdout, /ok - verify-site --check counterform \(14 rows\)/);
     assert.equal(ascii(result.all), result.all, 'the checker prints ASCII only');
   } finally {
     data.remove();
@@ -257,6 +267,39 @@ test('the showcase carries the stage row alone, and a sliding stage fails it', (
     assert.match(result.all, /mobile or reduced-motion run/);
   } finally {
     desktopOnly.remove();
+  }
+});
+
+test('a touch row passes only one chapter, no short step and no page scroll', () => {
+  const passing = fixture('counterform');
+  try {
+    const result = run(['--check', 'counterform', '--row', 'touch-step', '--measurements', passing.file]);
+    assert.equal(result.code, 0, result.all);
+    assert.match(result.stdout, /horizontal 1, short 0, vertical 0, page scroll 0/);
+  } finally {
+    passing.remove();
+  }
+
+  const vertical = fixture('counterform', {
+    rows: { 'touch-step': { pass: true, horizontal: 1, short: 0, vertical: 1, pageScrollY: 0, renderer: 'NVIDIA' } },
+  });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'touch-step', '--measurements', vertical.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /first unmet row: touch-step/);
+  } finally {
+    vertical.remove();
+  }
+
+  const scrolled = fixture('counterform', {
+    rows: { 'touch-step': { pass: true, horizontal: 1, short: 0, vertical: 0, pageScrollY: 120, renderer: 'NVIDIA' } },
+  });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'touch-step', '--measurements', scrolled.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /first unmet row: touch-step/);
+  } finally {
+    scrolled.remove();
   }
 });
 
