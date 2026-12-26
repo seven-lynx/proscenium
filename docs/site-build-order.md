@@ -95,7 +95,17 @@ carries a phase number for them and `docs\full-toolkit-scope.md` module map does
 ## Segments carved from this order
 
 Step 04 of `113-site-parity-plan` carves one segment per acceptance site and nothing else:
-`114-site-counterform` (8 steps), `115-site-dry-lake` (7 steps) and `116-site-interval` (7 steps).
+`114-site-counterform` (8 steps), `115-site-dry-lake` (7 steps) and `116-site-interval` (9 steps).
 Each starts with a parity-gate step, and each Gate runs `tools/verify-site.mjs` for its own site,
-so all three are red until that site meets the bar in `docs/site-parity.md`. None of them is built.
-The next segment is `114-site-counterform`, and its step 01 adds the shared checker.
+so all three are red until that site meets the bar in `docs/site-parity.md`. Counterform and Dry
+Lake are built; Interval is open.
+
+`116-site-interval` was re-carved on 2026-12-26 against
+`reports\2026-12-25-interval-v2-art-direction.md` sections 8 and 11, which supersedes the Interval
+section of the demo-sites report the first pages were cut from. Its nine steps are: 01 the parity
+gate; 02 the station data file and the content gate; 03 the document and its five routes; 04 the
+two subset faces and the manifest; 05 the four figures and the 1600 ms moment; 06 the procedural
+sound bed and its gesture gate; 07 failure, retry, restore and the degraded paths; 08 the pinned
+record; 09 the screenshot review. The step count grew by two because the v2 direction makes the
+fonts and the review separate work, and the old pages named modules that are not built
+(`ambient`, `ladder`, `consent`) or that the hybrid shape removes (`glui`, `focusmodel`).
