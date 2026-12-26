@@ -187,9 +187,11 @@ h1 {
   letter-spacing: -0.01em;
   max-width: 360px;
 }
-/* The station heading is focused by the router on every settle; the ring is the proof that focus
-   moved, so it is drawn on :focus and not only on :focus-visible. */
-h1:focus { outline: 2px solid var(--amber); outline-offset: 6px; }
+/* The station heading is focused by the router on every settle, so the handoff carries no ring:
+   the ring is drawn on :focus-visible, which is the keyboard stop and never the programmatic one.
+   Screen readers still get the moved focus; only the sighted reader's amber box is gone. */
+h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
+html[data-handoff] h1:focus-visible { outline: none; }
 
 .deck {
   margin: 18px 0 0;

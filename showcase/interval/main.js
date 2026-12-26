@@ -225,9 +225,23 @@ function settle(id) {
   seamEl.classList.remove('on');
   seamEl.style.transform = '';
   state.progress = 1;
-  const heading = main.querySelector('h1');
-  if (heading) heading.focus({ preventScroll: true });
+  handoff(main.querySelector('h1'));
   live.textContent = liveText(readings, isStation(id) ? id : 'log');
+}
+
+// A handoff is focus moved by the router, not by the reader: a screen reader still announces the
+// new heading, and the amber ring waits for the reader's own key or pointer, because a ring that
+// arrives with the page reads as a permanent box on the headline.
+function handoff(node) {
+  if (!node) return;
+  document.documentElement.dataset.handoff = '';
+  node.focus({ preventScroll: true });
+}
+
+for (const type of ['keydown', 'pointerdown']) {
+  document.addEventListener(type, () => {
+    delete document.documentElement.dataset.handoff;
+  }, { capture: true, passive: true });
 }
 
 // ---- failure, retry and restore ----
@@ -280,7 +294,7 @@ function showFailure({ focus = true } = {}) {
   failureCard.hidden = false;
   failureShown = true;
   document.body.dataset.field = 'failed';
-  if (focus) failureCard.querySelector('h2').focus({ preventScroll: true });
+  if (focus) handoff(failureCard.querySelector('h2'));
 }
 
 function hideFailure({ restoreFocus = false } = {}) {
@@ -288,8 +302,7 @@ function hideFailure({ restoreFocus = false } = {}) {
   failureShown = false;
   if (document.body.dataset.field === 'failed') delete document.body.dataset.field;
   if (restoreFocus) {
-    const heading = main.querySelector('h1');
-    if (heading) heading.focus({ preventScroll: true });
+    handoff(main.querySelector('h1'));
   }
 }
 

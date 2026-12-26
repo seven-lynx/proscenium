@@ -2,7 +2,7 @@
   "site": "interval",
   "environment": {
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T06:52:51.550Z",
+    "measuredAt": "2026-12-26T07:22:29.161Z",
     "viewports": [
       "1440x900",
       "390x844"
@@ -91,23 +91,23 @@
       "pass": true,
       "evidence": {
         "one": {
-          "a": "062f8f30808de5a77c67fe4ffd75720d094a33eeeb14df7acd349cfae751e9ad",
-          "b": "062f8f30808de5a77c67fe4ffd75720d094a33eeeb14df7acd349cfae751e9ad",
+          "a": "e7208591d94a8f9f142921e2bafcafaee3e84f9a6976b87275fdbd6c8b4b425d",
+          "b": "e7208591d94a8f9f142921e2bafcafaee3e84f9a6976b87275fdbd6c8b4b425d",
           "equal": true
         },
         "two": {
-          "a": "b7737cc827637655d9c8096b4e5b8a54b24c595929905def6e1c575db8039536",
-          "b": "b7737cc827637655d9c8096b4e5b8a54b24c595929905def6e1c575db8039536",
+          "a": "bc7c849a4807b13b956357be83d7c400b02847409abe6b0d7d7266a10edb5f1d",
+          "b": "bc7c849a4807b13b956357be83d7c400b02847409abe6b0d7d7266a10edb5f1d",
           "equal": true
         },
         "three": {
-          "a": "b9e8666c9e04214cf92fc84f3719e25a0c24396fc8050b001bd2996bc5798baa",
-          "b": "b9e8666c9e04214cf92fc84f3719e25a0c24396fc8050b001bd2996bc5798baa",
+          "a": "7bacb46c6e30f26ead44442201f4697e8527bec2aede8e1315b4288716d6ef26",
+          "b": "7bacb46c6e30f26ead44442201f4697e8527bec2aede8e1315b4288716d6ef26",
           "equal": true
         },
         "four": {
-          "a": "76fd5788abc7e6d52b0e6e4e77b982055a77fb5b3e88a8b6afe5c840995b4f5f",
-          "b": "76fd5788abc7e6d52b0e6e4e77b982055a77fb5b3e88a8b6afe5c840995b4f5f",
+          "a": "9c0716610deee3a58cd01da3151d19da37aa7973356cd7655af907a0b53591db",
+          "b": "9c0716610deee3a58cd01da3151d19da37aa7973356cd7655af907a0b53591db",
           "equal": true
         }
       },
@@ -430,11 +430,20 @@
     "12": {
       "pass": true,
       "evidence": {
-        "id": "station-heading",
-        "tag": "H1",
-        "outline": "solid 2px rgb(242, 179, 76)"
+        "settle": {
+          "id": "station-heading",
+          "tag": "H1",
+          "visible": true,
+          "outline": "none 3px rgb(232, 235, 228)"
+        },
+        "keyboard": {
+          "tag": "A",
+          "name": "Again, replay the figure",
+          "visible": true,
+          "outline": "solid 2px rgb(242, 179, 76)"
+        }
       },
-      "rule": "focus lands on the station heading after a route change and the ring is visible"
+      "rule": "focus lands on the station heading after a route change with no ring on arrival, and the first Tab stop draws the ring"
     },
     "13": {
       "pass": true,

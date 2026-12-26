@@ -38,6 +38,29 @@ test('the review record answers all fifteen items, with two named judgments', ()
   }
 });
 
+test('the station headline draws its ring for a keyboard stop, not for the handoff', () => {
+  const css = readFileSync(path.join(ROOT, 'showcase', 'interval', 'styles.css'), 'utf8');
+  const main = readFileSync(path.join(ROOT, 'showcase', 'interval', 'main.js'), 'utf8');
+  assert.match(
+    css,
+    /h1:focus-visible \{ outline: 2px solid var\(--amber\); outline-offset: 6px; \}/,
+    'the headline ring is drawn for :focus-visible',
+  );
+  assert.match(
+    css,
+    /html\[data-handoff\] h1:focus-visible \{ outline: none; \}/,
+    'the router\'s handoff suppresses the ring, because Chrome counts a load-time focus as :focus-visible',
+  );
+  assert.equal(
+    /(^|\n)h1:focus \{/.test(css),
+    false,
+    'a bare h1:focus draws the ring on the router\'s programmatic focus and never takes it away',
+  );
+  assert.match(main, /function handoff\(node\)/, 'one helper moves focus by handoff');
+  assert.match(main, /document\.documentElement\.dataset\.handoff = ''/, 'the handoff marks the document');
+  assert.match(main, /for \(const type of \['keydown', 'pointerdown'\]\)/, 'the reader\'s first key or pointer clears it');
+});
+
 test('every capture named by the record exists at its stated viewport', { skip: noEvidence() && NO_EVIDENCE }, () => {
   const record = JSON.parse(readFileSync(RECORD, 'utf8'));
   for (const file of record.files) {

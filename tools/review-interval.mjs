@@ -223,7 +223,9 @@ async function desktopItems(browser, base, shots) {
     rule: 'the strip reads the index and the hour, and never Ready or Skip',
   };
 
-  // Focus after a route change: mark two, then use the Next link from one.
+  // Focus after a route change: mark two, then use the Next link from one. The handoff is measured
+  // without a ring, because the ring is drawn on :focus-visible and a settle is not a keyboard
+  // stop; one Tab then proves the ring is still in the page for the reader who asks for it.
   await capturePage(browser, `${base}/interval/one`);
   await browser.cdp.evaluate('window.__IV__.visit("one"); window.__IV__.visit("two")');
   await browser.cdp.evaluate('window.__IV__.navigate("two")');
@@ -231,12 +233,22 @@ async function desktopItems(browser, base, shots) {
   const focus = await browser.cdp.evaluate(`(() => {
     const el = document.activeElement;
     const style = el ? getComputedStyle(el) : null;
-    return { id: el?.id ?? '', tag: el?.tagName ?? '', outline: style ? style.outlineStyle + ' ' + style.outlineWidth + ' ' + style.outlineColor : '' };
+    return { id: el?.id ?? '', tag: el?.tagName ?? '', visible: el ? el.matches(':focus-visible') : false, outline: style ? style.outlineStyle + ' ' + style.outlineWidth + ' ' + style.outlineColor : '' };
+  })()`);
+  await browser.cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  await browser.cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  await sleep(80);
+  const keyboard = await browser.cdp.evaluate(`(() => {
+    const el = document.activeElement;
+    const style = el ? getComputedStyle(el) : null;
+    return { tag: el?.tagName ?? '', name: (el?.getAttribute('aria-label') || el?.textContent || '').trim().slice(0, 24), visible: el ? el.matches(':focus-visible') : false, outline: style ? style.outlineStyle + ' ' + style.outlineWidth + ' ' + style.outlineColor : '' };
   })()`);
   items[12] = {
-    pass: focus.id === 'station-heading' && focus.tag === 'H1' && focus.outline.includes('solid') && !focus.outline.includes('0px'),
-    evidence: focus,
-    rule: 'focus lands on the station heading after a route change and the ring is visible',
+    pass: focus.id === 'station-heading' && focus.tag === 'H1'
+      && focus.outline.includes('none') && !focus.outline.includes('solid')
+      && keyboard.visible === true && keyboard.outline.includes('solid') && !keyboard.outline.includes('0px'),
+    evidence: { settle: focus, keyboard },
+    rule: 'focus lands on the station heading after a route change with no ring on arrival, and the first Tab stop draws the ring',
   };
 
   const faces = ledgers.one;
