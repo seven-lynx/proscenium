@@ -1539,3 +1539,21 @@ test('the cymatics subpath exports the documented helpers', async () => {
     assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
   }
 });
+
+test('the starfield subpath exports the documented helpers', async () => {
+  const namespace = await import('@seven-lynx/proscenium/starfield');
+  const names = [
+    'resolveStarfieldTier',
+    'starfieldSettings',
+    'starDistribution',
+    'parallaxLayers',
+    'createStarfieldRig',
+  ];
+  for (const name of names) {
+    assert.equal(typeof namespace[name], 'function', `${name} is exported from ./starfield`);
+  }
+  const entry = await import('../src/index.js');
+  for (const name of names) {
+    assert.equal(Object.hasOwn(entry, name), false, `${name} stays off the default entry`);
+  }
+});
