@@ -96,7 +96,8 @@
     "./scrollpath": "./src/scrollpath/index.js",
     "./authoring": "./src/authoring/index.js",
     "./degrade": "./src/degrade/index.js",
-    "./pipeline": "./src/pipeline/index.js"
+    "./pipeline": "./src/pipeline/index.js",
+    "./targets": "./src/targets/index.js"
   },
   "scripts": {
     "test": "node --test",
