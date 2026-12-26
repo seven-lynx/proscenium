@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T12:18:23.037Z",
+    "measuredAt": "2026-12-26T12:23:26.182Z",
     "viewports": [
       "desktop"
     ],
@@ -12,13 +12,16 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "canvas-visibility": {
-      "states": 5,
-      "failing": 0,
+    "gesture-step": {
+      "burst": 0,
+      "notch": 0,
+      "flick": 0,
+      "reverse": 0,
+      "ceiling": 1,
       "pass": true,
       "detail": "",
-      "measured": "min 2.38% of viewport (5 states)",
-      "target": ">= 1.5% of viewport at 3:1"
+      "measured": "burst 0, notch 0, flick 0, reverse 0",
+      "target": "0 / 0 / <= 1 / 0 chapters"
     }
   },
   "states": {
@@ -28,16 +31,7 @@
       "size": "1440x900 at DPR 1.75",
       "file": ".rundown/evidence/dry-lake/review/desktop/lot.png",
       "chapter": 0,
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0662,
-          "boxShare": 0.0662,
-          "visible": 262592,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        }
-      },
+      "rows": {},
       "region": [
         98,
         0,
@@ -51,16 +45,7 @@
       "size": "1440x900 at DPR 1.75",
       "file": ".rundown/evidence/dry-lake/review/desktop/provenance.png",
       "chapter": 1,
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0238,
-          "boxShare": 0.0238,
-          "visible": 94329,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        }
-      },
+      "rows": {},
       "region": [
         98,
         0,
@@ -74,16 +59,7 @@
       "size": "1440x900 at DPR 1.75",
       "file": ".rundown/evidence/dry-lake/review/desktop/condition.png",
       "chapter": 2,
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0578,
-          "boxShare": 0.0578,
-          "visible": 229230,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        }
-      },
+      "rows": {},
       "region": [
         98,
         0,
@@ -97,16 +73,7 @@
       "size": "1440x900 at DPR 1.75",
       "file": ".rundown/evidence/dry-lake/review/desktop/measurements.png",
       "chapter": 3,
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.072,
-          "boxShare": 0.072,
-          "visible": 285857,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        }
-      },
+      "rows": {},
       "region": [
         98,
         0,
@@ -120,16 +87,7 @@
       "size": "1440x900 at DPR 1.75",
       "file": ".rundown/evidence/dry-lake/review/desktop/sale.png",
       "chapter": 4,
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0549,
-          "boxShare": 0.0549,
-          "visible": 218029,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        }
-      },
+      "rows": {},
       "region": [
         98,
         0,

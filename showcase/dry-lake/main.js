@@ -11,6 +11,7 @@
 
 import { readPrefs } from '../../src/prefs/index.js';
 import { createGauge, VIEWS, examinationPath } from './gauge.js';
+import { examinationProgress, reducedMotionFrame, patchPoints } from './examination.js';
 import { pickTier, SOFTWARE } from './tiers.js';
 
 const root = document.documentElement;
@@ -21,7 +22,6 @@ const failure = document.getElementById('failure');
 
 const SECTIONS = ['lot', 'provenance', 'condition', 'measurements', 'sale'];
 const NAMES = ['Lot', 'Provenance', 'Condition', 'Measurements', 'Sale'];
-const MM = 0.001;
 
 const hooks = {
   canvasCreated: false,
@@ -145,7 +145,9 @@ function useLinePlates(record, reason) {
     if (!moment) return hooks.state();
     const box = moment.getBoundingClientRect();
     const top = box.top + window.scrollY;
-    window.scrollTo({ top: top + Math.max(0, Math.min(1, Number(p) || 0)) * Math.max(1, box.height - innerHeight), behavior: 'instant' });
+    const span = Math.max(1, box.height - innerHeight);
+    const target = top + Math.max(0, Math.min(1, Number(p) || 0)) * span - innerHeight / 2;
+    window.scrollTo({ top: Math.max(0, target), behavior: 'instant' });
     return { ...hooks.state(), p: Number(p) };
   };
   hooks.settle = () => hooks.state();
@@ -216,11 +218,7 @@ function boot(record) {
   const moment = document.getElementById('moment');
   const chips = [...document.querySelectorAll('.chip')];
   const path = examinationPath(record);
-  const patchPoints = {
-    A: [-0.0559, record.height * MM / 2 - record.bezel * MM / 2 - 10 * MM + 0.0559, record.depth * MM / 2 + 0.0228],
-    B: [-0.0559, record.height * MM / 2 - record.bezel * MM / 2 - 10 * MM - 0.0559, record.depth * MM / 2 + 0.0228],
-    C: [record.width * MM / 2 - 35 * MM, -record.height * MM / 2 + 0.045, record.depth * MM / 2 + 0.0268],
-  };
+  const patches = patchPoints(record);
 
   let dpr = 1;
   let cssW = 1;
@@ -228,6 +226,7 @@ function boot(record) {
   let paused = false;
   let scheduled = 0;
   let lastChapter = -1;
+  let lastDrawKey = '';
 
   function resize() {
     cssW = Math.max(1, stage.clientWidth);
@@ -258,19 +257,19 @@ function boot(record) {
   function examProgress() {
     if (!moment) return { active: false, p: 0 };
     const box = moment.getBoundingClientRect();
-    const top = box.top + window.scrollY;
-    const centre = window.scrollY + cssH * 0.5;
-    const p = Math.min(1, Math.max(0, (centre - top) / Math.max(1, box.height - cssH)));
-    return { active: centre >= top && centre <= top + box.height, p };
+    return examinationProgress({ top: box.top + window.scrollY, height: box.height, scrollY: window.scrollY, viewport: cssH });
   }
 
   function chipPosition(chip, pose) {
-    const point = patchPoints[chip.getAttribute('data-chip')];
-    if (!point) return;
+    const point = patches[chip.getAttribute('data-chip')];
+    if (!point) return false;
     const at = gauge.project({ eye: [pose.position.x, pose.position.y, pose.position.z], target: [pose.target.x, pose.target.y, pose.target.z] }, point, cssW, cssH);
-    if (!at) return;
+    // A label whose patch has left the frame is not clamped to the edge: a chip pinned to the top
+    // would sit on the plate number and say the wrong thing. It returns on the pull-back.
+    if (!at || at.x < 8 || at.x > cssW - 8 || at.y < 8 || at.y > cssH - 8) return false;
     chip.style.left = `${Math.round(Math.min(cssW - 140, Math.max(12, at.x)))}px`;
     chip.style.top = `${Math.round(Math.min(cssH - 48, Math.max(12, at.y)))}px`;
+    return true;
   }
 
   function draw() {
@@ -279,12 +278,17 @@ function boot(record) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     const exam = examProgress();
     if (exam.active) {
-      gauge.drawExamination({ x: 0, y: 0, w: canvas.width, h: canvas.height }, exam.p);
-      const pose = path.sample(exam.p);
+      // Reduced motion holds one still at 0.20 with every chip legible; the reader's scroll does not
+      // move the object. The still is the same frame the print twin prints.
+      const still = reducedMotion ? reducedMotionFrame() : null;
+      const p = still ? still.p : exam.p;
+      gauge.drawExamination({ x: 0, y: 0, w: canvas.width, h: canvas.height }, p);
+      const pose = path.sample(p);
       for (const chip of chips) {
         const show = Number(chip.getAttribute('data-show') ?? 1);
-        chip.setAttribute('data-on', exam.p >= show ? 'true' : 'false');
-        if (exam.p >= show) chipPosition(chip, pose);
+        const on = still ? true : p >= show;
+        const placed = on ? chipPosition(chip, pose) : false;
+        chip.setAttribute('data-on', placed ? 'true' : 'false');
       }
       hooks.draws += 1;
       hooks.frames = hooks.draws;
@@ -311,7 +315,14 @@ function boot(record) {
   }
 
   function schedule() {
-    if (reducedMotion || paused) {
+    if (paused) return;
+    if (reducedMotion) {
+      // One static frame per selection: a scroll inside the same section or the same moment does
+      // not redraw. The examination is a still at 0.20, so travel is not a frame either.
+      const exam = examProgress();
+      const key = exam.active ? 'exam' : `chapter:${lastChapter}`;
+      if (key === lastDrawKey) return;
+      lastDrawKey = key;
       draw();
       return;
     }
@@ -379,6 +390,7 @@ function boot(record) {
 
   resize();
   draw();
+  lastDrawKey = reducedMotion ? 'chapter:0' : '';
   canvas.classList.add('on');
   hooks.chapter = 0;
   trackDocument();
@@ -398,10 +410,10 @@ function boot(record) {
     if (!moment) return hooks.state();
     const box = moment.getBoundingClientRect();
     const top = box.top + window.scrollY;
-    const target = top + Math.max(0, Math.min(1, Number(p) || 0)) * Math.max(1, box.height - cssH);
-    window.scrollTo({ top: target, behavior: 'instant' });
+    const span = Math.max(1, box.height - cssH);
+    const target = top + Math.max(0, Math.min(1, Number(p) || 0)) * span - cssH / 2;
+    window.scrollTo({ top: Math.max(0, target), behavior: 'instant' });
     onScroll();
-    draw();
     return { ...hooks.state(), p: examProgress().p };
   };
   hooks.settle = () => { scheduled = 0; draw(); hooks.frames = hooks.draws; return hooks.state(); };

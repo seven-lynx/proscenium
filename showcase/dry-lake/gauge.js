@@ -54,11 +54,11 @@ export function examinationPath(record) {
   });
   return createCameraPath([
     key(0.00, -35, 0, 1.40, [0, 0, 0]),
-    key(0.20, 0, 0, 1.18, [0, 0.02, 0]),
+    key(0.20, 0, 0, 1.55, [0, 0, 0]),
     key(0.42, 6, 2, 0.62, [0, bezelY, record.depth * MM / 2]),
     key(0.62, 12, 3, 0.60, [-0.05, -0.10, record.depth * MM / 2]),
     key(0.78, 18, 2, 0.62, [wellX, wellY + 0.06, record.depth * MM / 2]),
-    key(1.00, -35, 0, 1.45, [0, 0, 0]),
+    key(1.00, -35, 0, 1.90, [0, 0, 0]),
   ]);
 }
 
@@ -144,9 +144,11 @@ vec2 map(vec3 p) {
   float ring = max(sdCylZ(bezel, 0.011, 0.084), -sdCylZ(bezel, 0.016, 0.074));
   res = opU(res, vec2(ring, 4.0));
 
-  // The dial sits recessed 4 mm; the glass is a 4 mm disc over it.
-  res = opU(res, vec2(sdCylZ(p - vec3(0.0, u_bezelY, halfDepth - 0.002), 0.002, 0.074), 2.0));
-  res = opU(res, vec2(sdCylZ(p - vec3(0.0, u_bezelY, halfDepth + 0.010), 0.002, 0.074), 3.0));
+  // The dial sits in a 4 mm recess under clear glass. The glass is drawn as the sheen on the dial,
+  // not as a second opaque disc: a clear cover that hides the face is not clear.
+  float recess = sdCylZ(p - vec3(0.0, u_bezelY, halfDepth), 0.008, 0.074);
+  res.x = max(res.x, -recess);
+  res = opU(res, vec2(sdCylZ(p - vec3(0.0, u_bezelY, halfDepth - 0.008), 0.002, 0.074), 2.0));
 
   // The float well at the lower right: bore 60 mm, 240 mm long, 45 mm above the base.
   vec3 well = p - vec3(halfWidth - 0.035, -halfHeight + 0.165, halfDepth + 0.020);
@@ -228,16 +230,16 @@ void main() {
     vec3 n = normalAt(p);
     float key = max(dot(n, light), 0.0);
     float fill = u_fill * (0.5 + 0.5 * n.y);
-    vec3 albedo = material > 4.5 ? BRASS : material > 3.5 ? PATCH : material > 2.5 ? vec3(0.20, 0.24, 0.25) : material > 1.5 ? DIAL : IRON;
+    vec3 albedo = material > 4.5 ? BRASS : material > 3.5 ? PATCH : material > 1.5 ? DIAL : IRON;
     colour = albedo * (0.55 + 0.55 * key + fill);
-    if (material > 2.5 && material < 3.5) {
-      vec3 halfDir = normalize(light + (-ray));
-      colour += vec3(0.55) * pow(max(dot(n, halfDir), 0.0), 48.0);
-    }
     if (material > 1.5 && material < 2.5) {
-      colour = mix(colour, PAPER, 0.55);
-      float tick = step(0.965, fract(atan(p.y - u_bezelY, p.x) * 4.7));
+      colour = mix(colour, PAPER, 0.75);
+      float angle = atan(p.y - u_bezelY, p.x) / 6.2831853 + 0.5;
+      float radius = length(p.xy - vec2(0.0, u_bezelY));
+      float tick = step(0.86, fract(angle * 30.0)) * step(0.052, radius) * step(radius, 0.070);
       colour = mix(colour, DIAL * 0.25, tick * 0.8);
+      vec3 halfDir = normalize(light + (-ray));
+      colour += vec3(0.30) * pow(max(dot(n, halfDir), 0.0), 64.0);
     }
 #if SHADOW
     colour *= shadowAt(p + n * 0.002, light);
