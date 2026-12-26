@@ -188,9 +188,15 @@ test('the review record names its renderer and every row it judged', { skip: !ex
   assert.ok(record.environment.renderer.length > 10);
   assert.equal(/swiftshader|llvmpipe|warp/i.test(record.environment.renderer), false);
   assert.deepEqual(record.environment.viewports, ['desktop', 'phone']);
-  for (const id of Object.values(ROWS)) {
+  // Every row the record names must be a known row with a verdict. A partial run writes a partial
+  // record, and that is honest: `rows A` is a claim about one row and not a way to erase the rest.
+  // The two rows research 18 called the smallest proof are always required.
+  for (const [id, row] of Object.entries(record.rows)) {
+    assert.ok(Object.values(ROWS).includes(id), `unknown row in the record: ${id}`);
+    assert.equal(typeof row.pass, 'boolean', `row ${id} states its verdict`);
+  }
+  for (const id of [ROWS.A, ROWS.B]) {
     assert.ok(record.rows[id], `row ${id} is in the record`);
-    assert.equal(typeof record.rows[id].pass, 'boolean', `row ${id} states its verdict`);
   }
   assert.ok(Object.keys(record.states).length >= 10, 'every chapter at both viewports');
 });

@@ -3,9 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T07:49:23.903Z",
+    "measuredAt": "2026-12-26T08:06:37.086Z",
     "viewports": [
-      "desktop"
+      "desktop",
+      "phone"
     ],
     "dpr": 1.75,
     "browser": "Chrome headless=new, ANGLE D3D11, fresh profile per viewport",
@@ -13,19 +14,19 @@
   },
   "rows": {
     "ink-structure": {
-      "states": 6,
-      "failing": 5,
+      "states": 12,
+      "failing": 10,
       "pass": false,
-      "detail": "1984 px of ink on the frame edge (826 right, 0 bottom); nav band 87 px at 2.2x the 39.5 px median; run 134 px at 3.23x the 41.5 px median; ink share 0.80% outside 1.5 to 14%",
-      "measured": "ink 0.80-5.42%, edge 1984 px",
+      "detail": "run 339 px at 48.43x the 7 px median; run 134 px at 3.23x the 41.5 px median; ink share 0.80% outside 1.5 to 14%",
+      "measured": "ink 0.80-9.99%, edge 1600 px",
       "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
     },
     "contrast-on-surface": {
-      "states": 6,
-      "failing": 3,
+      "states": 12,
+      "failing": 7,
       "pass": false,
-      "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (1 of 8); 2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 8); 2.12:1 on a line 35.4 px tall, under 3:1 (4 of 15)",
-      "measured": "min 2.12:1, 7 line(s) under",
+      "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 9); 2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 8); 2.12:1 on a line 35.4 px tall, under 3:1 (4 of 15)",
+      "measured": "min 2.12:1, 17 line(s) under",
       "target": ">= 4.5:1 text, >= 3:1 large"
     }
   },
@@ -107,39 +108,37 @@
       "chapter": 1,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0542,
-          "inkPixels": 215009,
+          "inkShare": 0.047,
+          "inkPixels": 186561,
           "ground": 0.0391,
-          "edgePixels": 1984,
+          "edgePixels": 0,
           "edges": {
-            "left": 1158,
-            "right": 826,
+            "left": 0,
+            "right": 0,
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 1118,
-          "runs": 49,
-          "longestRun": 33,
-          "medianRun": 25,
+          "densestRow": 675,
+          "runs": 60,
+          "longestRun": 339,
+          "medianRun": 7,
           "navBands": [
             25,
             20,
-            87,
+            25,
             26,
-            62,
-            53,
-            68,
+            18,
             15
           ],
-          "maxBand": 87,
-          "medianBand": 39.5,
-          "bandRatio": 2.2,
+          "maxBand": 26,
+          "medianBand": 22.5,
+          "bandRatio": 1.16,
           "columns": 2520,
           "pass": false,
-          "detail": "1984 px of ink on the frame edge (826 right, 0 bottom); nav band 87 px at 2.2x the 39.5 px median"
+          "detail": "run 339 px at 48.43x the 7 px median"
         },
         "contrast-on-surface": {
-          "lines": 8,
+          "lines": 9,
           "worst": {
             "ratio": 2.12,
             "box": {
@@ -162,7 +161,7 @@
             ],
             "large": false
           },
-          "failing": 1,
+          "failing": 2,
           "failingBoxes": [
             {
               "ratio": 2.12,
@@ -175,11 +174,23 @@
                 "fill": 0.234
               },
               "min": 4.5
+            },
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 49,
+                "y": 399,
+                "w": 91,
+                "h": 90,
+                "ink": 608,
+                "fill": 0.074
+              },
+              "min": 3
             }
           ],
           "min": 2.12,
           "pass": false,
-          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (1 of 8)"
+          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 9)"
         }
       }
     },
@@ -192,7 +203,7 @@
       "rows": {
         "ink-structure": {
           "inkShare": 0.0298,
-          "inkPixels": 118259,
+          "inkPixels": 118240,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -286,7 +297,7 @@
       "rows": {
         "ink-structure": {
           "inkShare": 0.008,
-          "inkPixels": 31869,
+          "inkPixels": 31866,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -403,8 +414,8 @@
       "chapter": 4,
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0109,
-          "inkPixels": 43239,
+          "inkShare": 0.0087,
+          "inkPixels": 34601,
           "ground": 0.0391,
           "edgePixels": 0,
           "edges": {
@@ -415,18 +426,22 @@
           },
           "densestRow": 241,
           "runs": 1,
-          "longestRun": 1936,
-          "medianRun": 1936,
+          "longestRun": 1668,
+          "medianRun": 1668,
           "navBands": [
-            1099,
+            25,
+            20,
+            25,
+            26,
+            18,
             15
           ],
-          "maxBand": 1099,
-          "medianBand": 557,
-          "bandRatio": 1.97,
+          "maxBand": 26,
+          "medianBand": 22.5,
+          "bandRatio": 1.16,
           "columns": 2520,
           "pass": false,
-          "detail": "ink share 1.09% outside 1.5 to 14%; nav band 1099 px at 1.97x the 557 px median"
+          "detail": "ink share 0.87% outside 1.5 to 14%"
         },
         "contrast-on-surface": {
           "lines": 4,
@@ -521,6 +536,534 @@
           "detail": ""
         }
       }
+    },
+    "phone/chapter-1": {
+      "id": "chapter-1",
+      "viewport": "phone",
+      "size": "390x844 at DPR 1.75",
+      "file": ".rundown/evidence/counterform/review/phone/chapter-1.png",
+      "chapter": 0,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.091,
+          "inkPixels": 91757,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 157,
+          "runs": 1,
+          "longestRun": 201,
+          "medianRun": 201,
+          "navBands": [
+            25,
+            20,
+            26,
+            26,
+            18,
+            15
+          ],
+          "maxBand": 26,
+          "medianBand": 22.5,
+          "bandRatio": 1.16,
+          "columns": 683,
+          "pass": true,
+          "detail": ""
+        },
+        "contrast-on-surface": {
+          "lines": 3,
+          "worst": {
+            "ratio": 6.83,
+            "box": {
+              "x": 43,
+              "y": 1396,
+              "w": 71,
+              "h": 32,
+              "ink": 500,
+              "fill": 0.22
+            },
+            "text": [
+              153,
+              151,
+              148
+            ],
+            "surface": [
+              8,
+              9,
+              12
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6.83,
+          "pass": true,
+          "detail": ""
+        }
+      }
+    },
+    "phone/chapter-2": {
+      "id": "chapter-2",
+      "viewport": "phone",
+      "size": "390x844 at DPR 1.75",
+      "file": ".rundown/evidence/counterform/review/phone/chapter-2.png",
+      "chapter": 1,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0999,
+          "inkPixels": 100817,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 610,
+          "runs": 6,
+          "longestRun": 286,
+          "medianRun": 18.5,
+          "navBands": [
+            25,
+            62,
+            26,
+            328,
+            6,
+            30,
+            15
+          ],
+          "maxBand": 328,
+          "medianBand": 26,
+          "bandRatio": 12.62,
+          "columns": 683,
+          "pass": false,
+          "detail": "nav band 328 px at 12.62x the 26 px median; run 286 px at 15.46x the 18.5 px median"
+        },
+        "contrast-on-surface": {
+          "lines": 8,
+          "worst": {
+            "ratio": 2.12,
+            "box": {
+              "x": 50,
+              "y": 261,
+              "w": 135,
+              "h": 25,
+              "ink": 791,
+              "fill": 0.234
+            },
+            "text": [
+              69,
+              70,
+              76
+            ],
+            "surface": [
+              8,
+              9,
+              12
+            ],
+            "large": false
+          },
+          "failing": 2,
+          "failingBoxes": [
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 50,
+                "y": 261,
+                "w": 135,
+                "h": 25,
+                "ink": 791,
+                "fill": 0.234
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 49,
+                "y": 464,
+                "w": 91,
+                "h": 25,
+                "ink": 609,
+                "fill": 0.268
+              },
+              "min": 4.5
+            }
+          ],
+          "min": 2.12,
+          "pass": false,
+          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 8)"
+        }
+      }
+    },
+    "phone/chapter-3": {
+      "id": "chapter-3",
+      "viewport": "phone",
+      "size": "390x844 at DPR 1.75",
+      "file": ".rundown/evidence/counterform/review/phone/chapter-3.png",
+      "chapter": 2,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0546,
+          "inkPixels": 55123,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 819,
+          "runs": 4,
+          "longestRun": 124,
+          "medianRun": 78,
+          "navBands": [
+            25,
+            20,
+            26,
+            26,
+            269,
+            15
+          ],
+          "maxBand": 269,
+          "medianBand": 25.5,
+          "bandRatio": 10.55,
+          "columns": 683,
+          "pass": false,
+          "detail": "nav band 269 px at 10.55x the 25.5 px median"
+        },
+        "contrast-on-surface": {
+          "lines": 7,
+          "worst": {
+            "ratio": 2.12,
+            "box": {
+              "x": 50,
+              "y": 261,
+              "w": 135,
+              "h": 25,
+              "ink": 791,
+              "fill": 0.234
+            },
+            "text": [
+              69,
+              70,
+              76
+            ],
+            "surface": [
+              8,
+              9,
+              12
+            ],
+            "large": false
+          },
+          "failing": 2,
+          "failingBoxes": [
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 50,
+                "y": 261,
+                "w": 135,
+                "h": 25,
+                "ink": 791,
+                "fill": 0.234
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 50,
+                "y": 362,
+                "w": 135,
+                "h": 20,
+                "ink": 683,
+                "fill": 0.253
+              },
+              "min": 4.5
+            }
+          ],
+          "min": 2.12,
+          "pass": false,
+          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (2 of 7)"
+        }
+      }
+    },
+    "phone/chapter-4": {
+      "id": "chapter-4",
+      "viewport": "phone",
+      "size": "390x844 at DPR 1.75",
+      "file": ".rundown/evidence/counterform/review/phone/chapter-4.png",
+      "chapter": 3,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0212,
+          "inkPixels": 21340,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 431,
+          "runs": 39,
+          "longestRun": 13,
+          "medianRun": 9,
+          "navBands": [
+            49,
+            18,
+            23,
+            20,
+            18,
+            18,
+            31,
+            23,
+            26,
+            18,
+            15
+          ],
+          "maxBand": 49,
+          "medianBand": 20,
+          "bandRatio": 2.45,
+          "columns": 683,
+          "pass": false,
+          "detail": "nav band 49 px at 2.45x the 20 px median"
+        },
+        "contrast-on-surface": {
+          "lines": 12,
+          "worst": {
+            "ratio": 2.12,
+            "box": {
+              "x": 50,
+              "y": 362,
+              "w": 135,
+              "h": 20,
+              "ink": 683,
+              "fill": 0.253
+            },
+            "text": [
+              69,
+              70,
+              76
+            ],
+            "surface": [
+              8,
+              9,
+              12
+            ],
+            "large": false
+          },
+          "failing": 2,
+          "failingBoxes": [
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 50,
+                "y": 362,
+                "w": 135,
+                "h": 20,
+                "ink": 683,
+                "fill": 0.253
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 50,
+                "y": 668,
+                "w": 105,
+                "h": 18,
+                "ink": 595,
+                "fill": 0.315
+              },
+              "min": 4.5
+            }
+          ],
+          "min": 2.12,
+          "pass": false,
+          "detail": "2.12:1 on a line 11.4 px tall, under 4.5:1 (2 of 12)"
+        }
+      }
+    },
+    "phone/chapter-5": {
+      "id": "chapter-5",
+      "viewport": "phone",
+      "size": "390x844 at DPR 1.75",
+      "file": ".rundown/evidence/counterform/review/phone/chapter-5.png",
+      "chapter": 4,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0132,
+          "inkPixels": 13364,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 224,
+          "runs": 1,
+          "longestRun": 494,
+          "medianRun": 494,
+          "navBands": [
+            5,
+            25,
+            20,
+            26,
+            26,
+            18,
+            3,
+            5,
+            15
+          ],
+          "maxBand": 26,
+          "medianBand": 18,
+          "bandRatio": 1.44,
+          "columns": 683,
+          "pass": false,
+          "detail": "ink share 1.32% outside 1.5 to 14%; nav band 26 px at 1.44x the 18 px median"
+        },
+        "contrast-on-surface": {
+          "lines": 7,
+          "worst": {
+            "ratio": 2.12,
+            "box": {
+              "x": 50,
+              "y": 261,
+              "w": 135,
+              "h": 25,
+              "ink": 791,
+              "fill": 0.234
+            },
+            "text": [
+              69,
+              70,
+              76
+            ],
+            "surface": [
+              8,
+              9,
+              12
+            ],
+            "large": false
+          },
+          "failing": 3,
+          "failingBoxes": [
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 50,
+                "y": 261,
+                "w": 135,
+                "h": 25,
+                "ink": 791,
+                "fill": 0.234
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 50,
+                "y": 362,
+                "w": 135,
+                "h": 20,
+                "ink": 683,
+                "fill": 0.253
+              },
+              "min": 4.5
+            },
+            {
+              "ratio": 2.12,
+              "box": {
+                "x": 49,
+                "y": 464,
+                "w": 91,
+                "h": 25,
+                "ink": 609,
+                "fill": 0.268
+              },
+              "min": 4.5
+            }
+          ],
+          "min": 2.12,
+          "pass": false,
+          "detail": "2.12:1 on a line 14.3 px tall, under 4.5:1 (3 of 7)"
+        }
+      }
+    },
+    "phone/reduced-motion": {
+      "id": "reduced-motion",
+      "viewport": "phone",
+      "size": "390x844 at DPR 1.75",
+      "file": ".rundown/evidence/counterform/review/phone/reduced-motion.png",
+      "chapter": null,
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0698,
+          "inkPixels": 70428,
+          "ground": 0.0391,
+          "edgePixels": 1600,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 1600
+          },
+          "densestRow": 1286,
+          "runs": 37,
+          "longestRun": 14,
+          "medianRun": 11,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 683,
+          "pass": false,
+          "detail": "1600 px of ink on the frame edge (0 right, 1600 bottom)"
+        },
+        "contrast-on-surface": {
+          "lines": 20,
+          "worst": {
+            "ratio": 6.83,
+            "box": {
+              "x": 42,
+              "y": 98,
+              "w": 562,
+              "h": 229,
+              "ink": 14913,
+              "fill": 0.116
+            },
+            "text": [
+              153,
+              151,
+              148
+            ],
+            "surface": [
+              8,
+              9,
+              12
+            ],
+            "large": true
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 6.83,
+          "pass": true,
+          "detail": ""
+        }
+      }
     }
   },
   "files": [
@@ -529,6 +1072,12 @@
     ".rundown/evidence/counterform/review/desktop/chapter-3.png",
     ".rundown/evidence/counterform/review/desktop/chapter-4.png",
     ".rundown/evidence/counterform/review/desktop/chapter-5.png",
-    ".rundown/evidence/counterform/review/desktop/reduced-motion.png"
+    ".rundown/evidence/counterform/review/desktop/reduced-motion.png",
+    ".rundown/evidence/counterform/review/phone/chapter-1.png",
+    ".rundown/evidence/counterform/review/phone/chapter-2.png",
+    ".rundown/evidence/counterform/review/phone/chapter-3.png",
+    ".rundown/evidence/counterform/review/phone/chapter-4.png",
+    ".rundown/evidence/counterform/review/phone/chapter-5.png",
+    ".rundown/evidence/counterform/review/phone/reduced-motion.png"
   ]
 }

@@ -104,3 +104,40 @@ export function counterBox(layout, char, { x = 0, y = 0, z = 0 } = {}) {
     areaRatio: clamp01((glyph.w * glyph.h) / Math.max(1e-6, glyph.w * glyph.h)),
   };
 }
+
+/**
+ * v3 W1: the content box, computed from the grid constants. The rail is the left column the
+ * chapter labels live in and the mark is the right margin; nothing the content pass draws may
+ * appear outside this box, and the box is the same one the layout uses, so the scissor cannot
+ * disagree with the composition.
+ *
+ * `GRID` is one place: rail 320 on the desktop composition, 88 on the phone one, and a 24 px
+ * right margin at both. A viewport narrower than rail + margin + one column collapses to a
+ * zero-width box rather than a negative one, and `scissorFor` then draws nothing.
+ */
+export const GRID = Object.freeze({
+  desktop: Object.freeze({ rail: 320, right: 24, top: 0, bottom: 0 }),
+  phone: Object.freeze({ rail: 88, right: 20, top: 0, bottom: 0 }),
+});
+
+export function contentBox({ width, height, breakpoint = 700, grid = GRID } = {}) {
+  if (!(width > 0) || !(height > 0)) throw new TypeError('contentBox: width and height must be positive');
+  const chosen = width < breakpoint ? grid.phone : grid.desktop;
+  const w = Math.max(0, width - chosen.rail - chosen.right);
+  const h = Math.max(0, height - chosen.top - chosen.bottom);
+  return { x: chosen.rail, y: chosen.top, w, h };
+}
+
+/**
+ * The box in WebGL's own units: device pixels with the origin at the bottom left. The y flip is
+ * the only place the two coordinate systems meet, so it lives here and not in the render loop.
+ */
+export function scissorFor(box, height, dpr = 1) {
+  if (!(height > 0) || !(dpr > 0)) throw new TypeError('scissorFor: height and dpr must be positive');
+  return {
+    x: Math.round(box.x * dpr),
+    y: Math.round((height - box.y - box.h) * dpr),
+    w: Math.round(box.w * dpr),
+    h: Math.round(box.h * dpr),
+  };
+}

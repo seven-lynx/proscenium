@@ -20,7 +20,7 @@ import {
   setChapter,
   wheel,
 } from './journey.js';
-import { layoutFor, readAtlas, screenRange, texelRatio } from './atlas.js';
+import { contentBox, layoutFor, readAtlas, screenRange, scissorFor, texelRatio } from './atlas.js';
 import { FOCAL_Z, apparentScale, fieldGlyphs } from './stroke.js';
 import { counterFan, counterPose, createCounter, occludes } from './counter.js';
 import { familyWall, weightShift } from './weight.js';
@@ -724,6 +724,13 @@ function boot() {
     const view = lookAt(camera.position, camera.lookAt, [0, 1, 0]);
     const viewProj = multiply(projection, view);
 
+    // The content pass is scissored to the box the layout uses (v3 W1): nothing the chapters draw
+    // can appear under the rail or past the right margin, so a type row cannot run out of the
+    // picture and the review harness's edge-ink row is zero by construction rather than by care.
+    const box = contentBox({ width: cssWidth, height: cssHeight });
+    const scissor = scissorFor(box, cssHeight, dpr);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(scissor.x, scissor.y, scissor.w, scissor.h);
     const flat = sceneQuads(state);
     drawSolid(flat, viewProj);
     const glyphs = fieldVerts(state);
@@ -734,6 +741,8 @@ function boot() {
     drawText(prose, viewProj, 15);
     const volume = counterVerts(state);
     drawSolid(volume, viewProj);
+    // The chrome pass is not clipped: the strip sits at the frame's edge by design.
+    gl.disable(gl.SCISSOR_TEST);
 
     const overlayMatrix = ortho(cssWidth, cssHeight);
     gl.disable(gl.DEPTH_TEST);
