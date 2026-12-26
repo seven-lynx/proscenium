@@ -479,6 +479,33 @@ async function measureAccessibility(cdp, base) {
     && mirror.focus === 3
     && mirror.label.includes(`chapter ${mirror.chapter + 1}`);
 
+  // Deep link, live region and history: a chapter URL opens at that chapter,
+  // and back and forward return to visited chapters without a reload.
+  await openPage(cdp, base, { query: `?measure=links&cb=${Date.now()}#chapter-4` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'deep link first frame');
+  const deep = await evaluate(cdp, `({
+    chapter: window.__CF__.mirror().chapter,
+    hash: location.hash,
+    live: document.getElementById('live').textContent,
+  })`, 'deep link');
+  await evaluate(cdp, 'window.__CF__.activateLabel(4)', 'activate fifth chapter');
+  await sleep(250);
+  const atFive = await evaluate(cdp, '({ chapter: window.__CF__.mirror().chapter, hash: location.hash })', 'at five');
+  await evaluate(cdp, 'history.back()', 'history back');
+  await sleep(600);
+  const afterBack = await evaluate(cdp, `({
+    chapter: window.__CF__.mirror().chapter,
+    hash: location.hash,
+    live: document.getElementById('live').textContent,
+  })`, 'after back');
+  await evaluate(cdp, 'history.forward()', 'history forward');
+  await sleep(600);
+  const afterForward = await evaluate(cdp, '({ chapter: window.__CF__.mirror().chapter, hash: location.hash })', 'after forward');
+  const linksPass = deep.chapter === 3 && deep.hash === '#chapter-4' && deep.live.includes('Chapter 4')
+    && atFive.chapter === 4 && atFive.hash === '#chapter-5'
+    && afterBack.chapter === 3 && afterBack.hash === '#chapter-4' && afterBack.live.includes('Chapter 4')
+    && afterForward.chapter === 4 && afterForward.hash === '#chapter-5';
+
   await openPage(cdp, base, { reducedMotion: true, query: `?measure=a11y-reduced&cb=${Date.now()}` });
   await waitFor(cdp, 'window.__CF__ && window.__CF__.fallback === "reduced-motion"', 15000, 'reduced boot');
   const reducedState = await evaluate(cdp, `(() => {
@@ -499,17 +526,19 @@ async function measureAccessibility(cdp, base) {
   const violations = [...canvasViolations, ...reducedViolations];
   const critical = violations.filter((violation) => violation.impact === 'critical').length;
   const serious = violations.filter((violation) => violation.impact === 'serious').length;
-  const pass = critical === 0 && serious === 0 && keyboardParity && targets44 && mirrorInSync && twinReachable && reducedPath;
+  const pass = critical === 0 && serious === 0 && keyboardParity && targets44 && mirrorInSync && linksPass && twinReachable && reducedPath;
   return {
     pass,
-    audit: { pass, keyboardParity, targets44, mirrorInSync, twinReachable, reducedPath },
+    audit: { pass, keyboardParity, targets44, mirrorInSync, linksPass, twinReachable, reducedPath },
     axe: { critical, serious, violations },
     keyboardParity,
     targets44,
     mirrorInSync,
+    linksPass,
     twinReachable,
     reducedPath,
     keyboard: { order, orderOk, focusedRing, afterEnter, afterSpace },
+    links: { deep, atFive, afterBack, afterForward },
     mirror,
     targets,
   };

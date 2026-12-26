@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T02:47:51.156Z",
+    "measuredAt": "2026-12-26T02:50:28.961Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "6095b00d56eb2f2185574721cfb07f7c2801ef6b6895058713888d1709331d1a"
+    "bundleSha256": "5346fe9085a24cc986d5b13979fa806fcfd31240217ff56ec5e6ee85ce57ec08"
   },
   "rows": {
     "first-frame": {
@@ -155,6 +155,7 @@
         "keyboardParity": true,
         "targets44": true,
         "mirrorInSync": true,
+        "linksPass": true,
         "twinReachable": true,
         "reducedPath": true
       },
@@ -166,6 +167,7 @@
       "keyboardParity": true,
       "targets44": true,
       "mirrorInSync": true,
+      "linksPass": true,
       "twinReachable": true,
       "reducedPath": true,
       "keyboard": {
@@ -185,6 +187,26 @@
         "afterSpace": {
           "chapter": 3,
           "hash": "#chapter-4"
+        }
+      },
+      "links": {
+        "deep": {
+          "chapter": 3,
+          "hash": "#chapter-4",
+          "live": "Chapter 4 of 5: Margin"
+        },
+        "atFive": {
+          "chapter": 4,
+          "hash": "#chapter-5"
+        },
+        "afterBack": {
+          "chapter": 3,
+          "hash": "#chapter-4",
+          "live": "Chapter 4 of 5: Margin"
+        },
+        "afterForward": {
+          "chapter": 4,
+          "hash": "#chapter-5"
         }
       },
       "mirror": {

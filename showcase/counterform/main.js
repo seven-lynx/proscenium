@@ -36,6 +36,8 @@ import {
   focusStep,
   pick,
 } from './controls.js';
+import { createAnnouncer, mirrorState } from './shell.js';
+import { chapterFromState, commitChapter, initialChapter } from './links.js';
 
 const root = document.documentElement;
 const stageBox = document.getElementById('stage-box');
@@ -78,11 +80,6 @@ if (reducedMotion) {
   twinMode('no-webgl2');
 } else {
   boot();
-}
-
-function hashChapter() {
-  const match = /^#chapter-([1-5])$/.exec(window.location.hash);
-  return match ? Number(match[1]) - 1 : 0;
 }
 
 function boot() {
@@ -290,7 +287,9 @@ function boot() {
     });
 
   const journey = createJourney({ reducedMotion: false });
-  setChapter(journey, hashChapter());
+  const announcer = createAnnouncer();
+  setChapter(journey, initialChapter(window.location.hash));
+  commitChapter(window.history, journey.chapter, CHAPTERS.length, { replace: true });
   let introMs = 0;
   let lastFrame = performance.now();
   let firstDrawn = false;
@@ -727,7 +726,21 @@ function boot() {
     if (handled !== 0) event.preventDefault();
   });
 
-  window.addEventListener('hashchange', () => setChapter(journey, hashChapter()));
+  let suppressCommitFor = -1;
+  window.addEventListener('hashchange', () => {
+    const index = initialChapter(window.location.hash);
+    if (index !== journey.chapter) suppressCommitFor = index;
+    setChapter(journey, index);
+    syncMirror();
+    announceChapter();
+  });
+  window.addEventListener('popstate', (event) => {
+    const index = chapterFromState(event.state, window.location.hash, CHAPTERS.length);
+    if (index !== journey.chapter) suppressCommitFor = index;
+    setChapter(journey, index);
+    syncMirror();
+    announceChapter();
+  });
   window.addEventListener('resize', resize);
   document.addEventListener('selectionchange', () => {
     const selection = window.getSelection();
@@ -744,21 +757,26 @@ function boot() {
   const links = [1, 2, 3, 4, 5].map((index) => document.getElementById(`chapter-link-${index}`));
 
   function syncMirror() {
+    const mirror = mirrorState({ chapter: journey.chapter, focus: focusIndex < 0 ? journey.chapter : focusIndex });
     links.forEach((link, index) => {
-      if (link) link.setAttribute('aria-current', index === journey.chapter ? 'page' : 'false');
+      if (link) link.setAttribute('aria-current', index === mirror.ariaCurrent ? 'page' : 'false');
     });
-    if (shell) shell.setAttribute('data-chapter', String(journey.chapter + 1));
-    stageBox.setAttribute(
-      'aria-label',
-      `Counterform, chapter ${journey.chapter + 1} of ${CHAPTERS.length}: ${CHAPTERS[journey.chapter].title}`,
-    );
+    if (shell) shell.setAttribute('data-chapter', String(mirror.chapter + 1));
+    stageBox.setAttribute('aria-label', mirror.label);
+  }
+
+  function announceChapter() {
+    const message = announcer.announce(journey.chapter);
+    if (message && live) live.textContent = message;
   }
 
   function activateLabel(index) {
     const act = activation(index);
     setChapter(journey, act.chapter);
-    if (window.location.hash !== act.hash) window.location.hash = act.hash;
     syncMirror();
+    announceChapter();
+    suppressCommitFor = act.chapter;
+    commitChapter(window.history, act.chapter, CHAPTERS.length);
   }
 
   links.forEach((link, index) => {
@@ -770,6 +788,9 @@ function boot() {
     link.addEventListener('click', () => {
       setChapter(journey, index);
       syncMirror();
+      announceChapter();
+      suppressCommitFor = index;
+      commitChapter(window.history, index, CHAPTERS.length);
     });
     link.addEventListener('keydown', (event) => {
       if (event.key === ' ') {
@@ -799,6 +820,7 @@ function boot() {
     }
   });
   syncMirror();
+  announceChapter();
   let lastChapter = journey.chapter;
 
   // ---- loop ---------------------------------------------------------------
@@ -811,6 +833,9 @@ function boot() {
     if (journey.chapter !== lastChapter) {
       lastChapter = journey.chapter;
       syncMirror();
+      announceChapter();
+      if (suppressCommitFor !== journey.chapter) commitChapter(window.history, journey.chapter, CHAPTERS.length);
+      suppressCommitFor = -1;
     }
     if (status && !status.hidden) {
       status.textContent = readiness.ready ? 'Ready' : `Loading ${Math.round(readiness.progress * 100)}%`;
