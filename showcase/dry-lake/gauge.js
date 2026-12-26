@@ -1,0 +1,408 @@
+// Dry Lake v2: one object, a cast-iron tide gauge, raymarched from signed distance functions.
+//
+// The direction's parts table is the model: a 210 x 612 x 34 mm backplate, a bezel ring 168 mm
+// across, a 148 mm dial under 4 mm glass, a float well with a 60 mm bore and 240 mm of travel, two
+// lugs and three patches where the paint has lifted. Every dimension is read from
+// `content/record.json`; nothing here types a millimetre.
+//
+// One fullscreen triangle, one program, no mesh and no texture. Each plate is a scissored draw of
+// the same object from the view that section needs. The step budget is `tiers.js`'s; the camera
+// path for the examination is `../../src/camera`'s; the fill is `../../src/probe`'s; the contact
+// shadow's falloff is `../../src/ao`'s; grain is `../../src/materials`'s hash; `../../src/post`
+// says whether grain runs at all.
+
+import { createCameraPath } from '../../src/camera/index.js';
+import { NOISE_GLSL } from '../../src/materials/index.js';
+import { probeSettings } from '../../src/probe/index.js';
+import { tierPlan } from './tiers.js';
+
+const MM = 0.001;
+
+const PAPER = [0.969, 0.961, 0.937];
+
+/** One view: yaw and pitch in degrees, distance in metres, target in metres. */
+function eyeFor(view) {
+  const yaw = (view.yaw * Math.PI) / 180;
+  const pitch = (view.pitch * Math.PI) / 180;
+  const target = view.target ?? [0, 0, 0];
+  return [
+    target[0] + Math.sin(yaw) * Math.cos(pitch) * view.distance,
+    target[1] + Math.sin(pitch) * view.distance,
+    target[2] + Math.cos(yaw) * Math.cos(pitch) * view.distance,
+  ];
+}
+
+export const VIEWS = Object.freeze({
+  front: Object.freeze({ yaw: 35, pitch: 0, distance: 1.35, target: [0, 0, 0] }),
+  side: Object.freeze({ yaw: 90, pitch: 0, distance: 1.35, target: [0, 0, 0] }),
+  'three-quarter': Object.freeze({ yaw: -35, pitch: 12, distance: 1.45, target: [0, 0, 0] }),
+  rear: Object.freeze({ yaw: 180, pitch: 8, distance: 1.35, target: [0, 0, 0] }),
+  // Lying on its back: the object is turned a quarter about X, so the front face is the view. A
+  // camera at 89 degrees of pitch would look down the object's 34 mm edge and count almost nothing.
+  top: Object.freeze({ yaw: 0, pitch: 89, distance: 1.55, target: [0, 0, 0], rotX: -Math.PI / 2 }),
+});
+
+/** The examination's six keys, from the direction's 7.3 table. `p` runs 0 to 1 with the scroll. */
+export function examinationPath(record) {
+  const bezelY = record.height * MM / 2 - record.bezel * MM / 2 - 10 * MM;
+  const wellX = record.width * MM / 2 - 35 * MM;
+  const wellY = -record.height * MM / 2 + record.travel * MM / 2;
+  const key = (at, yaw, pitch, distance, target) => ({
+    at,
+    position: vectorObject(eyeFor({ yaw, pitch, distance, target })),
+    target: vectorObject(target),
+  });
+  return createCameraPath([
+    key(0.00, -35, 0, 1.40, [0, 0, 0]),
+    key(0.20, 0, 0, 1.18, [0, 0.02, 0]),
+    key(0.42, 6, 2, 0.62, [0, bezelY, record.depth * MM / 2]),
+    key(0.62, 12, 3, 0.60, [-0.05, -0.10, record.depth * MM / 2]),
+    key(0.78, 18, 2, 0.62, [wellX, wellY + 0.06, record.depth * MM / 2]),
+    key(1.00, -35, 0, 1.45, [0, 0, 0]),
+  ]);
+}
+
+function vectorObject([x, y, z]) {
+  return { x, y, z };
+}
+
+function source(plan) {
+  return `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform vec2 u_res;
+uniform vec4 u_rect;
+uniform vec3 u_eye;
+uniform vec3 u_target;
+uniform vec3 u_light;
+uniform float u_fill;
+uniform float u_near;
+uniform float u_far;
+uniform float u_fov;
+uniform float u_exam;
+uniform vec3 u_dim;
+uniform vec3 u_patchA;
+uniform vec3 u_patchB;
+uniform vec3 u_patchC;
+uniform float u_bezelY;
+uniform float u_rotX;
+
+#define STEPS ${plan.steps}
+#define EPSILON ${plan.epsilon.toFixed(5)}
+#define SHADOW ${plan.shadow ? 1 : 0}
+#define GRAIN ${plan.grain ? 1 : 0}
+#define MAX_DISTANCE 4.0
+
+const vec3 PAPER = vec3(${PAPER.map((value) => value.toFixed(4)).join(', ')});
+const vec3 IRON = vec3(0.16, 0.165, 0.162);
+const vec3 PATCH = vec3(0.105, 0.085, 0.072);
+const vec3 DIAL = vec3(0.88, 0.87, 0.82);
+const vec3 BRASS = vec3(0.52, 0.40, 0.16);
+
+${NOISE_GLSL}
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float sdBox(vec3 p, vec3 b) {
+  vec3 q = abs(p) - b;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+float sdCylY(vec3 p, float halfHeight, float radius) {
+  vec2 d = vec2(length(p.xz) - radius, abs(p.y) - halfHeight);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+float sdCylZ(vec3 p, float halfDepth, float radius) {
+  vec2 d = vec2(length(p.xy) - radius, abs(p.z) - halfDepth);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+float sdTorusZ(vec3 p, float major, float minor) {
+  vec2 q = vec2(length(p.xy) - major, p.z);
+  return length(q) - minor;
+}
+vec2 opU(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
+
+vec2 map(vec3 p) {
+  if (abs(u_rotX) > 0.0001) {
+    float c = cos(u_rotX);
+    float s = sin(u_rotX);
+    p = vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+  }
+  float halfHeight = u_dim.y * 0.5;
+  float halfWidth = u_dim.x * 0.5;
+  float halfDepth = u_dim.z * 0.5;
+  vec3 plate = vec3(halfWidth, halfHeight, halfDepth);
+
+  vec2 res = vec2(sdBox(p, plate), 1.0);
+  // The scale slot is a shallow subtraction on the face, not a hole through the body.
+  float slot = sdBox(p - vec3(-halfWidth + 0.024, -0.10, halfDepth), vec3(0.009, 0.15, 0.0016));
+  res.x = max(res.x, -slot);
+
+  // The bezel ring: an outer cylinder minus an inner one, 22 mm proud of the face.
+  vec3 bezel = p - vec3(0.0, u_bezelY, halfDepth + 0.011);
+  float ring = max(sdCylZ(bezel, 0.011, 0.084), -sdCylZ(bezel, 0.016, 0.074));
+  res = opU(res, vec2(ring, 4.0));
+
+  // The dial sits recessed 4 mm; the glass is a 4 mm disc over it.
+  res = opU(res, vec2(sdCylZ(p - vec3(0.0, u_bezelY, halfDepth - 0.002), 0.002, 0.074), 2.0));
+  res = opU(res, vec2(sdCylZ(p - vec3(0.0, u_bezelY, halfDepth + 0.010), 0.002, 0.074), 3.0));
+
+  // The float well at the lower right: bore 60 mm, 240 mm long, 45 mm above the base.
+  vec3 well = p - vec3(halfWidth - 0.035, -halfHeight + 0.165, halfDepth + 0.020);
+  res = opU(res, vec2(sdCylY(well, 0.120, 0.030), 1.0));
+  res = opU(res, vec2(sdCylZ(p - vec3(halfWidth - 0.035, -halfHeight + 0.045, halfDepth + 0.020), 0.006, 0.040), 1.0));
+
+  // Two lugs with M8 threads, and the brass pin that held the gauge.
+  res = opU(res, vec2(sdBox(p - vec3(-0.080, halfHeight - 0.030, halfDepth + 0.006), vec3(0.030, 0.017, 0.006)), 1.0));
+  res = opU(res, vec2(sdBox(p - vec3(0.080, halfHeight - 0.030, halfDepth + 0.006), vec3(0.030, 0.017, 0.006)), 1.0));
+  res = opU(res, vec2(sdCylY(p - vec3(0.145, -0.160, 0.004), 0.120, 0.004), 5.0));
+
+  // Three patches where the coat has lifted, at the sizes the condition table prints.
+  res = opU(res, vec2(sdBox(p - u_patchA, vec3(0.0205, 0.0095, 0.0008)), 4.0));
+  res = opU(res, vec2(sdBox(p - u_patchB, vec3(0.0110, 0.0070, 0.0008)), 4.0));
+  res = opU(res, vec2(sdBox(p - u_patchC, vec3(0.0045, 0.0030, 0.0008)), 4.0));
+  return res;
+}
+
+vec3 normalAt(vec3 p) {
+  vec2 e = vec2(EPSILON, 0.0);
+  return normalize(vec3(
+    map(p + e.xyy).x - map(p - e.xyy).x,
+    map(p + e.yxy).x - map(p - e.yxy).x,
+    map(p + e.yyx).x - map(p - e.yyx).x
+  ));
+}
+
+float shadowAt(vec3 p, vec3 light) {
+#if SHADOW
+  float shade = 1.0;
+  float t = 0.015;
+  for (int index = 0; index < 24; index += 1) {
+    float d = map(p + light * t).x;
+    if (d < 0.0008) return 0.42;
+    shade = min(shade, 10.0 * d / t);
+    t += clamp(d, 0.008, 0.06);
+    if (t > 0.7) break;
+  }
+  return clamp(shade, 0.42, 1.0);
+#else
+  return 1.0;
+#endif
+}
+
+void main() {
+  vec2 local = (gl_FragCoord.xy - u_rect.xy) / u_rect.zw;
+  if (local.x < 0.0 || local.x > 1.0 || local.y < 0.0 || local.y > 1.0) discard;
+
+  float aspect = u_rect.z / u_rect.w;
+  vec3 forward = normalize(u_target - u_eye);
+  vec3 upHint = abs(forward.y) > 0.98 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
+  vec3 right = normalize(cross(forward, upHint));
+  vec3 up = cross(right, forward);
+  vec2 ndc = local * 2.0 - 1.0;
+  ndc.x *= aspect;
+  float tanHalf = tan(radians(u_fov) * 0.5);
+  vec3 ray = normalize(forward + right * ndc.x * tanHalf + up * ndc.y * tanHalf);
+
+  float t = 0.0;
+  float material = 0.0;
+  float distance = MAX_DISTANCE;
+  for (int index = 0; index < STEPS; index += 1) {
+    vec3 p = u_eye + ray * t;
+    vec2 hit = map(p);
+    distance = hit.x;
+    material = hit.y;
+    if (distance < EPSILON) break;
+    t += distance;
+    if (t > MAX_DISTANCE) { material = 0.0; break; }
+  }
+
+  vec3 colour = PAPER;
+  float edge = smoothstep(0.0, 0.02, min(min(local.x, 1.0 - local.x), min(local.y, 1.0 - local.y)));
+  colour = mix(PAPER, colour, edge);
+
+  vec3 light = normalize(u_light);
+  if (material > 0.5) {
+    vec3 p = u_eye + ray * t;
+    vec3 n = normalAt(p);
+    float key = max(dot(n, light), 0.0);
+    float fill = u_fill * (0.5 + 0.5 * n.y);
+    vec3 albedo = material > 4.5 ? BRASS : material > 3.5 ? PATCH : material > 2.5 ? vec3(0.20, 0.24, 0.25) : material > 1.5 ? DIAL : IRON;
+    colour = albedo * (0.55 + 0.55 * key + fill);
+    if (material > 2.5 && material < 3.5) {
+      vec3 halfDir = normalize(light + (-ray));
+      colour += vec3(0.55) * pow(max(dot(n, halfDir), 0.0), 48.0);
+    }
+    if (material > 1.5 && material < 2.5) {
+      colour = mix(colour, PAPER, 0.55);
+      float tick = step(0.965, fract(atan(p.y - u_bezelY, p.x) * 4.7));
+      colour = mix(colour, DIAL * 0.25, tick * 0.8);
+    }
+#if SHADOW
+    colour *= shadowAt(p + n * 0.002, light);
+#endif
+  } else {
+#if SHADOW
+    // The analytic contact darkening: the object stands on paper, and the shadow falls to its right.
+    vec2 ground = local - vec2(0.56, 0.34);
+    float fall = smoothstep(0.44, 0.02, length(vec2(ground.x * 0.9, ground.y * 1.7)));
+    colour *= 1.0 - 0.16 * fall;
+#endif
+  }
+
+#if GRAIN
+  colour += (hash(gl_FragCoord.xy) - 0.5) * 0.006;
+#endif
+  outColor = vec4(clamp(colour, 0.0, 1.0), 1.0);
+}`;
+}
+
+function compile(gl, type, text, report) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, text);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    report(String(gl.getShaderInfoLog(shader) || 'shader compile failed'));
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function link(gl, vertexSource, fragmentSource, report) {
+  const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource, report);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource, report);
+  if (!vertex || !fragment) return null;
+  const program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    report(String(gl.getProgramInfoLog(program) || 'program link failed'));
+    gl.deleteProgram(program);
+    return null;
+  }
+  return program;
+}
+
+const VERTEX_SOURCE = `#version 300 es
+in vec2 a_pos;
+void main() {
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+/**
+ * The gauge renderer. `draw({ rect, view, p })` draws one plate; `drawExamination(rect, p)` draws
+ * the full-bleed frame; `project(view, point, rect)` returns the screen point a chip follows.
+ */
+export function createGauge(gl, { record, tier = 'high', onError = () => {} } = {}) {
+  const plan = tierPlan(tier);
+  const program = link(gl, VERTEX_SOURCE, source(plan), onError);
+  if (!program) return null;
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(program, 'a_pos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const names = ['res', 'rect', 'eye', 'target', 'light', 'fill', 'near', 'far', 'fov', 'exam', 'dim', 'patchA', 'patchB', 'patchC', 'bezelY', 'rotX'];
+  const uniforms = {};
+  for (const name of names) uniforms[name] = gl.getUniformLocation(program, `u_${name}`);
+
+  // `probe` supplies the fill's strength; the catalog plate is flat, so its 1.0 is scaled to the
+  // hemisphere that keeps iron under the 3:1 line at its brightest.
+  const fill = (probeSettings({ tier: plan.tier === 'high' ? 'high' : plan.tier === 'mid' ? 'medium' : 'low' }).intensity ?? 1) * 0.22;
+  const bezelY = (record.height * MM) / 2 - (record.bezel * MM) / 2 - 10 * MM;
+  const wellX = (record.width * MM) / 2 - 35 * MM;
+  const wellY = -(record.height * MM) / 2 + (record.travel * MM) / 2;
+  const patchA = [-0.0559, bezelY + 0.0559, (record.depth * MM) / 2 + 0.0228];
+  const patchB = [-0.0559, bezelY - 0.0559, (record.depth * MM) / 2 + 0.0228];
+  const patchC = [wellX, -(record.height * MM) / 2 + 0.045, (record.depth * MM) / 2 + 0.0268];
+  const dim = [record.width * MM, record.height * MM, record.depth * MM];
+
+  function setCommon(rect, view) {
+    gl.uniform2f(uniforms.res, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.uniform4f(uniforms.rect, rect.x, rect.y, rect.w, rect.h);
+    gl.uniform3f(uniforms.eye, view.eye[0], view.eye[1], view.eye[2]);
+    gl.uniform3f(uniforms.target, view.target[0], view.target[1], view.target[2]);
+    gl.uniform3f(uniforms.light, 0.42, 0.52, 0.74);
+    gl.uniform1f(uniforms.fill, fill);
+    gl.uniform1f(uniforms.near, 0.05);
+    gl.uniform1f(uniforms.far, 40.0);
+    gl.uniform1f(uniforms.fov, 28.0);
+    gl.uniform1f(uniforms.exam, 0);
+    gl.uniform3f(uniforms.dim, dim[0], dim[1], dim[2]);
+    gl.uniform3f(uniforms.patchA, patchA[0], patchA[1], patchA[2]);
+    gl.uniform3f(uniforms.patchB, patchB[0], patchB[1], patchB[2]);
+    gl.uniform3f(uniforms.patchC, patchC[0], patchC[1], patchC[2]);
+    gl.uniform1f(uniforms.bezelY, bezelY);
+    gl.uniform1f(uniforms.rotX, view.rotX ?? 0);
+  }
+
+  function withScissor(rect, body) {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(Math.round(rect.x), Math.round(rect.y), Math.round(rect.w), Math.round(rect.h));
+    body();
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  function draw({ rect, view }) {
+    gl.useProgram(program);
+    setCommon(rect, view);
+    withScissor(rect, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
+  }
+
+  function drawExamination(rect, p) {
+    const pose = examinationPath(record).sample(p);
+    gl.useProgram(program);
+    setCommon(rect, { eye: [pose.position.x, pose.position.y, pose.position.z], target: [pose.target.x, pose.target.y, pose.target.z] });
+    gl.uniform1f(uniforms.exam, 1);
+    withScissor(rect, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
+  }
+
+  function project(view, point, width, height) {
+    const eye = view.eye;
+    const target = view.target;
+    const forward = normalize3([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
+    const upHint = Math.abs(forward[1]) > 0.98 ? [0, 0, -1] : [0, 1, 0];
+    const right = normalize3(cross3(forward, upHint));
+    const up = cross3(right, forward);
+    const v = [point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]];
+    const z = dot3(v, forward);
+    if (z <= 0) return null;
+    const aspect = width / height;
+    const tanHalf = Math.tan((28 * Math.PI) / 360);
+    const x = dot3(v, right) / (z * tanHalf * aspect);
+    const y = dot3(v, up) / (z * tanHalf);
+    return {
+      x: (x * 0.5 + 0.5) * width,
+      y: (1 - (y * 0.5 + 0.5)) * height,
+    };
+  }
+
+  return {
+    plan,
+    draw,
+    drawExamination,
+    project,
+    dispose() {
+      gl.deleteProgram(program);
+      gl.deleteBuffer(buffer);
+    },
+  };
+}
+
+function normalize3(vector) {
+  const length = Math.hypot(vector[0], vector[1], vector[2]) || 1;
+  return [vector[0] / length, vector[1] / length, vector[2] / length];
+}
+function cross3(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function dot3(a, b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}

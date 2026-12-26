@@ -1,896 +1,445 @@
-// Dry Lake entry. The document is the site: this module only boots the
-// decorative canvas behind it, keeps the sticky track in sync with one rect
-// read per chapter, and draws the chapter the reader is on.
+// Dry Lake v2 entry. The document is the site; this module draws the record's object.
 //
-// The canvas is aria-hidden and pointer-events none from the first frame. It
-// never owns text, never handles input and never becomes a hit target. With no
-// WebGL2 the page keeps every word and the CSS backdrop carries the surface.
+// One object, five views: each reading section reserves a plate box and the renderer draws into it.
+// Section 3 then steps aside for 220 vh, the stage's own rect becomes the camera's box, and native
+// scroll moves the camera along the examination's six keys. Nothing is pinned that was not already
+// pinned, no wheel listener exists, and at rest there is no rAF: the page is still.
+//
+// Tables render from `content/record.json` and the same record builds the object, so a printed
+// numeral and a drawn dimension cannot drift. With no WebGL2, a software renderer or a lost context
+// the boxes carry the line plate generated from that record; every word stays where it is.
 
 import { readPrefs } from '../../src/prefs/index.js';
-import { caveatProbe } from '../../src/degrade/index.js';
-import { createCrust, rasterize } from './crust.js';
-import { DEG, createHorizon, tiltTarget } from './horizon.js';
-import { PAN_HORIZON, shimmerStrength } from './pan.js';
-import { MIRAGE_DEPTH, MIRAGE_HORIZON } from './mirage.js';
-import { READINGS, markerFor } from './readings.js';
-import { createMirrorClock } from './disclosure.js';
-import { createRailModel, focusIntent, railState } from './rail.js';
-import { motionPolicy, pauseState, posterFor } from './motion.js';
-import { backdropFor } from './backdrop.js';
-import {
-  CHAPTER_IDS,
-  chapterAt,
-  createTrackSync,
-  decayVelocity,
-  progressAt,
-  velocityBetween,
-} from './track.js';
+import { createGauge, VIEWS, examinationPath } from './gauge.js';
+import { pickTier, SOFTWARE } from './tiers.js';
 
 const root = document.documentElement;
 const stage = document.getElementById('stage');
-const backdrop = document.getElementById('backdrop');
 const live = document.getElementById('live');
+const pauseButton = document.getElementById('pause');
+const failure = document.getElementById('failure');
+
+const SECTIONS = ['lot', 'provenance', 'condition', 'measurements', 'sale'];
+const NAMES = ['Lot', 'Provenance', 'Condition', 'Measurements', 'Sale'];
+const MM = 0.001;
 
 const hooks = {
   canvasCreated: false,
   renderer: '',
-  tier: 'high',
+  tier: 'none',
   reducedMotion: false,
   fallback: '',
   firstFrameMs: 0,
   frames: 0,
   draws: 0,
-  compileMs: 0,
   chapter: 0,
-  progress: 0,
-  error: '',
   ready: false,
+  paused: false,
+  error: '',
 };
 window.__DL__ = hooks;
 
 const reducedMotion = root.getAttribute('data-reduced-motion') === 'true'
   || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 hooks.reducedMotion = reducedMotion;
-
-const prefs = readPrefs({
-  reducedMotion,
-  contrast: 'no-preference',
-  forcedColors: false,
-});
+const prefs = readPrefs({ reducedMotion, contrast: 'no-preference', forcedColors: false });
 hooks.prefs = prefs;
 
-function fallbackMode(reason) {
+/** The two tables the direction says render from the record. The static rows are the no-script twin. */
+function renderTables(record) {
+  const rowsFor = {
+    provenance: record.provenance.map((row) => [row.date, row.holder, row.change]),
+    condition: record.condition.map((row) => [row.mark, row.part, row.state, row.size]),
+    measurements: record.measurements.map((row) => [row.label, row.value, row.unit, row.instrument]),
+    sale: record.sale.map((row) => [row.label, row.value]),
+  };
+  for (const [name, rows] of Object.entries(rowsFor)) {
+    const table = document.querySelector(`table[data-table="${name}"]`);
+    const body = table?.querySelector('tbody');
+    if (!body) continue;
+    body.replaceChildren(...rows.map((cells) => {
+      const tr = document.createElement('tr');
+      cells.forEach((value, index) => {
+        const cell = document.createElement(index === 0 ? 'th' : 'td');
+        if (index === 0) cell.setAttribute('scope', 'row');
+        if (index > 0 && /^[\d,.]+$/.test(String(value))) cell.className = 'value';
+        if (index === 2 || (name === 'sale' && index === 1)) cell.className = 'value';
+        cell.textContent = String(value);
+        tr.appendChild(cell);
+      });
+      return tr;
+    }));
+  }
+}
+
+/** A line plate from the record: the fallback, the print twin and the reduced-motion still. */
+function linePlate(record, view = 'front', box = { w: 420, h: 560 }) {
+  const w = record.width;
+  const h = record.height;
+  const d = record.depth;
+  const bezel = record.bezel;
+  const dial = record.dial;
+  const bore = record.bore;
+  const travel = record.travel;
+  const side = view === 'side';
+  const top = view === 'top';
+  const pad = 18;
+  const sx = (box.w - pad * 2) / (side ? d + 60 : w + 40);
+  const sy = (box.h - pad * 2) / (top ? w + 40 : h + 40);
+  const scale = Math.min(sx, sy);
+  const cx = box.w / 2;
+  const cy = box.h / 2;
+  const rect = (x, y, rw, rh) => `<rect x="${x}" y="${y}" width="${rw}" height="${rh}" />`;
+  const parts = [];
+  if (top) {
+    parts.push(rect(cx - (w * scale) / 2, cy - (d * scale) / 2, w * scale, d * scale));
+    parts.push(`<circle cx="${cx}" cy="${cy + (d * scale) / 2 - 30 * scale}" r="${(bezel / 2) * scale}" />`);
+    parts.push(`<circle cx="${cx}" cy="${cy + (d * scale) / 2 - 30 * scale}" r="${(dial / 2) * scale}" />`);
+    parts.push(`<circle cx="${cx + (w / 2 - 35) * scale}" cy="${cy + (d * scale) / 2 - 60 * scale}" r="${(bore / 2) * scale}" />`);
+  } else if (side) {
+    parts.push(rect(cx - (d * scale) / 2, cy - (h * scale) / 2, d * scale, h * scale));
+    parts.push(rect(cx + (d * scale) / 2, cy - (h * scale) / 2 + 30 * scale, 22 * scale, bezel * scale));
+    parts.push(rect(cx + (d * scale) / 2, cy + (h * scale) / 2 - (travel + 60) * scale, bore * scale, travel * scale));
+  } else {
+    parts.push(rect(cx - (w * scale) / 2, cy - (h * scale) / 2, w * scale, h * scale));
+    parts.push(`<circle cx="${cx}" cy="${cy - (h / 2 - bezel / 2 - 10) * scale}" r="${(bezel / 2) * scale}" />`);
+    parts.push(`<circle cx="${cx}" cy="${cy - (h / 2 - bezel / 2 - 10) * scale}" r="${(dial / 2) * scale}" />`);
+    parts.push(rect(cx + (w / 2 - 35 - bore / 2) * scale, cy + (h / 2 - travel - 60) * scale, bore * scale, travel * scale));
+    parts.push(rect(cx - (w / 2 - 30) * scale, cy - (h / 2 - 30) * scale, 60 * scale, 34 * scale));
+    parts.push(rect(cx + (w / 2 - 60) * scale, cy - (h / 2 - 30) * scale, 60 * scale, 34 * scale));
+  }
+  return `<svg viewBox="0 0 ${box.w} ${box.h}" role="presentation" focusable="false" fill="none" stroke="#1B1D1E" stroke-width="1.4">${parts.join('')}</svg>`;
+}
+
+function useLinePlates(record, reason) {
   hooks.fallback = reason;
-  hooks.ready = true;
   root.classList.remove('gl');
   root.classList.add('no-gl');
-  if (backdrop) {
-    backdrop.hidden = false;
-    backdrop.style.backgroundImage = backdropFor(0).backgroundImage;
+  const boxes = [...document.querySelectorAll('[data-plate]')];
+  for (const box of boxes) {
+    const rect = box.getBoundingClientRect();
+    box.innerHTML = linePlate(record, box.getAttribute('data-view') ?? 'front', {
+      w: Math.max(120, Math.round(rect.width)),
+      h: Math.max(120, Math.round(rect.height)),
+    });
   }
-  const canvas = stage ? stage.querySelector('canvas') : null;
-  if (canvas) canvas.remove();
-  if (live) live.textContent = '';
-  trackWithoutCanvas();
+  const frame = document.querySelector('.moment-frame');
+  if (frame) {
+    const still = document.createElement('div');
+    still.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;';
+    still.innerHTML = linePlate(record, 'three-quarter', { w: Math.round(innerWidth), h: Math.round(innerHeight) });
+    frame.prepend(still);
+  }
+  for (const chip of document.querySelectorAll('.chip')) chip.setAttribute('data-on', 'true');
+  trackDocument();
+  hooks.state = () => ({ chapter: hooks.chapter, progress: 0, canvas: [0, 0], dpr: 1, tier: hooks.tier, draws: 0, paused: hooks.paused, renderer: hooks.renderer });
+  hooks.setChapter = (index) => {
+    const id = SECTIONS[Math.max(0, Math.min(SECTIONS.length - 1, Number(index) || 0))];
+    const node = document.getElementById(id);
+    if (node) window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+    hooks.chapter = SECTIONS.indexOf(id);
+    return hooks.state();
+  };
+  hooks.setExamination = (p = 0.5) => {
+    const moment = document.getElementById('moment');
+    if (!moment) return hooks.state();
+    const box = moment.getBoundingClientRect();
+    const top = box.top + window.scrollY;
+    window.scrollTo({ top: top + Math.max(0, Math.min(1, Number(p) || 0)) * Math.max(1, box.height - innerHeight), behavior: 'instant' });
+    return { ...hooks.state(), p: Number(p) };
+  };
+  hooks.settle = () => hooks.state();
+  hooks.targets = () => [...document.querySelectorAll('.skip, .contents a, .rail a, button, summary, .out a')]
+    .filter((node) => node.getBoundingClientRect().width > 0)
+    .map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { name: node.id || node.textContent.trim().slice(0, 32), w: Math.round(rect.width), h: Math.round(rect.height), ok: rect.width >= 44 && rect.height >= 44 };
+    });
+  hooks.firstFrameMs = hooks.firstFrameMs || Number(performance.now().toFixed(3));
+  hooks.ready = true;
 }
 
-/**
- * The no-WebGL2 fallback still knows which chapter is being read: the backdrop
- * changes with the document, and every word stays exactly where it was. Five
- * rects are read once, and again only on a width change.
- */
-function trackWithoutCanvas() {
-  let tops = [];
+/** The rail and the live region follow the document even when nothing is drawn. */
+function trackDocument() {
+  const tops = SECTIONS.map((id) => {
+    const node = document.getElementById(id);
+    return node ? node.getBoundingClientRect().top + window.scrollY : 0;
+  });
+  const links = [...document.querySelectorAll('.rail a')];
+  const foot = document.getElementById('rail-foot');
   let current = -1;
-  const measure = () => {
-    tops = CHAPTER_IDS.map((id) => {
-      const section = document.getElementById(id);
-      return section ? section.getBoundingClientRect().top + window.scrollY : 0;
-    });
-  };
   const update = () => {
-    if (tops.length === 0) measure();
-    const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    const y = window.scrollY + height * 0.4;
+    const y = window.scrollY + innerHeight * 0.4;
     let index = 0;
     for (let step = 0; step < tops.length; step += 1) if (y >= tops[step]) index = step;
-    if (index !== current && backdrop) {
-      current = index;
-      root.setAttribute('data-chapter', String(index));
-      backdrop.style.backgroundImage = backdropFor(index).backgroundImage;
-    }
+    if (index === current) return;
+    current = index;
+    root.setAttribute('data-chapter', String(index));
+    links.forEach((link, step) => link.setAttribute('aria-current', step === index ? 'true' : 'false'));
+    if (foot) foot.textContent = `0${index + 1} / 05 ${NAMES[index]}`;
   };
-  measure();
   update();
   window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', () => { measure(); update(); }, { passive: true });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', update, { passive: true });
+  window.addEventListener('resize', update, { passive: true });
 }
 
-if (!root.classList.contains('gl')) {
-  fallbackMode('no-webgl2');
-}
-
-function boot() {
+function boot(record) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   stage.appendChild(canvas);
-
-  const contextAttributes = {
-    alpha: false,
-    antialias: false,
-    depth: false,
-    stencil: false,
-    powerPreference: 'high-performance',
-    preserveDrawingBuffer: false,
-  };
-  const gl = canvas.getContext('webgl2', contextAttributes);
+  const attributes = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false };
+  const gl = canvas.getContext('webgl2', attributes);
   if (!gl) {
-    fallbackMode('no-webgl2');
+    useLinePlates(record, 'no-webgl2');
     return;
   }
   hooks.canvasCreated = true;
-
-  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-  hooks.renderer = String(debugInfo
-    ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
-    : gl.getParameter(gl.RENDERER));
-  const caveat = caveatProbe(contextAttributes, { renderer: hooks.renderer });
-  if (caveat.software) {
-    fallbackMode('software-gl');
+  const debug = gl.getExtension('WEBGL_debug_renderer_info');
+  hooks.renderer = String(debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  const tier = pickTier({ renderer: hooks.renderer, maxTexture: gl.getParameter(gl.MAX_TEXTURE_SIZE), dpr: window.devicePixelRatio || 1 });
+  hooks.tier = tier;
+  if (tier === 'none' || SOFTWARE.test(hooks.renderer)) {
+    useLinePlates(record, 'software-gl');
     return;
   }
-
-  const compileStart = performance.now();
-  const program = link(gl, VERTEX_SOURCE, FRAGMENT_SOURCE);
-  if (!program) {
-    fallbackMode('no-program: ' + hooks.error);
-    return;
-  }
-  hooks.compileMs = Number((performance.now() - compileStart).toFixed(3));
-  const uniforms = uniformMap(gl, program);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const aPos = gl.getAttribLocation(program, 'a_pos');
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-  // One texture, built once: the crackle network the crust chapter looks at.
-  const crust = createCrust(41);
-  const raster = rasterize(crust, 256);
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, raster.size, raster.size, 0, gl.RED, gl.UNSIGNED_BYTE, raster.data);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  hooks.crustCells = crust.cells.length;
-
-  const horizon = createHorizon({ reducedMotion: hooks.reducedMotion });
-
-  const width = { value: 1 };
-  const height = { value: 1 };
-  const size = { cssW: 1, cssH: 1 };
-  const dpr = { value: 1 };
-  const state = {
-    progress: 0,
-    chapter: 0,
-    scene: 0,
-    tilt: 0,
-    shimmer: 0,
-    phase: 0,
-    dim: 0,
-    panel: 0,
-    marker: -1,
-    lift: 0,
-  };
-  let railModel = null;
-  let paused = false;
-  hooks.policy = motionPolicy({ reducedMotion: hooks.reducedMotion, paused });
-
-  const sync = createTrackSync({
-    ids: CHAPTER_IDS,
-    stageHeight: stage.clientHeight,
-    read: (index) => {
-      const section = document.getElementById(CHAPTER_IDS[index]);
-      const rect = section.getBoundingClientRect();
-      // One read per element per sync: the rect is converted to a document
-      // offset here and cached until a resize says otherwise.
-      return { top: rect.top + window.scrollY, height: rect.height };
-    },
+  const gauge = createGauge(gl, {
+    record,
+    tier,
+    onError: (message) => { hooks.error = message; },
   });
-  sync.sync(true);
-  hooks.ranges = sync.ranges;
-
-  function readProgress() {
-    const ranges = sync.ranges;
-    const y = window.scrollY + size.cssH * 0.28;
-    const progress = progressAt(ranges, y);
-    state.progress = progress;
-    state.scene = Math.min(CHAPTER_IDS.length - 1, progress);
-    const chapter = chapterAt(ranges, window.scrollY + size.cssH * 0.4);
-    if (chapter !== state.chapter) {
-      state.chapter = chapter;
-      root.setAttribute('data-chapter', String(chapter));
-      // Ordinary scrolling is silent: only an intentional chapter link
-      // announces, because a live region on every scroll is an interruption.
-      if (chapter !== 0 && state.marker >= 0) clearMarker();
-    }
-    if (railModel) railModel.update(progress);
-    return progress;
+  if (!gauge) {
+    useLinePlates(record, `no-program: ${hooks.error}`);
+    return;
   }
 
-  let velocity = 0;
-  let lastY = window.scrollY;
-  let lastT = performance.now();
-  let lastScroll = lastT;
-  let raf = 0;
-  let lastFrame = 0;
+  const plates = [...document.querySelectorAll('[data-plate]')].map((node) => ({ node, view: node.getAttribute('data-view') ?? 'front' }));
+  const moment = document.getElementById('moment');
+  const chips = [...document.querySelectorAll('.chip')];
+  const path = examinationPath(record);
+  const patchPoints = {
+    A: [-0.0559, record.height * MM / 2 - record.bezel * MM / 2 - 10 * MM + 0.0559, record.depth * MM / 2 + 0.0228],
+    B: [-0.0559, record.height * MM / 2 - record.bezel * MM / 2 - 10 * MM - 0.0559, record.depth * MM / 2 + 0.0228],
+    C: [record.width * MM / 2 - 35 * MM, -record.height * MM / 2 + 0.045, record.depth * MM / 2 + 0.0268],
+  };
+
+  let dpr = 1;
+  let cssW = 1;
+  let cssH = 1;
+  let paused = false;
+  let scheduled = 0;
+  let lastChapter = -1;
 
   function resize() {
-    const rect = stage.getBoundingClientRect();
-    dpr.value = Math.min(window.devicePixelRatio || 1, 1.75);
-    size.cssW = Math.max(1, rect.width);
-    size.cssH = Math.max(1, rect.height);
-    width.value = Math.max(1, Math.round(size.cssW * dpr.value));
-    height.value = Math.max(1, Math.round(size.cssH * dpr.value));
-    canvas.width = width.value;
-    canvas.height = height.value;
-    canvas.dataset.cssWidth = String(Math.round(rect.width));
-    canvas.dataset.cssHeight = String(Math.round(rect.height));
-    gl.viewport(0, 0, width.value, height.value);
+    cssW = Math.max(1, stage.clientWidth);
+    cssH = Math.max(1, stage.clientHeight);
+    dpr = Math.min(window.devicePixelRatio || 1, gauge.plan.dprCap);
+    const width = Math.max(1, Math.round(cssW * dpr));
+    const height = Math.max(1, Math.round(cssH * dpr));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
   }
 
-  function uniformsFor() {
-    gl.uniform2f(uniforms.res, width.value, height.value);
-    gl.uniform1f(uniforms.scene, state.scene);
-    gl.uniform1f(uniforms.tilt, state.tilt);
-    gl.uniform1f(uniforms.shimmer, state.shimmer);
-    gl.uniform1f(uniforms.phase, state.phase);
-    gl.uniform1f(uniforms.dim, state.dim);
-    gl.uniform1f(uniforms.panel, state.panel);
-    gl.uniform1f(uniforms.dpr, dpr.value);
+  function deviceRect(node) {
+    const box = node.getBoundingClientRect();
+    if (box.width <= 0 || box.height <= 0) return null;
+    if (box.bottom < 0 || box.top > cssH) return null;
+    return {
+      x: box.left * dpr,
+      y: (cssH - box.bottom) * dpr,
+      w: box.width * dpr,
+      h: box.height * dpr,
+      css: { left: box.left, top: box.top, w: box.width, h: box.height },
+    };
+  }
+
+  function examProgress() {
+    if (!moment) return { active: false, p: 0 };
+    const box = moment.getBoundingClientRect();
+    const top = box.top + window.scrollY;
+    const centre = window.scrollY + cssH * 0.5;
+    const p = Math.min(1, Math.max(0, (centre - top) / Math.max(1, box.height - cssH)));
+    return { active: centre >= top && centre <= top + box.height, p };
+  }
+
+  function chipPosition(chip, pose) {
+    const point = patchPoints[chip.getAttribute('data-chip')];
+    if (!point) return;
+    const at = gauge.project({ eye: [pose.position.x, pose.position.y, pose.position.z], target: [pose.target.x, pose.target.y, pose.target.z] }, point, cssW, cssH);
+    if (!at) return;
+    chip.style.left = `${Math.round(Math.min(cssW - 140, Math.max(12, at.x)))}px`;
+    chip.style.top = `${Math.round(Math.min(cssH - 48, Math.max(12, at.y)))}px`;
   }
 
   function draw() {
-    gl.useProgram(program);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.uniform1i(uniforms.crust, 0);
-    uniformsFor();
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (paused) return;
+    gl.clearColor(0.969, 0.961, 0.937, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    const exam = examProgress();
+    if (exam.active) {
+      gauge.drawExamination({ x: 0, y: 0, w: canvas.width, h: canvas.height }, exam.p);
+      const pose = path.sample(exam.p);
+      for (const chip of chips) {
+        const show = Number(chip.getAttribute('data-show') ?? 1);
+        chip.setAttribute('data-on', exam.p >= show ? 'true' : 'false');
+        if (exam.p >= show) chipPosition(chip, pose);
+      }
+      hooks.draws += 1;
+      hooks.frames = hooks.draws;
+      return;
+    }
+    for (const plate of plates) {
+      const rect = deviceRect(plate.node);
+      if (!rect) continue;
+      const view = VIEWS[plate.view];
+      gauge.draw({ rect, view: { eye: eyeOf(view), target: view.target, rotX: view.rotX ?? 0 } });
+    }
     hooks.draws += 1;
     hooks.frames = hooks.draws;
   }
 
-  function update(dt) {
-    // Nothing at rest: the horizon holds, the air holds, the loop stops. The
-    // tilt is the spring's 140 ms settle; the shimmer is scroll distance, not a
-    // clock, so it freezes the moment the reader stops.
-    if (paused) {
-      state.shimmer = 0;
-      return false;
-    }
-    state.tilt = horizon.step(dt, tiltTarget(velocity)) * DEG;
-    state.shimmer = shimmerStrength(velocity);
-    state.phase = window.scrollY * 0.012;
-    state.dim = Math.max(0, state.scene - 3.55) / 0.45;
-    return Math.abs(velocity) > 1 || state.shimmer > 0 || horizon.moving;
+  function eyeOf(view) {
+    const yaw = (view.yaw * Math.PI) / 180;
+    const pitch = (view.pitch * Math.PI) / 180;
+    return [
+      view.target[0] + Math.sin(yaw) * Math.cos(pitch) * view.distance,
+      view.target[1] + Math.sin(pitch) * view.distance,
+      view.target[2] + Math.cos(yaw) * Math.cos(pitch) * view.distance,
+    ];
   }
 
-  function frameBody(force) {
-    gl.useProgram(program);
-    uniformsFor();
-    if (force) {
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      hooks.draws += 1;
+  function schedule() {
+    if (reducedMotion || paused) {
+      draw();
+      return;
     }
-    gl.finish();
-  }
-
-  function kick() {
-    if (raf === 0 && !hooks.reducedMotion) {
-      raf = requestAnimationFrame(frame);
-    }
-  }
-
-  function frame(now) {
-    raf = 0;
-    const dt = Math.min(0.05, Math.max(0, (now - (lastFrame || now)) / 1000));
-    lastFrame = now;
-    if (now - lastScroll > 90) velocity = decayVelocity(velocity, dt);
-    readProgress();
-    for (const entry of disclosures) {
-      entry.clock.frame(dt * 1000);
-      writeDisclosure(entry);
-    }
-    state.panel = panelHeight();
-    const moving = update(dt);
-    draw();
-    if (moving || disclosures.some((entry) => entry.clock.moving)) {
-      raf = requestAnimationFrame(frame);
-    } else {
-      velocity = 0;
-      state.shimmer = 0;
-    }
+    if (scheduled) return;
+    scheduled = requestAnimationFrame(() => {
+      scheduled = 0;
+      draw();
+    });
   }
 
   function onScroll() {
-    const now = performance.now();
-    const y = window.scrollY;
-    velocity = velocityBetween({ y: lastY, t: lastT }, { y, t: now });
-    lastY = y;
-    lastT = now;
-    lastScroll = now;
-    readProgress();
     if (paused) return;
-    if (hooks.reducedMotion) {
-      drawPoster();
-      return;
+    const y = window.scrollY + cssH * 0.4;
+    let index = 0;
+    for (let step = 0; step < SECTIONS.length; step += 1) {
+      const node = document.getElementById(SECTIONS[step]);
+      if (node && y >= node.getBoundingClientRect().top + window.scrollY) index = step;
     }
-    kick();
+    if (index !== lastChapter) {
+      lastChapter = index;
+      hooks.chapter = index;
+      root.setAttribute('data-chapter', String(index));
+      const links = document.querySelectorAll('.rail a');
+      links.forEach((link, step) => link.setAttribute('aria-current', step === index ? 'true' : 'false'));
+      const foot = document.getElementById('rail-foot');
+      if (foot) foot.textContent = `0${index + 1} / 05 ${NAMES[index]}`;
+    }
+    schedule();
   }
 
-  /** Under reduced motion: one static frame for the selected chapter, no loop. */
-  const posters = new Set();
-  function drawPoster() {
-    readProgress();
-    const index = state.chapter;
-    if (posters.has(index)) return;
-    const poster = posterFor(index);
-    state.scene = poster.scene;
-    state.tilt = poster.tilt;
-    state.shimmer = poster.shimmer;
-    state.phase = poster.phase;
-    state.panel = poster.panel;
-    state.dim = poster.dim;
-    uniformsFor();
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    hooks.draws += 1;
-    posters.add(index);
-    hooks.staticFrames = posters.size;
-  }
-
-  // The readings table owns focus; the canvas only follows it. Each marker is a
-  // DOM label, positioned once; the canvas draws the tick at the same x.
-  const markerNodes = new Map(
-    [...document.querySelectorAll('[data-marker]')].map((node) => [node.getAttribute('data-marker'), node]),
-  );
-  const markers = READINGS.map((row, index) => {
-    const marker = markerFor(index, { left: 0.50, right: 0.78 });
-    const node = markerNodes.get(row.id) || null;
-    if (node) {
-      node.style.setProperty('--mx', String(marker.x));
-      node.style.setProperty('--my', String(marker.y));
-      node.setAttribute('data-side', marker.x > 0.68 ? 'left' : 'right');
-    }
-    return { ...marker, node };
+  pauseButton?.addEventListener('click', () => {
+    paused = !paused;
+    hooks.paused = paused;
+    pauseButton.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    pauseButton.textContent = paused ? 'Plates paused' : 'Pause plates';
+    pauseButton.setAttribute('aria-label', paused ? 'Plates paused' : 'Pause plates');
+    if (!paused) schedule();
   });
-
-  function activateMarker(id) {
-    let found = -1;
-    for (const marker of markers) {
-      const active = marker.id === id;
-      if (active) found = marker.index;
-      if (marker.node) marker.node.setAttribute('data-active', active ? 'true' : 'false');
-    }
-    state.marker = found >= 0 ? markers[found].x : -1;
-    state.lift = found >= 0 ? 1 : 0;
-    if (hooks.reducedMotion) {
-      uniformsFor();
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      hooks.draws += 1;
-    } else {
-      kick();
-    }
-    return found;
-  }
-
-  /** The marker belongs to the readings table: away from its chapter, it goes. */
-  function clearMarker() {
-    for (const marker of markers) {
-      if (marker.node) marker.node.setAttribute('data-active', 'false');
-    }
-    state.marker = -1;
-    state.lift = 0;
-  }
-
-  document.addEventListener('focusin', (event) => {
-    const row = event.target instanceof Element ? event.target.closest('tr[data-reading]') : null;
-    if (row) activateMarker(row.getAttribute('data-reading'));
-  });
-  document.addEventListener('focusout', () => {
-    setTimeout(() => {
-      const active = document.activeElement;
-      const row = active instanceof Element ? active.closest('tr[data-reading]') : null;
-      if (!row) activateMarker('');
-    }, 0);
-  });
-
-  // Intentional navigation, and only intentional navigation, moves focus. A
-  // chapter link sets the hash, scrolls, then takes the heading; ordinary
-  // scrolling never touches focus.
-  function goToChapter(id, behavior) {
-    const range = sync.ranges.find((entry) => entry.id === id);
-    if (!range) return false;
-    window.scrollTo({ top: Math.max(0, range.start - size.cssH * 0.12), behavior });
-    const heading = document.getElementById(`${id}-title`);
-    if (heading && focusIntent('link') === 'heading') heading.focus({ preventScroll: true });
-    if (live) live.textContent = railState(CHAPTER_IDS.indexOf(id)).label;
-    return true;
-  }
 
   document.addEventListener('click', (event) => {
     const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
     if (!link) return;
-    const id = String(link.getAttribute('href') || '').slice(1);
-    if (!CHAPTER_IDS.includes(id)) return;
+    const id = String(link.getAttribute('href') ?? '').slice(1);
+    if (!SECTIONS.includes(id)) return;
     event.preventDefault();
-    history.pushState(null, '', `#${id}`);
-    goToChapter(id, hooks.reducedMotion ? 'auto' : 'smooth');
+    const node = document.getElementById(id);
+    if (!node) return;
+    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY, behavior: reducedMotion ? 'auto' : 'smooth' });
+    const heading = node.querySelector('h1, h2');
+    if (heading) heading.focus({ preventScroll: true });
+    if (live) live.textContent = `Lot 1184, ${NAMES[SECTIONS.indexOf(id)]}`;
   });
 
-  // A native details owns its state. The mirror panel is a clock that follows
-  // it; the summary mirrors the same boolean, written in the same turn.
-  const disclosures = [...document.querySelectorAll('details')].map((details) => {
-    const section = details.closest('.chapter');
-    const id = section ? section.id : '';
-    return {
-      details,
-      chapter: CHAPTER_IDS.indexOf(id),
-      clock: createMirrorClock({ reducedMotion: hooks.reducedMotion }),
-    };
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    useLinePlates(record, 'context-lost');
+    if (failure) failure.hidden = false;
   });
+  document.getElementById('reload')?.addEventListener('click', () => window.location.reload());
 
-  function writeDisclosure(entry) {
-    const snap = entry.clock.snapshot();
-    entry.details.setAttribute('data-mirror-open', String(snap.open));
-    entry.details.setAttribute('data-open-height', String(snap.height));
-  }
-
-  function panelHeight() {
-    let value = 0;
-    for (const entry of disclosures) {
-      if (entry.chapter === state.chapter) value = Math.max(value, entry.clock.height);
-    }
-    return value;
-  }
-
-  for (const entry of disclosures) {
-    const summary = entry.details.querySelector('summary');
-    entry.clock.sync(entry.details.open);
-    writeDisclosure(entry);
-    if (summary) summary.setAttribute('aria-expanded', String(entry.details.open));
-    const begin = (next) => {
-      entry.clock.sync(next);
-      writeDisclosure(entry);
-      if (summary) summary.setAttribute('aria-expanded', String(next));
-      if (hooks.reducedMotion) {
-        entry.clock.frame(0);
-        writeDisclosure(entry);
-        state.panel = panelHeight();
-        draw();
-      } else {
-        kick();
-      }
-    };
-    // The click predicts the native flip and starts the mirror on the same turn;
-    // the toggle event then confirms it from the element's own state.
-    if (summary) {
-      summary.addEventListener('click', () => begin(entry.details.open !== true));
-    }
-    entry.details.addEventListener('toggle', () => begin(entry.details.open));
-  }
-  state.panel = panelHeight();
-
-  // The rail is DOM: one text write per percent, one aria-current per chapter.
-  const railLinks = [...document.querySelectorAll('.rail a')];
-  const railPercent = document.getElementById('rail-percent');
-  const railChapter = document.getElementById('rail-chapter');
-  railModel = createRailModel({
-    setValue: (text) => {
-      if (railPercent) railPercent.textContent = text;
-    },
-    setCurrent: (index) => {
-      for (let step = 0; step < railLinks.length; step += 1) {
-        railLinks[step].setAttribute('aria-current', step === index ? 'true' : 'false');
-      }
-      if (railChapter) railChapter.textContent = railState(index).label;
-    },
-  });
-  railModel.update(state.progress);
-  hooks.rail = () => ({ ...railState(state.progress), writes: railModel.writes });
-
-  const pauseButton = document.getElementById('pause');
-  if (pauseButton) {
-    pauseButton.addEventListener('click', () => {
-      paused = !paused;
-      const view = pauseState(paused);
-      pauseButton.setAttribute('aria-pressed', view.ariaPressed);
-      pauseButton.textContent = view.label;
-      hooks.paused = paused;
-      hooks.policy = motionPolicy({ reducedMotion: hooks.reducedMotion, paused });
-      if (paused) draw();
-      else kick();
-    });
-  }
-
-  const onResize = () => {
-    resize();
-    sync.invalidate();
-    sync.sync(true);
-    hooks.ranges = sync.ranges;
-    readProgress();
-    draw();
-  };
-  const resizeObserver = new ResizeObserver(onResize);
-  resizeObserver.observe(document.getElementById('notebook'));
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', () => {
-      // The address bar: the stage gets a new backing store, no chapter rect
-      // is read again, and the document does not move.
-      sync.setStageHeight(window.visualViewport.height);
-      resize();
-      draw();
-    }, { passive: true });
-  }
+  const observer = new ResizeObserver(() => { resize(); schedule(); });
+  observer.observe(stage);
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.visualViewport?.addEventListener('resize', () => { resize(); schedule(); }, { passive: true });
 
   resize();
-  readProgress();
-  if (hooks.reducedMotion) {
-    drawPoster();
-    hooks.firstFrameMs = Number(performance.now().toFixed(3));
-    hooks.ready = true;
-  } else {
-    requestAnimationFrame(() => {
-      resize();
-      readProgress();
-      draw();
-      canvas.classList.add('on');
-      hooks.firstFrameMs = Number(performance.now().toFixed(3));
-      hooks.ready = true;
-    });
-  }
+  draw();
+  canvas.classList.add('on');
+  hooks.chapter = 0;
+  trackDocument();
 
-  // Measurement and interaction hooks. They are part of the page, not the
-  // measurement tool: the tool drives real scroll and real keys through them.
-  hooks.posters = () => posters.size;
-  hooks.state = () => ({
-    chapter: state.chapter,
-    progress: state.progress,
-    scene: state.scene,
-    canvas: [width.value, height.value],
-    dpr: dpr.value,
-    tilt: state.tilt,
-    shimmer: state.shimmer,
-    panel: state.panel,
-    marker: state.marker,
-    frames: hooks.frames,
-    draws: hooks.draws,
-  });
-
+  // Measurement and interaction hooks: the page's own, not the tool's.
+  hooks.state = () => ({ chapter: hooks.chapter, progress: examProgress().p, canvas: [canvas.width, canvas.height], dpr, tier: hooks.tier, draws: hooks.draws, paused, renderer: hooks.renderer });
   hooks.setChapter = (index) => {
-    const range = sync.ranges[Math.max(0, Math.min(CHAPTER_IDS.length - 1, index))];
-    // Scroll so the chapter's top sits just below the reading line: the scene
-    // under review is the chapter, not the next one. Instant, so a measurement
-    // does not sample a smooth scroll.
-    window.scrollTo({ top: Math.max(0, range.start - size.cssH * 0.28 + 8), behavior: 'instant' });
-    lastY = window.scrollY;
-    lastT = performance.now();
-    lastScroll = lastT;
-    velocity = 0;
-    if (hooks.reducedMotion) {
-      state.chapter = index;
-      drawPoster();
-    } else {
-      readProgress();
-      update(0);
-      draw();
-    }
-    return hooks.state();
-  };
-
-  hooks.settle = () => {
-    velocity = 0;
-    state.shimmer = 0;
-    state.phase = 0;
-    horizon.reset();
-    state.tilt = 0;
-    readProgress();
+    const id = SECTIONS[Math.max(0, Math.min(SECTIONS.length - 1, Number(index) || 0))];
+    const node = document.getElementById(id);
+    if (node) window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+    hooks.chapter = SECTIONS.indexOf(id);
+    lastChapter = hooks.chapter;
     draw();
     return hooks.state();
   };
-
-  /**
-   * Time a frame body at rest (`force=false`: no draw, the way the page sits
-   * when nobody scrolls) and a forced full draw, per chapter. gl.finish is
-   * inside the timed region so a queued frame is counted, not hidden. Five
-   * bodies per sample, so the 0.1 ms clock resolution is divided down.
-   */
-  hooks.measureChapters = (frames = 60, warm = 10) => {
-    const block = 5;
-    const chapters = [];
-    const idle = [];
-    const draws = [];
-    for (let index = 0; index < CHAPTER_IDS.length; index += 1) {
-      hooks.setChapter(index);
-      for (let count = 0; count < warm; count += 1) frameBody(true);
-      const rows = [];
-      for (let count = 0; count < frames; count += 1) {
-        const at = performance.now();
-        for (let inner = 0; inner < block; inner += 1) frameBody(false);
-        const ms = (performance.now() - at) / block;
-        rows.push(ms);
-        idle.push(ms);
-      }
-      const forced = [];
-      for (let count = 0; count < frames; count += 1) {
-        const at = performance.now();
-        for (let inner = 0; inner < block; inner += 1) frameBody(true);
-        const ms = (performance.now() - at) / block;
-        forced.push(ms);
-        draws.push(ms);
-      }
-      chapters.push({
-        chapter: index,
-        p50: quantile(rows, 0.5),
-        p95: quantile(rows, 0.95),
-        max: Math.max(...rows),
-        drawP95: quantile(forced, 0.95),
-        drawMax: Math.max(...forced),
-      });
-    }
-    return {
-      value: quantile(idle, 0.95),
-      p50: quantile(idle, 0.5),
-      p95: quantile(idle, 0.95),
-      max: Math.max(...idle),
-      frames: idle.length,
-      drawP95: quantile(draws, 0.95),
-      drawMax: Math.max(...draws),
-      canvas: [width.value, height.value],
-      dpr: dpr.value,
-      chapters,
-      renderer: hooks.renderer,
-    };
+  hooks.setExamination = (p = 0.5) => {
+    if (!moment) return hooks.state();
+    const box = moment.getBoundingClientRect();
+    const top = box.top + window.scrollY;
+    const target = top + Math.max(0, Math.min(1, Number(p) || 0)) * Math.max(1, box.height - cssH);
+    window.scrollTo({ top: target, behavior: 'instant' });
+    onScroll();
+    draw();
+    return { ...hooks.state(), p: examProgress().p };
   };
-
-  hooks.sampleIdle = (ms = 5000) => {
-    return new Promise((resolve) => {
-      const intervals = [];
-      let last = 0;
-      const stop = performance.now() + ms;
-      const tick = (now) => {
-        if (last > 0) intervals.push(now - last);
-        last = now;
-        if (now < stop) requestAnimationFrame(tick);
-        else {
-          resolve({
-            samples: intervals.length,
-            over33: intervals.filter((value) => value > 33).length,
-            over50: intervals.filter((value) => value > 50).length,
-            max: intervals.length > 0 ? Math.max(...intervals) : 0,
-            p95: quantile(intervals, 0.95),
-          });
-        }
-      };
-      requestAnimationFrame(tick);
-    });
-  };
-
-  hooks.targets = () => {
-    // Controls, not prose: inline links inside a sentence are exempt under the
-    // target-size inline exception, and the table rows carry their own 44 px.
-    const selector = '.skip, .contents a, .rail a, button, summary, tr[data-reading]';
-    const nodes = [...document.querySelectorAll(selector)].filter((node) => {
+  hooks.settle = () => { scheduled = 0; draw(); hooks.frames = hooks.draws; return hooks.state(); };
+  hooks.plates = () => plates.map((plate) => {
+    const rect = plate.node.getBoundingClientRect();
+    return { view: plate.view, x: Math.round(rect.left), y: Math.round(rect.top), w: Math.round(rect.width), h: Math.round(rect.height) };
+  });
+  hooks.targets = () => [...document.querySelectorAll('.skip, .contents a, .rail a, button, summary, .out a')]
+    .filter((node) => node.getBoundingClientRect().width > 0)
+    .map((node) => {
       const rect = node.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0;
+      return { name: node.id || node.textContent.trim().slice(0, 32), w: Math.round(rect.width), h: Math.round(rect.height), ok: rect.width >= 44 && rect.height >= 44 };
     });
-    return nodes.map((node) => {
-      const rect = node.getBoundingClientRect();
-      return {
-        name: node.id || node.textContent.trim().slice(0, 32),
-        w: Math.round(rect.width),
-        h: Math.round(rect.height),
-        ok: rect.width >= 44 && rect.height >= 44,
-      };
-    });
-  };
-
-  hooks.focusChapter = (index) => {
-    const heading = document.querySelectorAll('.chapter h2')[index];
-    if (heading) heading.focus();
-    return document.activeElement === heading;
-  };
+  hooks.firstFrameMs = Number(performance.now().toFixed(3));
+  hooks.ready = true;
 }
 
-function quantile(values, q) {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const position = (sorted.length - 1) * q;
-  const low = Math.floor(position);
-  const high = Math.ceil(position);
-  if (low === high) return Number(sorted[low].toFixed(3));
-  const weight = position - low;
-  return Number((sorted[low] * (1 - weight) + sorted[high] * weight).toFixed(3));
-}
-
-function compile(gl, type, source) {
-  const shader = gl.createShader(type);
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    hooks.error = String(gl.getShaderInfoLog(shader) || 'shader compile failed');
-    gl.deleteShader(shader);
-    return null;
+async function start() {
+  let record;
+  try {
+    const response = await fetch(new URL('content/record.json', document.baseURI).href);
+    record = await response.json();
+  } catch (error) {
+    hooks.error = String(error);
+    if (failure) failure.hidden = false;
+    return;
   }
-  return shader;
-}
-
-function link(gl, vertexSource, fragmentSource) {
-  const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
-  if (!vertex || !fragment) return null;
-  const program = gl.createProgram();
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    hooks.error = String(gl.getProgramInfoLog(program) || 'program link failed');
-    gl.deleteProgram(program);
-    return null;
+  renderTables(record);
+  if (!root.classList.contains('gl')) {
+    useLinePlates(record, 'no-webgl2');
+    return;
   }
-  return program;
-}
-
-function uniformMap(gl, program) {
-  const names = ['res', 'scene', 'tilt', 'shimmer', 'phase', 'dim', 'panel', 'dpr', 'crust'];
-  const map = {};
-  for (const name of names) map[name] = gl.getUniformLocation(program, `u_${name}`);
-  return map;
-}
-
-const VERTEX_SOURCE = `#version 300 es
-in vec2 a_pos;
-void main() {
-  gl_Position = vec4(a_pos, 0.0, 1.0);
-}`;
-
-const FRAGMENT_SOURCE = `#version 300 es
-precision highp float;
-out vec4 outColor;
-uniform vec2 u_res;
-uniform float u_scene;
-uniform float u_tilt;
-uniform float u_shimmer;
-uniform float u_phase;
-uniform float u_dim;
-uniform float u_panel;
-uniform sampler2D u_crust;
-uniform float u_dpr;
-
-const vec3 CHALK = vec3(0.969, 0.961, 0.937);
-const vec3 SALT = vec3(0.557, 0.608, 0.627);
-const vec3 INK = vec3(0.106, 0.114, 0.118);
-const vec3 RUST = vec3(0.706, 0.376, 0.184);
-const vec3 WATER = vec3(0.784, 0.839, 0.847);
-
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float rule(float y, float at, float width) {
-  return 1.0 - smoothstep(0.0, width, abs(y - at));
-}
-
-vec3 horizonScene(vec2 p) {
-  float horizon = 0.52 + tan(u_tilt) * (p.x - 0.5);
-  float ground = smoothstep(horizon - 0.001, horizon + 0.001, p.y);
-  vec3 c = mix(CHALK, mix(CHALK, SALT, 0.12), ground * (0.35 + 0.65 * smoothstep(horizon, 1.0, p.y)));
-  c = mix(c, mix(c, SALT, 0.22), rule(p.y, horizon + 0.30, 0.0006) * 0.6);
-  c = mix(c, INK, 0.9 * rule(p.y, horizon, max(0.0009, 1.4 / u_res.y)));
-  c = mix(c, INK, 0.6 * rule(p.y, horizon, 4.0 / u_res.y) * 0.18);
-  return c;
-}
-
-vec3 crustScene(vec2 p) {
-  // Close view: plates under a low sun, sharp in one band, soft above and
-  // below. The mip level is the shallow focus; nothing else samples the crust.
-  vec2 uv = vec2(p.x * 1.7 + 0.03, p.y);
-  float focus = abs(p.y - 0.54);
-  float lod = smoothstep(0.06, 0.40, focus) * 3.2;
-  float v = textureLod(u_crust, uv, lod).r;
-  vec3 plate = mix(vec3(0.62, 0.60, 0.56), CHALK, clamp(v * 1.15, 0.0, 1.0));
-  float rake = 0.90 + 0.16 * (1.0 - p.y) - 0.05 * p.x;
-  return plate * rake;
-}
-
-vec3 panScene(vec2 p) {
-  // Wide ground field, horizon low. The air above the ground refracts the field
-  // by one bounded offset; the horizon line itself stays straight.
-  float horizon = ${PAN_HORIZON};
-  float band = smoothstep(horizon - 0.20, horizon + 0.02, p.y);
-  float qx = p.x + sin(p.y * 80.0 + u_phase) * u_shimmer * band * (1.0 + 0.5 * sin(p.y * 31.0 - p.x * 17.0 + u_phase));
-  float ground = smoothstep(horizon - 0.0015, horizon + 0.0015, p.y);
-  float row = floor((p.y - horizon) * 18.0);
-  float shade = 0.06 + 0.07 * hash(vec2(row, 3.0));
-  vec3 c = mix(CHALK, mix(CHALK, SALT, 0.24), ground * (0.25 + 0.75 * smoothstep(horizon, 1.0, p.y)));
-  c = mix(c, mix(c, SALT, shade), ground);
-  float sheen = 0.06 * band * (0.5 + 0.5 * sin(qx * 18.0 + p.y * 55.0 + u_phase));
-  c = mix(c, CHALK, sheen);
-  c = mix(c, INK, 0.85 * rule(p.y, horizon, max(0.0012, 1.3 / u_res.y)));
-  return c;
-}
-
-vec3 mirageScene(vec2 p) {
-  // The band above the horizon is the ground mirrored about it, water grey and
-  // analytic: no texture, so no seam at either viewport edge.
-  float horizon = ${MIRAGE_HORIZON};
-  float top = horizon - ${MIRAGE_DEPTH};
-  vec3 c = horizonScene(p);
-  float band = step(top, p.y) * step(p.y, horizon) * smoothstep(top, top + 0.03, p.y);
-  float my = clamp(2.0 * horizon - p.y, 0.0, 1.0);
-  float ground = smoothstep(horizon - 0.0015, horizon + 0.0015, my);
-  vec3 copy = mix(CHALK, mix(CHALK, SALT, 0.20), ground * (0.3 + 0.7 * smoothstep(horizon, 1.0, my)));
-  copy = mix(copy, WATER, 0.45);
-  c = mix(c, copy, band * 0.78);
-  c = mix(c, SALT, 0.75 * rule(p.y, top, max(0.0009, 1.2 / u_res.y)));
-  return c;
-}
-vec3 sceneColor(int index, vec2 p) {
-  vec3 c;
-  if (index == 1) c = crustScene(p);
-  else if (index == 2) c = panScene(p);
-  else if (index == 3) c = mirageScene(p);
-  else c = horizonScene(p);
-  // A packed instrument lightens toward the paper instead of darkening the
-  // page: the canvas is never darker than the text it sits behind.
-  c = mix(c, CHALK, 0.6 * clamp(u_dim, 0.0, 1.0));
-  return c;
-}
-
-void main() {
-  vec2 p = gl_FragCoord.xy / u_res;
-  p.y = 1.0 - p.y;
-  float scene = clamp(u_scene, 0.0, 4.0);
-  int first = int(floor(scene));
-  int second = min(first + 1, 4);
-  float blend = smoothstep(0.72, 1.0, fract(scene));
-  vec3 c0 = sceneColor(first, p);
-  vec3 c1 = sceneColor(second, p);
-  vec3 c = mix(c0, c1, blend);
-
-  // The mirrored disclosure panel: a paper card under a rust rule, opened on
-  // the same clock as the native details element.
-  if (u_panel > 0.001) {
-    float x0 = 0.56;
-    float x1 = 0.92;
-    float y0 = 0.16;
-    float y1 = y0 + 0.30 * clamp(u_panel, 0.0, 1.0);
-    if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) {
-      c = mix(c, mix(CHALK, vec3(1.0), 0.5), 0.72);
-      float edge = 1.0 - smoothstep(0.0, 0.0022, min(min(p.x - x0, x1 - p.x), min(p.y - y0, y1 - p.y)));
-      c = mix(c, RUST, edge * 0.45);
-    }
+  try {
+    boot(record);
+  } catch (error) {
+    hooks.error = String(error?.message ?? error);
+    useLinePlates(record, `boot-failed: ${hooks.error}`);
   }
+}
 
-  float grain = (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.006;
-  c += grain;
-  outColor = vec4(c, 1.0);
-}`;
-
-// Boot after the shader sources are initialized: a call above them would read
-// the const in its temporal dead zone.
-if (root.classList.contains('gl')) boot();
-
-
-
-
-
+start();
