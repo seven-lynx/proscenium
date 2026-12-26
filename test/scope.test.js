@@ -353,6 +353,15 @@ test('the module map carries the phase 203 cymatics budget row and export', () =
   assert.equal(pkg.exports?.['./cymatics'], './src/cymatics/index.js', 'package.json exports ./cymatics to the cymatics module');
 });
 
+test('the module map carries the phase 204 starfield budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./starfield`'));
+  assert.ok(row, 'the module map has a ./starfield row');
+  assert.match(row, /^\|\s*starfield\s*\|\s*`\.\/starfield`\s*\|/, 'the starfield row is named starfield and uses ./starfield');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the starfield row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./starfield'], './src/starfield/index.js', 'package.json exports ./starfield to the starfield module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
