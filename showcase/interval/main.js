@@ -23,6 +23,8 @@ import { createField } from './field.js';
 import { renderStation } from './model.mjs';
 import { MOMENT, momentOpen, tuneLength, writingAt } from './moment.js';
 import { createSound } from './audio.js';
+import { backdropLayers, retryState, signatureCell } from './failure.js';
+import { chooseTier } from './tiers.js';
 
 const BASE = baseFor(location.pathname);
 const visits = createVisitLog();
@@ -45,6 +47,18 @@ const seamEl = document.getElementById('seam');
 const canvas = document.getElementById('field-canvas');
 const field = createField(canvas);
 const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const query = new URLSearchParams(location.search);
+const tier = query.get('tier') === 'low'
+  ? 'low'
+  : chooseTier({ memory: navigator.deviceMemory ?? 8, cores: navigator.hardwareConcurrency ?? 8 });
+field.setTier(tier);
+document.body.dataset.tier = tier;
+
+const backdrop = document.createElement('div');
+backdrop.className = 'backdrop';
+backdrop.setAttribute('aria-hidden', 'true');
+backdrop.hidden = true;
+document.body.insertBefore(backdrop, canvas);
 
 const el = (tag, props = {}, children = []) => {
   const node = document.createElement(tag);
@@ -104,6 +118,7 @@ function logSheet(unknown) {
   ]);
 
   const rows = logRows(readings, RENDERED);
+  for (const row of rows) row.signature = signatureCell(row.signature);
   const table = el('table', { class: 'log-table' }, [
     el('caption', { text: readings.log.kicker }),
     el('thead', {}, el('tr', {}, readings.log.headers.map((header) => el('th', { scope: 'col', text: header })))),
@@ -216,6 +231,76 @@ function settle(id) {
   live.textContent = liveText(readings, isStation(id) ? id : 'log');
 }
 
+// ---- failure, retry and restore ----
+
+let retryUsed = 0;
+let failureShown = false;
+let failureCard = null;
+
+function showFailure({ focus = true } = {}) {
+  const state = retryState(retryUsed);
+  if (!failureCard) {
+    const heading = el('h2', { id: 'failure-title', tabindex: '-1', text: readings.failure.title });
+    const retry = el('button', { type: 'button', text: readings.failure.retry });
+    retry.addEventListener('click', () => {
+      retryUsed += 1;
+      retry.textContent = readings.failure.retrying;
+      retry.setAttribute('aria-disabled', 'true');
+      hideFailure();
+      if (field.lost) field.forceContextRestore();
+      field.redraw();
+      setTimeout(() => {
+        retry.removeAttribute('aria-disabled');
+        retry.textContent = readings.failure.retry;
+        if (field.lost || !field.ok) {
+          showFailure();
+        } else {
+          hideFailure({ restoreFocus: true });
+        }
+      }, 560);
+    });
+    failureCard = el('div', { class: 'failure', role: 'group', 'aria-labelledby': 'failure-title' }, [
+      heading,
+      el('p', { text: readings.failure.body }),
+      el('div', { class: 'actions' }, [
+        retry,
+        el('a', { href: pathFor(BASE, 'log'), text: readings.failure.log }),
+      ]),
+    ]);
+    failureCard.dataset.retry = 'button';
+  }
+  const actions = failureCard.querySelector('.actions');
+  const button = failureCard.querySelector('button');
+  if (state.showRetry) {
+    button.hidden = false;
+    actions.prepend(button);
+  } else {
+    button.hidden = true;
+  }
+  if (!failureCard.isConnected) document.body.appendChild(failureCard);
+  failureCard.hidden = false;
+  failureShown = true;
+  document.body.dataset.field = 'failed';
+  if (focus) failureCard.querySelector('h2').focus({ preventScroll: true });
+}
+
+function hideFailure({ restoreFocus = false } = {}) {
+  if (failureCard) failureCard.hidden = true;
+  failureShown = false;
+  if (document.body.dataset.field === 'failed') delete document.body.dataset.field;
+  if (restoreFocus) {
+    const heading = main.querySelector('h1');
+    if (heading) heading.focus({ preventScroll: true });
+  }
+}
+
+function failFigure() {
+  showFailure();
+}
+
+field.onLost(() => showFailure());
+field.onRestore(() => hideFailure({ restoreFocus: true }));
+
 function clamp(value) {
   return Math.max(0, Math.min(1, value));
 }
@@ -232,7 +317,7 @@ function navigate(id, { push = true, unknown = false } = {}) {
   if (push) history.pushState({ route: target }, '', pathFor(BASE, target));
   if (push && unknown) history.replaceState({ route: 'log', unknown: true }, '', pathFor(BASE, 'log'));
 
-  const first = isStation(target) && !visits.has(target) && !reducedQuery.matches;
+  const first = isStation(target) && !visits.has(target) && !reducedQuery.matches && field.ok;
   const total = tuneLength({ firstArrival: first, reduced: reducedQuery.matches });
 
   if (reducedQuery.matches) {
@@ -346,6 +431,16 @@ document.addEventListener('click', (event) => {
   setTimeout(() => document.body.classList.remove('moment'), 1120);
 });
 
+if (!field.hasContext) {
+  // No WebGL2 at all: the designed backdrop, the full ledger, and not a word about it.
+  document.body.dataset.field = 'backdrop';
+  backdrop.hidden = false;
+  canvas.remove();
+} else if (!field.ok) {
+  backdrop.hidden = false;
+  showFailure({ focus: false });
+}
+
 const start = routeFromPath(location.pathname, BASE);
 if (start === 'unknown') {
   history.replaceState({ route: 'log', unknown: true }, '', pathFor(BASE, 'log'));
@@ -359,8 +454,8 @@ if (start === 'unknown') {
     live.textContent = liveText(readings, 'log');
     settle('log');
   }
-  state.ready = true;
 }
+state.ready = true;
 
 requestAnimationFrame(() => {
   state.firstFrameMs = performance.now();
@@ -381,6 +476,10 @@ window.__IV__ = {
   get canvasCreated() { return Boolean(canvas && field.ok); },
   get reduced() { return reducedQuery.matches; },
   get sound() { return sound.state; },
+  get tier() { return tier; },
+  get failure() { return { shown: failureShown, retryUsed, backdrop: backdropLayers(isStation(state.route) ? state.route : 'log'), backdropVisible: !backdrop.hidden }; },
+  failFigure,
+  retry() { failureCard?.querySelector('button')?.click(); },
   navigate(id) { navigate(id); },
   visit(id) { visits.mark(id); },
   clearVisits() { visits.clear(); },

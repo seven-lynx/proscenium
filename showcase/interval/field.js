@@ -33,9 +33,10 @@ function compile(gl, type, source) {
 }
 
 export function createField(canvas) {
+  let surface = canvas;
   let gl = null;
   try {
-    gl = canvas.getContext('webgl2', {
+    gl = surface.getContext('webgl2', {
       antialias: false,
       alpha: false,
       depth: false,
@@ -90,12 +91,12 @@ export function createField(canvas) {
     console.error(error.message);
   }
 
-  canvas.addEventListener('webglcontextlost', (event) => {
+  surface.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     lost = true;
     onLost?.();
   });
-  canvas.addEventListener('webglcontextrestored', () => {
+  surface.addEventListener('webglcontextrestored', () => {
     lost = false;
     try {
       build();
@@ -111,13 +112,13 @@ export function createField(canvas) {
 
   function resize() {
     if (!gl) return { width: 0, height: 0, dpr: 1 };
-    const rect = canvas.getBoundingClientRect();
+    const rect = surface.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const width = Math.max(1, Math.round(rect.width * dpr));
     const height = Math.max(1, Math.round(rect.height * dpr));
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    if (surface.width !== width || surface.height !== height) {
+      surface.width = width;
+      surface.height = height;
     }
     gl.viewport(0, 0, width, height);
     return { width, height, dpr };
@@ -155,7 +156,41 @@ export function createField(canvas) {
   }
 
   function forceContextRestore() {
-    gl?.getExtension('WEBGL_lose_context')?.restoreContext();
+    // The rebuild path: a fresh surface and a fresh context, in the same station and at the same
+    // still. A driver that never fires `webglcontextrestored` cannot strand the card.
+    const fresh = surface.cloneNode(false);
+    surface.replaceWith(fresh);
+    surface = fresh;
+    surface.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      lost = true;
+      onLost?.();
+    });
+    gl = surface.getContext('webgl2', {
+      antialias: false,
+      alpha: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance',
+    });
+    if (!gl) {
+      lost = true;
+      onLost?.();
+      return false;
+    }
+    lost = false;
+    try {
+      build();
+      draw({ stationId: lastId, progress: lastProgress });
+      onRestore?.();
+      return true;
+    } catch {
+      program = null;
+      onLost?.();
+      return false;
+    }
   }
 
   function redraw() {
@@ -166,11 +201,12 @@ export function createField(canvas) {
 
   return {
     ok: Boolean(gl && program),
+    get hasContext() { return Boolean(gl); },
     renderer,
     get draws() { return draws; },
     get lost() { return lost; },
     get tier() { return tier; },
-    get state() { return { stationId: lastId, mode: lastStation, progress: lastProgress, size: [canvas.width, canvas.height] }; },
+    get state() { return { stationId: lastId, mode: lastStation, progress: lastProgress, size: [surface.width, surface.height] }; },
     get debug() {
       if (!gl || !program) return null;
       gl.useProgram(program);

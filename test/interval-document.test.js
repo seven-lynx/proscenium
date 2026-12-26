@@ -32,7 +32,7 @@ test('the generated index matches shell.html plus the data file, and carries its
   assert.match(HTML, new RegExp(`<title>${DATA.title}</title>`));
   assert.match(HTML, new RegExp(`<meta name="description" content="${DATA.meta}">`));
   assert.match(HTML, /<a class="skip" href="#main">Skip to the log<\/a>/);
-  assert.match(HTML, /<canvas id="field-canvas" aria-hidden="true"><\/canvas>/);
+  assert.match(HTML, /<canvas id="field-canvas" class="field-surface" aria-hidden="true"><\/canvas>/);
   assert.match(HTML, /<div id="live" class="live" role="status" aria-live="polite"><\/div>/);
   for (const station of DATA.stations) {
     assert.equal(HTML.includes(station.headline), false, 'station copy lives in the bundle, not the HTML');

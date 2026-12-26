@@ -15,7 +15,7 @@ const DATA = JSON.parse(readFileSync(DATA_PATH, 'utf8'));
 test('the gate is green on the copy as it stands and prints ASCII', () => {
   const result = spawnSync(process.execPath, [TOOL], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
-  assert.match(result.stdout, /strings scanned 61/);
+  assert.match(result.stdout, /strings scanned 62/);
   assert.match(result.stdout, /C1 hits 0/);
   assert.match(result.stdout, /C2 hits 0/);
   assert.match(result.stdout, /C3 hits 0/);

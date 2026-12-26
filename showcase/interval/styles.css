@@ -75,7 +75,7 @@ a:focus-visible, button:focus-visible, [tabindex="-1"]:focus-visible {
 }
 .skip:focus { left: 16px; top: 16px; }
 
-#field-canvas {
+.field-surface {
   position: absolute;
   left: var(--field-left);
   top: 0;
@@ -86,7 +86,44 @@ a:focus-visible, button:focus-visible, [tabindex="-1"]:focus-visible {
   pointer-events: none;
 }
 
-body[data-route="log"] #field-canvas {
+/* The designed still when no figure can be drawn: three gradients for a station, four bands
+   for the log, and no canvas element in the frame. */
+.backdrop { z-index: 0; }
+.backdrop[hidden] { display: none; }
+body[data-field="backdrop"] #field-canvas,
+body[data-field="failed"] #field-canvas { display: none; }
+
+body[data-field="backdrop"][data-route="one"] .backdrop {
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 179, 76, 0.20) 0 1px, transparent 1px 10.3px),
+    linear-gradient(180deg, #0f151c 0%, #06090e 72%);
+}
+body[data-field="backdrop"][data-route="two"] .backdrop {
+  background:
+    radial-gradient(120% 90% at 50% 66%, rgba(111, 211, 232, 0.30) 0%, rgba(6, 9, 14, 0) 58%),
+    linear-gradient(180deg, #0f151c 0%, #06090e 70%);
+}
+body[data-field="backdrop"][data-route="three"] .backdrop {
+  background:
+    linear-gradient(102deg, transparent 42%, rgba(232, 235, 228, 0.28) 48%, transparent 54%),
+    linear-gradient(180deg, #0f151c 0%, #06090e 74%);
+}
+body[data-field="backdrop"][data-route="four"] .backdrop {
+  background:
+    linear-gradient(90deg, transparent 32.6%, rgba(111, 211, 232, 0.7) 33%, transparent 33.4%),
+    repeating-linear-gradient(0deg, rgba(111, 211, 232, 0.07) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #0f151c 0%, #06090e 72%);
+}
+body[data-field="backdrop"][data-route="log"] .backdrop {
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 179, 76, 0.16) 0 1px, transparent 1px 9px),
+    linear-gradient(180deg, #0f151c 0 25%, #0a1018 25% 50%, #0f151c 50% 75%, #06090e 75%);
+}
+
+.failure[hidden] { display: none; }
+.failure button[hidden] { display: none; }
+
+body[data-route="log"] .field-surface {
   left: auto;
   right: var(--margin);
   top: 96px;
@@ -455,7 +492,7 @@ h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
 
 /* ---- the moment: the plates leave, the field takes the frame ---- */
 
-body.moment #field-canvas {
+body.moment .field-surface {
   z-index: 10;
   left: 0; right: 0; top: 0;
   width: 100vw; height: 100vh;
@@ -498,7 +535,7 @@ body.entering .plate-left .stagger {
   body { font-size: 16px; line-height: 24px; }
   html, body { overflow: visible; }
   #main { min-height: 0; }
-  #field-canvas, body[data-route="log"] #field-canvas {
+  .field-surface, body[data-route="log"] .field-surface {
     position: absolute; left: 0; right: auto; top: 0; width: 100%; height: 300px;
   }
   .plate {

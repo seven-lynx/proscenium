@@ -42,6 +42,7 @@ vec3 stationOne(vec2 p) {
   float base = 0.31;
   vec3 col = CAB;
   float reveal = uProgress * 60.0;
+  float echoes = mix(2.0, 4.0, uTier);
   for (int i = 0; i < 60; i++) {
     float fi = float(i);
     if (fi > reveal) break;
@@ -51,7 +52,7 @@ vec3 stationOne(vec2 p) {
     float age = fi / 59.0;
     float body = line1(p.x - x, px) * above;
     // Only the last few lines still carry an echo when the last one lands.
-    float trailing = 1.0 - smoothstep(0.0, 4.0, reveal - fi);
+    float trailing = 1.0 - smoothstep(0.0, echoes, reveal - fi);
     float dx = p.x - x;
     float echo = step(0.0, dx) * exp(-dx * 95.0) * above * 0.42 * trailing;
     col += AMBER * body * (0.34 + 0.6 * age);
@@ -97,7 +98,7 @@ vec3 stationTwo(vec2 p) {
 // Station 3: the hour's spectrum, one row per second, oldest at the top, 0.5 Hz across the width,
 // the trace leaning 0.09 Hz to the left over the hour. One colour; no accent.
 vec3 stationThree(vec2 p) {
-  float rows = 3600.0;
+  float rows = mix(1800.0, 3600.0, uTier);
   float row = floor((1.0 - p.y) * rows);
   if (row > uProgress * rows) return CAB;
   float lean = 0.18;
