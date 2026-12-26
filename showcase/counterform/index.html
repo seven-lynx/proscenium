@@ -49,7 +49,9 @@
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
-    html.gl, html.gl body { height: 100%; overflow: hidden; }
+    /* One fixed canvas is the whole document. touch-action: none keeps the browser from
+       claiming a pan and cancelling the pointer events the chapter drag listens for. */
+    html.gl, html.gl body { height: 100%; overflow: hidden; touch-action: none; }
     a { color: var(--paper); text-underline-offset: 3px; }
     a:focus-visible, button:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
     .twin {

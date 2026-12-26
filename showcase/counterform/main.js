@@ -755,12 +755,15 @@ function boot() {
     skip.hidden = true;
   });
 
+  // The page is one fixed 100dvh screen: html.gl and body both set overflow: hidden, so the
+  // document has no scroll range and there is nothing to cancel. Research 16 section 5: a
+  // passive listener receives non-cancelable events and is enough here, so never preventDefault.
   window.addEventListener('wheel', (event) => {
     if (!canDraw()) return;
     const delta = normalizeWheel(event, { viewport: window.innerHeight });
     if (!delta) return;
-    if (wheel(journey, delta.y) !== 0) event.preventDefault();
-  }, { passive: false });
+    wheel(journey, delta.y);
+  }, { passive: true });
 
   let dragX = null;
   let press = null;

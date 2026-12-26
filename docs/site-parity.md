@@ -54,19 +54,20 @@ with no source is a proposal and says so.
 | Tier fallback | downgrade tier by tier, never redirect, DOM always readable | downgrade tier by tier; with no usable GL context serve the shipped static twin at the same URL with one line of explanation; never redirect to a Not Supported page (R-20261225-04) | Inverts the reference hard eject, `reports\2026-12-25-proscenium-research-11-reference-teardown.md` section 7; ruled 2026-12-25 |
 | Memory | flat over a 10 minute session on the hybrid routes | flat over a 10 minute journey with chapter switching | Proposal; low-end and integrated-GPU cost is unknown, as `docs\showcase.md` states for the showcase |
 | Audio | Interval only: no AudioContext before a gesture, mute state with `aria-pressed` | none | `reports\2026-12-25-proscenium-research-09-audio.md` unlock pattern |
-| Stage pinned | where a page pins a stage: stage top constant across scroll, progress 0 at the first pixel and 1 at the end of the pinned range's own scroll range, measured in Chrome on the pinned GPU | not applicable: the canvas is fixed for the whole site, so nothing travels before a pin | Owner report 2026-12-25 (the showcase slid 262 px before pinning) and `reports\2026-12-25-proscenium-research-16-scroll-wheel-input.md` sections 1 and 3 |
+| Stage pinned | where a page pins a stage: stage top constant across scroll at 1440x900, at 390x844 with mobile and touch emulation, and under `prefers-reduced-motion: reduce`, where the showcase is a static poster and the row reads the pin's geometric progress; progress 0 at the first pixel and 1 at the end of the pinned range's own scroll range, with the renderer string recorded on every run | not applicable: the canvas is fixed for the whole site, so nothing travels before a pin | Owner report 2026-12-25 (the showcase slid 262 px before pinning) and `reports\2026-12-25-proscenium-research-16-scroll-wheel-input.md` sections 1 and 3 |
 | Wheel steps | not applicable: the document scrolls natively, so there is no journey for a wheel to step | four 8 px events move 0 chapters, a 120 px notch moves 1, the recorded 31-event 400 px flick moves at most 1, a direction change resets, and a held repeat steps no faster than the 500 ms lock, measured through CDP `Input.dispatchMouseEvent` in Chrome on the pinned GPU | Owner report 2026-12-25 (four 8 px events took chapter 1 to 5) and research 16 section 2 |
+| Touch steps | not applicable: the document scrolls natively, so a drag scrolls or selects and steps no journey | a horizontal touch drag of 90 px or more steps one chapter, a shorter drag steps none, and a vertical drag steps none and leaves the page scroll at 0, measured through CDP `Input.dispatchTouchEvent` in Chrome on the pinned GPU | Owner report 2026-12-25 and research 16 sections 2 and "Accessibility impact" |
 
 A site meets the bar when every row in its column is met on the pinned measurement and the
 accessibility row passes its audit. One passed row does not carry a site.
 
-The two scroll rows are carried by shape, not by column: `stage-pinned` is owed by a page that pins
-a stage, which today is the showcase page of the mini-site bench, and `wheel-step` by a page with no
-document scroll, which today is Counterform. Dry Lake's canvas is fixed to the viewport, so it has
-no travel before a pin and cannot fail the first row; Interval steps between four routed
-fixed-screen stations over native scroll, so it owes neither. `SITES` in `tools\verify-site.mjs`
-names each page's shape and the checker reads that as the page states it here; a page that declares
-rows is a bench page on the bar only for those rows.
+The three scroll rows are carried by shape, not by column: `stage-pinned` is owed by a page that pins
+a stage, which today is the showcase page of the mini-site bench, and `wheel-step` and `touch-step`
+by a page with no document scroll, which today is Counterform. Dry Lake's canvas is fixed to the
+viewport, so it has no travel before a pin and cannot fail the first row; Interval steps between
+four routed fixed-screen stations over native scroll, so it owes none. `SITES` in
+`tools\verify-site.mjs` names each page's shape and the checker reads that as the page states it
+here; a page that declares rows is a bench page on the bar only for those rows.
 
 ## Finish rule
 

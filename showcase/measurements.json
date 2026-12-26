@@ -3,19 +3,33 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T04:30:05.129Z",
-    "viewport": "1440x900 @ DPR 1.75",
+    "measuredAt": "2026-12-26T05:02:06.720Z",
+    "viewport": "desktop 1440x900 @ DPR 1.75 / mobile 390x844 @ DPR 3, mobile, touch / reduced 1440x900 @ DPR 1.75, prefers-reduced-motion reduce",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "48eb66bdec43768f9de4e58b967fad035b11395f3366ba050f1b099420fb3265"
+    "bundleSha256": "6a999d23788e085d72a4cd1edbb928b8a1ef6f0df16d28d925269709dcc62ed3",
+    "profiles": [
+      "desktop",
+      "mobile",
+      "reduced"
+    ]
   },
   "rows": {
     "stage-pinned": {
       "row": "stage-pinned",
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "pass": true,
+      "name": "desktop",
+      "mobile": false,
+      "reducedMotion": false,
+      "viewport": "1440x900 @ DPR 1.75",
       "stageTopSpread": 0,
       "progressFirst": 0,
       "progressEnd": 1,
+      "timelineFirst": 0,
+      "timelineEnd": 1,
+      "timelineDriven": true,
+      "tier": "medium",
+      "staticPage": false,
       "start": 0,
       "length": 1440,
       "trackHeight": 2340,
@@ -25,46 +39,269 @@
         {
           "scrollY": 0,
           "stageTop": 0,
-          "progress": 0
+          "progress": 0,
+          "scrollProgress": 0
         },
         {
           "scrollY": 24,
           "stageTop": 0,
-          "progress": 0.0167
+          "progress": 0.0167,
+          "scrollProgress": 0.0167
         },
         {
           "scrollY": 120,
           "stageTop": 0,
-          "progress": 0.0833
+          "progress": 0.0833,
+          "scrollProgress": 0.0833
         },
         {
           "scrollY": 240,
           "stageTop": 0,
-          "progress": 0.1667
+          "progress": 0.1667,
+          "scrollProgress": 0.1667
         },
         {
           "scrollY": 400,
           "stageTop": 0,
-          "progress": 0.2778
+          "progress": 0.2778,
+          "scrollProgress": 0.2778
         },
         {
           "scrollY": 720,
           "stageTop": 0,
-          "progress": 0.5
+          "progress": 0.5,
+          "scrollProgress": 0.5
         },
         {
           "scrollY": 1224,
           "stageTop": 0,
-          "progress": 0.85
+          "progress": 0.85,
+          "scrollProgress": 0.85
         },
         {
           "scrollY": 1440,
           "stageTop": 0,
-          "progress": 1
+          "progress": 1,
+          "scrollProgress": 1
         }
       ],
-      "measuredAt": "2026-12-26T04:30:05.129Z",
-      "method": "window.scrollTo over a sweep of offsets, progress read from the page timeline, stage top from getBoundingClientRect; Chrome headless=new on ANGLE D3D11"
+      "runs": [
+        {
+          "name": "desktop",
+          "mobile": false,
+          "reducedMotion": false,
+          "viewport": "1440x900 @ DPR 1.75",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "pass": true,
+          "stageTopSpread": 0,
+          "progressFirst": 0,
+          "progressEnd": 1,
+          "timelineFirst": 0,
+          "timelineEnd": 1,
+          "timelineDriven": true,
+          "tier": "medium",
+          "staticPage": false,
+          "start": 0,
+          "length": 1440,
+          "trackHeight": 2340,
+          "shellHeight": 900,
+          "docRange": 3015,
+          "samples": [
+            {
+              "scrollY": 0,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0
+            },
+            {
+              "scrollY": 24,
+              "stageTop": 0,
+              "progress": 0.0167,
+              "scrollProgress": 0.0167
+            },
+            {
+              "scrollY": 120,
+              "stageTop": 0,
+              "progress": 0.0833,
+              "scrollProgress": 0.0833
+            },
+            {
+              "scrollY": 240,
+              "stageTop": 0,
+              "progress": 0.1667,
+              "scrollProgress": 0.1667
+            },
+            {
+              "scrollY": 400,
+              "stageTop": 0,
+              "progress": 0.2778,
+              "scrollProgress": 0.2778
+            },
+            {
+              "scrollY": 720,
+              "stageTop": 0,
+              "progress": 0.5,
+              "scrollProgress": 0.5
+            },
+            {
+              "scrollY": 1224,
+              "stageTop": 0,
+              "progress": 0.85,
+              "scrollProgress": 0.85
+            },
+            {
+              "scrollY": 1440,
+              "stageTop": 0,
+              "progress": 1,
+              "scrollProgress": 1
+            }
+          ]
+        },
+        {
+          "name": "mobile",
+          "mobile": true,
+          "reducedMotion": false,
+          "viewport": "390x844 @ DPR 3, mobile, touch",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "pass": true,
+          "stageTopSpread": 0,
+          "progressFirst": 0,
+          "progressEnd": 1,
+          "timelineFirst": 0,
+          "timelineEnd": 0.999711,
+          "timelineDriven": true,
+          "tier": "low",
+          "staticPage": false,
+          "start": 0,
+          "length": 1350,
+          "trackHeight": 2194.39,
+          "shellHeight": 844,
+          "docRange": 2866,
+          "samples": [
+            {
+              "scrollY": 0,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0
+            },
+            {
+              "scrollY": 24,
+              "stageTop": 0,
+              "progress": 0.0178,
+              "scrollProgress": 0.0178
+            },
+            {
+              "scrollY": 120,
+              "stageTop": 0,
+              "progress": 0.0889,
+              "scrollProgress": 0.0889
+            },
+            {
+              "scrollY": 240,
+              "stageTop": 0,
+              "progress": 0.1777,
+              "scrollProgress": 0.1778
+            },
+            {
+              "scrollY": 400,
+              "stageTop": 0,
+              "progress": 0.2962,
+              "scrollProgress": 0.2963
+            },
+            {
+              "scrollY": 675,
+              "stageTop": 0,
+              "progress": 0.4999,
+              "scrollProgress": 0.5
+            },
+            {
+              "scrollY": 1148,
+              "stageTop": 0,
+              "progress": 0.8501,
+              "scrollProgress": 0.8504
+            },
+            {
+              "scrollY": 1350,
+              "stageTop": 0,
+              "progress": 0.9997,
+              "scrollProgress": 1
+            }
+          ]
+        },
+        {
+          "name": "reduced",
+          "mobile": false,
+          "reducedMotion": true,
+          "viewport": "1440x900 @ DPR 1.75, prefers-reduced-motion reduce",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "pass": true,
+          "stageTopSpread": 0,
+          "progressFirst": 0,
+          "progressEnd": 1,
+          "timelineFirst": 0,
+          "timelineEnd": 0,
+          "timelineDriven": false,
+          "tier": "static",
+          "staticPage": true,
+          "start": 0,
+          "length": 1440,
+          "trackHeight": 2340,
+          "shellHeight": 900,
+          "docRange": 3015,
+          "samples": [
+            {
+              "scrollY": 0,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0
+            },
+            {
+              "scrollY": 24,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0.0167
+            },
+            {
+              "scrollY": 120,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0.0833
+            },
+            {
+              "scrollY": 240,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0.1667
+            },
+            {
+              "scrollY": 400,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0.2778
+            },
+            {
+              "scrollY": 720,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0.5
+            },
+            {
+              "scrollY": 1224,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 0.85
+            },
+            {
+              "scrollY": 1440,
+              "stageTop": 0,
+              "progress": 0,
+              "scrollProgress": 1
+            }
+          ]
+        }
+      ],
+      "measuredAt": "2026-12-26T05:02:06.720Z",
+      "method": "window.scrollTo over a sweep of offsets at three profiles (desktop 1440x900, mobile 390x844 with mobile and touch emulation, desktop with prefers-reduced-motion reduce), progress read from the page timeline, stage top from getBoundingClientRect; Chrome headless=new on ANGLE D3D11"
     }
   }
 }
