@@ -8,8 +8,8 @@ build.
 
 This page re-measures the backlog, names the count the cap should use, tables the low-numbered
 phases that are superseded or should be cut, and reads the two phases the owner's 2026-12-25 note
-called half built. It changes no scope row: the rulings are proposals for the owner, and the only
-applied change is the `docs/plan.md` wording landed in commit `03c3412`.
+called half built. The rulings below were proposals when this page was written; the owner approved
+both on 2026-12-26, and the applied layout is recorded under "Applied 2026-12-26" at the end.
 
 ## The count the cap should use
 
@@ -155,4 +155,26 @@ On 2026-12-26 that count was 173, so the plan is 153 over its cap and an extend-
   one; the six cut rows and the three collision rows were opened and are quoted above.
 - I did not run the browser suites or `tools/measure-demo.mjs`; this slice changes a doc, a counter
   and a doc test only. The suite, the cap check and `node rundown.mjs guard` are the gates that ran.
+
+## Applied 2026-12-26
+
+Owner rulings A and B moved 167 unbuilt non-site phase rows into the `## Deferred phases` appendix of
+`docs/full-toolkit-scope.md` and recorded the six cut rows in its `## Cut phases` table. `docs/plan.md`
+now records the counted cap set, and `test/plan.test.js` asserts the layout. Command:
+
+```
+node scripts\phase-backlog.mjs
+phases named 317
+named with a subpath 294
+built 84
+unbuilt 210 (site-ordered 43, deferred 167, cap set 0)
+no subpath 23
+half built 0
+cut 6
+cap 20, recorded high-water 0
+over cap by 0
+```
+
+The count moved only by the six cuts (216 unbuilt to 210) and the cap set fell from 173 to 0; no site
+row changed.
 

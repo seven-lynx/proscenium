@@ -6,6 +6,17 @@ import { backlog, recordedHighWater } from '../scripts/phase-backlog.mjs';
 const plan = () => readFileSync(new URL('../docs/plan.md', import.meta.url), 'utf8');
 const scope = () => readFileSync(new URL('../docs/full-toolkit-scope.md', import.meta.url), 'utf8');
 
+function scopeSection(name) {
+  const text = scope().replace(/\r\n|\r/g, '\n');
+  const start = text.indexOf(`## ${name}`);
+  assert.notEqual(start, -1, `docs/full-toolkit-scope.md keeps the ## ${name} section`);
+  const rest = text.slice(start);
+  const next = rest.indexOf('\n## ', 1);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
+const cutRow = (phase) => new RegExp(`^\\| ${phase} \\| \`\\./[a-z0-9-]+\` \\| `, 'm');
+
 test('the plan doc is in the repository', () => {
   const text = plan();
   assert.match(text, /^# \S/m, "the plan doc opens with a title");
@@ -46,14 +57,15 @@ test('the roadmap doc lists the production toolkit phases 19-25 with delivery an
 
 test('the roadmap doc lists the next toolkit phases 26-30 with delivery and proof', () => {
   const text = scope();
-  for (let phase = 26; phase <= 30; phase += 1) {
+  for (const phase of [26, 28, 29, 30]) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
   assert.match(text, /Phase 26 procedural geometry.*proof `test\/geometry\*\.test\.js`/);
-  assert.match(text, /Phase 27 media textures.*proof `test\/media\*\.test\.js`/);
   assert.match(text, /Phase 28 capability probes.*proof `test\/caps\*\.test\.js`/);
   assert.match(text, /Phase 29 capture and posters.*proof `test\/capture\*\.test\.js`/);
   assert.match(text, /Phase 30 types and API reference.*proof `test\/types\*\.test\.js`/);
+  assert.doesNotMatch(text, /^- Phase 27 /m, 'phase 27 left the numbered roadmap');
+  assert.match(scopeSection('Cut phases'), cutRow(27), 'the cut list records phase 27');
 });
 
 test('the roadmap doc lists the next toolkit phases 31-35 with delivery and proof', () => {
@@ -70,14 +82,15 @@ test('the roadmap doc lists the next toolkit phases 31-35 with delivery and proo
 
 test('the roadmap doc lists the next toolkit phases 36-40 with delivery and proof', () => {
   const text = scope();
-  for (let phase = 36; phase <= 40; phase += 1) {
+  for (const phase of [36, 37, 39, 40]) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
   assert.match(text, /Phase 36 shader library.*proof `test\/shaders\*\.test\.js`/);
   assert.match(text, /Phase 37 LOD and batching.*proof `test\/lod\*\.test\.js`/);
-  assert.match(text, /Phase 38 offline and prefetch.*proof `test\/offline\*\.test\.js`/);
   assert.match(text, /Phase 39 device matrix and soak.*proof `test\/soak\*\.test\.js`/);
   assert.match(text, /Phase 40 custom element embed.*proof `test\/element\*\.test\.js`/);
+  assert.doesNotMatch(text, /^- Phase 38 /m, 'phase 38 left the numbered roadmap');
+  assert.match(scopeSection('Cut phases'), cutRow(38), 'the cut list records phase 38');
 });
 
 test('the roadmap doc lists the next toolkit phases 41-45 with delivery and proof', () => {
@@ -94,14 +107,17 @@ test('the roadmap doc lists the next toolkit phases 41-45 with delivery and proo
 
 test('the roadmap doc lists the next toolkit phases 46-50 with delivery and proof', () => {
   const text = scope();
-  for (let phase = 46; phase <= 50; phase += 1) {
+  for (const phase of [46, 47, 48]) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
   assert.match(text, /Phase 46 depth of field and focus.*proof `test\/focus\*\.test\.js`/);
   assert.match(text, /Phase 47 anti-aliasing and jitter.*proof `test\/sampling\*\.test\.js`/);
   assert.match(text, /Phase 48 motion blur and shutter.*proof `test\/motion\*\.test\.js`/);
-  assert.match(text, /Phase 49 sprite atlases and flipbooks.*proof `test\/atlas\*\.test\.js`/);
-  assert.match(text, /Phase 50 render graph and budgets.*proof `test\/graph\*\.test\.js`/);
+  assert.doesNotMatch(text, /^- Phase 49 /m, 'phase 49 left the numbered roadmap');
+  assert.doesNotMatch(text, /^- Phase 50 /m, 'phase 50 left the numbered roadmap');
+  const cut = scopeSection('Cut phases');
+  assert.match(cut, cutRow(49), 'the cut list records phase 49');
+  assert.match(cut, cutRow(50), 'the cut list records phase 50');
 });
 
 test('the roadmap doc lists the next toolkit phases 51-55 with delivery and proof', () => {
@@ -166,14 +182,15 @@ test('the roadmap doc lists the next toolkit phases 71-75 with delivery and proo
 
 test('the roadmap doc lists the next toolkit phases 76-80 with delivery and proof', () => {
   const text = scope();
-  for (let phase = 76; phase <= 80; phase += 1) {
+  for (const phase of [76, 77, 78, 79]) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
   assert.match(text, /Phase 76 outlines and stylized edges.*proof `test\/outline\*\.test\.js`/);
   assert.match(text, /Phase 77 temporal accumulation and reprojection.*proof `test\/taa\*\.test\.js`/);
   assert.match(text, /Phase 78 rigid-body collision and constraints.*proof `test\/rigid\*\.test\.js`/);
   assert.match(text, /Phase 79 portals and recursive views.*proof `test\/portal\*\.test\.js`/);
-  assert.match(text, /Phase 80 volume rendering.*proof `test\/volume\*\.test\.js`/);
+  assert.doesNotMatch(text, /^- Phase 80 /m, 'phase 80 left the numbered roadmap');
+  assert.match(scopeSection('Cut phases'), cutRow(80), 'the cut list records phase 80');
 });
 
 test('the roadmap doc lists the next toolkit phases 81-85 with delivery and proof', () => {
@@ -442,14 +459,15 @@ test('the roadmap doc lists the next toolkit phases 186-190 with delivery and pr
 
 test('the roadmap doc lists the next toolkit phases 191-195 with delivery and proof', () => {
   const text = scope();
-  for (let phase = 191; phase <= 195; phase += 1) {
+  for (const phase of [191, 192, 193, 195]) {
     assert.match(text, new RegExp(`Phase ${phase} `), `the plan names phase ${phase}`);
   }
   assert.match(text, /Phase 191 metaballs and liquid blobs.*proof `test\/metaballs\*\.test\.js`/);
   assert.match(text, /Phase 192 strange attractors and chaotic curls.*proof `test\/attractor\*\.test\.js`/);
   assert.match(text, /Phase 193 escape-time fractals and Julia sets.*proof `test\/fractal\*\.test\.js`/);
-  assert.match(text, /Phase 194 cellular automata and Game of Life fields.*proof `test\/life\*\.test\.js`/);
   assert.match(text, /Phase 195 rain droplets and condensation on glass.*proof `test\/droplets\*\.test\.js`/);
+  assert.doesNotMatch(text, /^- Phase 194 /m, 'phase 194 left the numbered roadmap');
+  assert.match(scopeSection('Cut phases'), cutRow(194), 'the cut list records phase 194');
 });
 
 test('the roadmap doc lists the next toolkit phases 196-200 with delivery and proof', () => {
@@ -618,10 +636,33 @@ test('the plan runs at most 20 phases ahead of the built modules', () => {
   const { counts } = backlog();
   assert.ok(counts.named >= 300, `the scope doc names phases (${counts.named})`);
   assert.ok(counts.built >= 50, `at least fifty phase modules are built (${counts.built})`);
+  assert.equal(counts.capSet, 0, 'the numbered roadmap carries no unbuilt non-site phase after ruling A');
+  assert.ok(counts.deferred > 0, 'the deferred appendix carries the unbuilt non-site rows');
+  assert.equal(counts.cut, 6, 'the cut list records the six rows of ruling B');
+  assert.equal(
+    counts.unbuilt,
+    counts.siteUnbuilt + counts.deferred,
+    'the unbuilt count is the site rows plus the deferred rows',
+  );
   assert.ok(
     counts.capSet <= recorded,
-    `the cap set is ${counts.capSet} unbuilt phases since the 2026-12-26 count of ${recorded}; the plan may not grow while it is over 20`,
+    `the cap set is ${counts.capSet} unbuilt phases since the 2026-12-26 count of ${recorded}; a rise takes an owner ruling`,
   );
+});
+
+test('the unbuilt non-site phases sit in the unnumbered deferred appendix', () => {
+  const appendix = scopeSection('Deferred phases');
+  assert.doesNotMatch(appendix, /^### /m, 'the appendix carries no numbered phase section');
+  assert.match(appendix, /^- Phase \d+ /m, 'the appendix keeps the phase rows, numbers and proof globs');
+  assert.equal(backlog().capRows.length, 0, 'the numbered roadmap has no unbuilt non-site phase');
+});
+
+test('the cut list keeps the six rows ruling B removed', () => {
+  const cut = scopeSection('Cut phases');
+  for (const phase of [27, 38, 49, 50, 80, 194]) {
+    assert.match(cut, cutRow(phase), `the cut list records phase ${phase} with its subpath`);
+  }
+  assert.equal(backlog().counts.cut, 6, 'the cut table holds six rows');
 });
 
 function siteGradeSection() {
@@ -664,8 +705,7 @@ test('the plan doc keeps its required sections', () => {
 
 test('the roadmap doc lists the next toolkit phase 260 with delivery and proof', () => {
   const text = scope();
-  assert.match(text, /^### Phase 260: /m, 'the plan names phase 260');
-  assert.match(text, /Phase 260 dust motes and sunbeam drift.*proof `test\/motes\*\.test\.js`/);
+  assert.match(text, /^- Phase 260 dust motes and sunbeam drift.*proof `test\/motes\*\.test\.js`/m, 'the plan names phase 260');
 });
 
 test('the roadmap doc lists the next toolkit phases 261-262 with delivery and proof', () => {
