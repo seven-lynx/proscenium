@@ -47,6 +47,13 @@ export function truncOne(value) {
   return (Math.floor(Number(value) * 10) / 10).toFixed(1);
 }
 
+/** A frequency at the log's six decimals, split after the third: 5.000000 -> "5.000 000". */
+export function sixPrint(value) {
+  const fixed = Number(value).toFixed(6);
+  const [whole, fraction] = fixed.split('.');
+  return `${whole}.${fraction.slice(0, 3)} ${fraction.slice(3)}`;
+}
+
 /** The station's inputs to its derived readings. One place, so the gate and the page agree. */
 export function computeStation(input) {
   const f = Number(input.f);
@@ -136,7 +143,7 @@ export function readingsFor(input, computed) {
     push(`Phase at ${input.endLabel}`, `${sign(computed.cycles)} ${group(abs(computed.cycles))} cycles`);
     push('Lean', `${computed.leanHz.toFixed(2)} Hz`);
     push('Spectrum shown', `${input.spectrumWidth} Hz across the width`);
-    push('Rows in the hour', group(HOUR_SECONDS));
+    push('Rows in the hour', `${group(HOUR_SECONDS)} rows`);
   }
   return rows;
 }
@@ -172,6 +179,9 @@ export function numeralForms(input, computed) {
   const add = (text) => forms.add(String(text));
   add(input.f.toFixed(6));
   add(input.f.toFixed(3));
+  add(grouped(input.f, 3));
+  add(sixPrint(input.f));
+  add(`${sixPrint(input.f)} MHz`);
   add(String(input.f));
   add(String(input.index));
   add(`${input.f.toFixed(3)} MHz`);

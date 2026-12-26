@@ -43,20 +43,29 @@ vec3 stationOne(vec2 p) {
   vec3 col = CAB;
   float reveal = uProgress * 60.0;
   float echoes = mix(2.0, 4.0, uTier);
-  for (int i = 0; i < 60; i++) {
-    float fi = float(i);
+  // Only the three bars whose ink can reach this pixel, not all sixty; the grille is a screen
+  // of 1 px lines and the neighbours are far outside the anti-aliased edge.
+  float centre = floor(p.x * 60.0 - 0.5);
+  for (int i = -1; i <= 1; i++) {
+    float fi = clamp(centre + float(i), 0.0, 59.0);
     if (fi > reveal) break;
     float x = (fi + 0.5) / 60.0;
     float h = 0.05 + 0.21 * (0.32 + 0.68 * abs(sin(fi * 1.71 + 2.13)));
     float above = step(0.0, p.y - base) * step(p.y - base, h);
     float age = fi / 59.0;
     float body = line1(p.x - x, px) * above;
-    // Only the last few lines still carry an echo when the last one lands.
-    float trailing = 1.0 - smoothstep(0.0, echoes, reveal - fi);
-    float dx = p.x - x;
-    float echo = step(0.0, dx) * exp(-dx * 95.0) * above * 0.42 * trailing;
     col += AMBER * body * (0.34 + 0.6 * age);
-    col += AMBER * echo;
+  }
+  // Only the last few lines still carry an echo when the last one lands, and only to their right.
+  for (int k = 0; k < 4; k++) {
+    float fi = 59.0 - float(k);
+    if (fi > reveal) continue;
+    if (float(k) > echoes - 1.0) break;
+    float x = (fi + 0.5) / 60.0;
+    float h = 0.05 + 0.21 * (0.32 + 0.68 * abs(sin(fi * 1.71 + 2.13)));
+    float above = step(0.0, p.y - base) * step(p.y - base, h);
+    float dx = p.x - x;
+    col += AMBER * step(0.0, dx) * exp(-dx * 95.0) * above * 0.42;
   }
   col = mix(col, RULE, line1(p.y - base, 1.0 / uRes.y) * 0.85 * step(0.002, uProgress));
   col += AMBER * line1(p.y - base, 1.0 / uRes.y) * 0.16 * step(0.002, uProgress);

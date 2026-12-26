@@ -101,7 +101,7 @@ test('C4 rejects filler and a prose block repeated verbatim', () => {
 
 test('every station card carries a kicker with six decimals and an hour, and a defining footnote', () => {
   for (const station of DATA.stations) {
-    assert.match(station.kicker, /^Station [1-4] \/ \d{1,2}\.\d{3} MHz \/ \d{2}:\d{2}$/);
+    assert.match(station.kicker, /^Station [1-4] \/ \d{1,2}\.\d{3} \d{3} MHz \/ \d{2}:\d{2}$/);
     assert.ok(station.footnote.length > 80, 'the footnote defines the measurement');
     assert.ok(station.note.length > 80, 'the note records what the numbers do not');
   }

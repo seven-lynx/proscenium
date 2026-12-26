@@ -164,7 +164,6 @@ function buildStrip() {
     type: 'button',
     class: 'sound',
     'aria-pressed': 'false',
-    'aria-label': readings.chrome.soundLabel,
   }, [
     el('span', { text: readings.chrome.sound }),
     el('span', { class: 'state', text: readings.chrome.soundOff }),

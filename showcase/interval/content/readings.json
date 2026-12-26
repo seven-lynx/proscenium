@@ -68,7 +68,7 @@
         "05:00:00",
         "06:00:00"
       ],
-      "kicker": "Station 1 / 5.000 MHz / 05:00",
+      "kicker": "Station 1 / 5.000 000 MHz / 05:00",
       "headline": "The hour is the instrument.",
       "deck": "Every second this service sent was counted from one oscillator, and an oscillator that runs fast makes a long hour. Ours gains 0.23 ms between 05:00 and 06:00, which is small enough to sit inside a clock and large enough to show in the record.",
       "note": "At 05:41 the oscillator was seven parts in a hundred million fast, which over three kilometres is a fifth of a millimetre. Nobody listening heard it. The record did.",
@@ -94,7 +94,7 @@
         "11:12",
         "11:19"
       ],
-      "kicker": "Station 2 / 10.000 MHz / 11:00",
+      "kicker": "Station 2 / 10.000 000 MHz / 11:00",
       "headline": "The sky is the only moving part.",
       "deck": "The carrier leaves the mast at eleven and arrives here twice: once along the ground, once off the ionosphere. The second path is 237 km longer, so the second arrival is 0.79 ms late, and the two arrivals fade as the layer rises.",
       "note": "Between 11:12 and 11:19 the fade came twice as often as the arithmetic allows. We kept the reading we could defend and left the disagreement in this line rather than smoothing it out.",
@@ -114,7 +114,7 @@
       "figure": "spectrum",
       "accent": "phosphor",
       "spectrumWidth": 0.5,
-      "kicker": "Station 3 / 15.000 MHz / 17:00",
+      "kicker": "Station 3 / 15.000 000 MHz / 17:00",
       "headline": "Nothing is sent but the frequency.",
       "deck": "Fifteen megahertz carried no programme, no code and no voice. The only content was the frequency itself, held for the hour, and the record of how far it moved while it was held.",
       "note": "The trace leans left for the whole hour: nine hundredths of a hertz between the first row and the last, and no two rows agree. A carrier that holds still for an hour is the hardest thing this service ever claimed.",
@@ -140,7 +140,7 @@
         "peak": "9 dB above the noise",
         "null": "22 dB below the noise"
       },
-      "kicker": "Station 4 / 20.000 MHz / 23:00",
+      "kicker": "Station 4 / 20.000 000 MHz / 23:00",
       "headline": "The carrier comes back every 57.6 seconds.",
       "deck": "At twenty megahertz the ground wave dies inside the county and only the sky wave arrives. Two paths of nearly equal strength cancel once a minute, so the carrier is inaudible for most of it.",
       "note": "Nobody has heard this one since the service closed. We keep the row because the fade is regular, and a regular fade is a clock anyone can check with a stopwatch.",
