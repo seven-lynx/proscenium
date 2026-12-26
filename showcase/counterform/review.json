@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T09:54:14.815Z",
+    "measuredAt": "2026-12-26T09:54:43.985Z",
     "viewports": [
       "desktop",
       "phone"
