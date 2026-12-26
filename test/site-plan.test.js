@@ -41,14 +41,26 @@ test('the parity page states the finish rule and defers every unneeded phase', (
   assert.match(text, /lowest-numbered module-map walk is retired/);
 });
 
-test('the three open owner rulings are provisional and say what would change', () => {
+test('the three owner rulings of 2026-12-25 are decided and named', () => {
   const text = parity();
-  assert.equal((text.match(/PROVISIONAL/g) ?? []).length >= 3, true, 'each open ruling is marked PROVISIONAL');
-  assert.match(text, /Reduced motion for Counterform/);
-  assert.match(text, /static twin satisfy downgrade-never-eject/);
-  assert.match(text, /visually hidden semantic shell plus a live mirror/);
-  assert.match(text, /If the owner rules \(b\)/);
-  assert.match(text, /If the owner says no/);
+  assert.equal(text.includes('PROVISIONAL'), false, 'no ruling is still provisional');
+  assert.match(text, /## Owner rulings, decided 2026-12-25/);
+  assert.match(text, /Reduced motion for Counterform \(R-20261225-03\)/);
+  assert.match(text, /Downgrade, never eject \(R-20261225-04\)/);
+  assert.match(text, /Visually hidden semantic shell plus a live mirror \(R-20261225-05\)/);
+  assert.match(text, /the static twin IS the\s+page at the same URL/);
+  assert.match(text, /does satisfy the rule\s+for a full-canvas site/);
+  assert.match(text, /never redirect to a Not Supported page/);
+  assert.match(text, /a test that the shell's text matches the twin's text/);
+});
+
+test('the parity bar carries the shell-equals-twin gate as a row', () => {
+  const rows = parity().split(/\r?\n/).filter((line) => line.startsWith('| '));
+  const row = rows.find((line) => line.startsWith('| Shell and twin text |'));
+  assert.ok(row, 'the bar has a Shell and twin text row');
+  assert.match(row, /every character of the shell matches the twin/);
+  assert.match(row, /gated by a test/);
+  assert.match(row, /R-20261225-05/);
 });
 
 test('the parity page keeps the three contradicted decisions visible', () => {
@@ -56,7 +68,9 @@ test('the parity page keeps the three contradicted decisions visible', () => {
   assert.match(text, /2026-12-25-proscenium-research-02-gl-text-mirror\.md/);
   assert.match(text, /2026-12-25-proscenium-research-10-a11y-resilience\.md/);
   assert.match(text, /2026-12-23-proscenium-research-synthesis\.md/);
-  assert.match(text, /Owner ruling 2026-12-25 supersedes for this one site/);
+  assert.match(text, /Superseded on this point by R-20261225-05 for the full-canvas site/);
+  assert.match(text, /Superseded on this point by R-20261225-03 and R-20261225-05/);
+  assert.match(text, /Superseded on this point by R-20261225-03, R-20261225-04 and R-20261225-05/);
 });
 
 test('the site build order lists 43 gaps in descending dependent-moment counts', () => {
