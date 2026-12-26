@@ -182,7 +182,7 @@ function targetText(id, target, site) {
     case 'tier-fallback': return 'downgrade, never eject';
     case 'memory': return 'flat over 10 minutes';
     case 'audio': return 'no AudioContext before a gesture';
-    case 'stage-pinned': return 'top constant, progress 0 -> 1 over its own range';
+    case 'stage-pinned': return 'top constant at desktop, mobile and reduced motion, progress 0 -> 1';
     case 'wheel-step': return '0 / 1 / <= 1 / one back / under the lock';
     default: return 'evidence';
   }
@@ -214,7 +214,9 @@ function measuredText(id, record, site) {
   if (id === 'memory') return `growth ${record.growthMb ?? '?'} MB / ${record.minutes ?? '?'} min`;
   if (id === 'audio') return `pre-gesture ${record.audioContextBeforeGesture === true}, aria-pressed ${record.muteAriaPressed === true}`;
   if (id === 'stage-pinned') {
-    return `spread ${record.stageTopSpread} px, first ${record.progressFirst}, end ${record.progressEnd}`;
+    const runs = Array.isArray(record.runs) ? record.runs : [];
+    const names = runs.map((run) => run.name).join('/');
+    return `spread ${record.stageTopSpread} px, first ${record.progressFirst}, end ${record.progressEnd}${names ? `, runs ${names}` : ''}`;
   }
   if (id === 'wheel-step') {
     return `burst ${record.burst}, notch ${record.notch}, flick ${record.flick}, reverse ${record.reverse}, repeat ${record.repeat?.steps ?? '?'}`;
@@ -255,6 +257,16 @@ function evidencePass(id, site, record) {
       && Math.abs(Number(record.progressFirst)) <= 1e-6
       && Number(record.progressEnd) >= 0.999
       && String(record.renderer ?? '') !== '';
+    if (ok) {
+      // The row is a measurement of the pin, and the pin has to hold at phone width and when
+      // the reader asked for less motion, not only on the viewport that was convenient.
+      const runs = Array.isArray(record.runs) ? record.runs : [];
+      ok = runs.length >= 3
+        && runs.some((run) => run.mobile === true)
+        && runs.some((run) => run.reducedMotion === true)
+        && runs.every((run) => run && run.pass === true && String(run.renderer ?? '') !== '');
+      if (!ok) return { ok: false, detail: 'no passing mobile or reduced-motion run in the stage record' };
+    }
   } else if (id === 'wheel-step') {
     const repeat = record.repeat ?? {};
     ok = record.pass === true

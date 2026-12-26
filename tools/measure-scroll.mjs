@@ -25,6 +25,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const VIEWPORT = { width: 1440, height: 900, dpr: 1.75 };
+// The stage row is measured at the desktop proof viewport, on a phone-sized viewport with mobile
+// and touch emulation, and again on desktop with the reader's reduced-motion preference. A pin
+// that holds only in the first profile is not a pin.
+export const PROFILES = Object.freeze([
+  Object.freeze({ name: 'desktop', width: 1440, height: 900, dpr: 1.75, mobile: false, touch: false, reducedMotion: false, viewport: '1440x900 @ DPR 1.75' }),
+  Object.freeze({ name: 'mobile', width: 390, height: 844, dpr: 3, mobile: true, touch: true, reducedMotion: false, viewport: '390x844 @ DPR 3, mobile, touch' }),
+  Object.freeze({ name: 'reduced', width: 1440, height: 900, dpr: 1.75, mobile: false, touch: false, reducedMotion: true, viewport: '1440x900 @ DPR 1.75, prefers-reduced-motion reduce' }),
+]);
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|warp/i;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -223,21 +231,22 @@ async function waitFor(cdp, expression, timeout, label) {
   throw new Error(`timeout waiting for ${label}`);
 }
 
-async function open(cdp, base, page, query = '') {
+async function open(cdp, base, page, query = '', profile = PROFILES[0]) {
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
   await cdp.send('Network.enable');
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await cdp.send('Emulation.setDeviceMetricsOverride', {
-    width: VIEWPORT.width,
-    height: VIEWPORT.height,
-    deviceScaleFactor: VIEWPORT.dpr,
-    mobile: false,
-    screenWidth: VIEWPORT.width,
-    screenHeight: VIEWPORT.height,
+    width: profile.width,
+    height: profile.height,
+    deviceScaleFactor: profile.dpr,
+    mobile: profile.mobile,
+    screenWidth: profile.width,
+    screenHeight: profile.height,
   });
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: profile.touch === true, maxTouchPoints: profile.touch === true ? 5 : 1 });
   await cdp.send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    features: [{ name: 'prefers-reduced-motion', value: profile.reducedMotion ? 'reduce' : 'no-preference' }],
   });
   await cdp.send('Page.navigate', { url: `${base}${page}${query}` });
 }
@@ -254,11 +263,11 @@ async function assertGpu(cdp, expression) {
 
 // ---- showcase: stage-pinned -------------------------------------------------------------
 
-export async function probeShowcase(cdp, base) {
-  await open(cdp, base, PAGES.showcase.page, `?measure=scroll&cb=${Date.now()}`);
-  await waitFor(cdp, 'document.readyState === "complete"', 15000, 'showcase ready');
-  await waitFor(cdp, '!!(window.__PROSCENIUM_SHOWCASE__ && window.__PROSCENIUM_STATS__)', 20000, 'showcase api');
-  await waitFor(cdp, 'window.__PROSCENIUM_STATS__.framesRendered >= 2', 20000, 'showcase frames');
+async function measureStage(cdp, base, profile) {
+  await open(cdp, base, PAGES.showcase.page, `?measure=scroll&profile=${profile.name}&cb=${Date.now()}`, profile);
+  await waitFor(cdp, 'document.readyState === "complete"', 15000, `showcase ready (${profile.name})`);
+  await waitFor(cdp, '!!(window.__PROSCENIUM_SHOWCASE__ && window.__PROSCENIUM_STATS__)', 20000, `showcase api (${profile.name})`);
+  await waitFor(cdp, `window.__PROSCENIUM_STATS__.framesRendered >= ${profile.reducedMotion ? 1 : 2}`, 20000, `showcase frames (${profile.name})`);
   const renderer = await assertGpu(cdp, `(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) return '';
@@ -307,6 +316,8 @@ export async function probeShowcase(cdp, base) {
           scrollY: window.scrollY,
           stageTop: shell ? shell.getBoundingClientRect().top : NaN,
           progress: window.__PROSCENIUM_SHOWCASE__.timelineProgress,
+          tier: window.__PROSCENIUM_STATS__.tier,
+          reducedMotion: window.__PROSCENIUM_STATS__.reducedMotion === true,
         };
       })()`, 'showcase sample');
       if (previous !== null && Math.abs(point.progress - previous) < 1e-6) {
@@ -325,18 +336,38 @@ export async function probeShowcase(cdp, base) {
 
   const tops = samples.map((point) => point.stageTop);
   const stageTopSpread = Math.max(...tops) - Math.min(...tops);
+  // The row asks for the pin's own range. Under reduced motion the showcase is a static poster
+  // by design (tier static, one frame), so its timeline does not follow scroll; the geometric
+  // progress of the pinned range is what still has to run 0 to 1 there, and the page's timeline
+  // is recorded beside it rather than substituted for it.
+  const scrollProgress = (point) => Math.min(1, Math.max(0, (Number(point.scrollY) - geometry.start) / length));
   const first = samples[0];
   const last = samples[samples.length - 1];
+  const progressFirst = scrollProgress(first);
+  const progressEnd = scrollProgress(last);
+  const timelineDriven = first.tier !== 'static';
+  const timelineOk = !timelineDriven
+    || (Math.abs(first.progress) <= 1e-6 && last.progress >= 0.999);
   const pass = stageTopSpread <= 0.5
-    && Math.abs(first.progress) <= 1e-6
-    && last.progress >= 0.999;
+    && Math.abs(progressFirst) <= 1e-6
+    && progressEnd >= 0.999
+    && timelineOk;
   return {
     row: 'stage-pinned',
     renderer,
     pass,
+    name: profile.name,
+    mobile: profile.mobile,
+    reducedMotion: profile.reducedMotion,
+    viewport: profile.viewport,
     stageTopSpread: Number(stageTopSpread.toFixed(3)),
-    progressFirst: Number(first.progress.toFixed(6)),
-    progressEnd: Number(last.progress.toFixed(6)),
+    progressFirst: Number(progressFirst.toFixed(6)),
+    progressEnd: Number(progressEnd.toFixed(6)),
+    timelineFirst: Number(first.progress.toFixed(6)),
+    timelineEnd: Number(last.progress.toFixed(6)),
+    timelineDriven,
+    tier: first.tier,
+    staticPage: first.reducedMotion === true || first.tier === 'static',
     start: Number(geometry.start.toFixed(2)),
     length,
     trackHeight: Number(geometry.trackHeight.toFixed(2)),
@@ -346,9 +377,67 @@ export async function probeShowcase(cdp, base) {
       scrollY: point.scrollY,
       stageTop: Number(point.stageTop.toFixed(3)),
       progress: Number(point.progress.toFixed(4)),
+      scrollProgress: Number(scrollProgress(point).toFixed(4)),
     })),
     measuredAt: new Date().toISOString(),
     method: 'window.scrollTo over a sweep of offsets, progress read from the page timeline, stage top from getBoundingClientRect; Chrome headless=new on ANGLE D3D11',
+  };
+}
+
+/**
+ * The stage row across the three profiles. Every run carries its own renderer string, and one
+ * profile that slides or never reaches progress 1 fails the whole row.
+ */
+export async function probeShowcase(cdp, base) {
+  const measured = [];
+  for (const profile of PROFILES) measured.push(await measureStage(cdp, base, profile));
+  const desktop = measured[0];
+  return {
+    row: 'stage-pinned',
+    renderer: desktop.renderer,
+    pass: measured.every((run) => run.pass),
+    name: desktop.name,
+    mobile: desktop.mobile,
+    reducedMotion: desktop.reducedMotion,
+    viewport: desktop.viewport,
+    stageTopSpread: desktop.stageTopSpread,
+    progressFirst: desktop.progressFirst,
+    progressEnd: desktop.progressEnd,
+    timelineFirst: desktop.timelineFirst,
+    timelineEnd: desktop.timelineEnd,
+    timelineDriven: desktop.timelineDriven,
+    tier: desktop.tier,
+    staticPage: desktop.staticPage,
+    start: desktop.start,
+    length: desktop.length,
+    trackHeight: desktop.trackHeight,
+    shellHeight: desktop.shellHeight,
+    docRange: desktop.docRange,
+    samples: desktop.samples,
+    runs: measured.map((run) => ({
+      name: run.name,
+      mobile: run.mobile,
+      reducedMotion: run.reducedMotion,
+      viewport: run.viewport,
+      renderer: run.renderer,
+      pass: run.pass,
+      stageTopSpread: run.stageTopSpread,
+      progressFirst: run.progressFirst,
+      progressEnd: run.progressEnd,
+      timelineFirst: run.timelineFirst,
+      timelineEnd: run.timelineEnd,
+      timelineDriven: run.timelineDriven,
+      tier: run.tier,
+      staticPage: run.staticPage,
+      start: run.start,
+      length: run.length,
+      trackHeight: run.trackHeight,
+      shellHeight: run.shellHeight,
+      docRange: run.docRange,
+      samples: run.samples,
+    })),
+    measuredAt: new Date().toISOString(),
+    method: 'window.scrollTo over a sweep of offsets at three profiles (desktop 1440x900, mobile 390x844 with mobile and touch emulation, desktop with prefers-reduced-motion reduce), progress read from the page timeline, stage top from getBoundingClientRect; Chrome headless=new on ANGLE D3D11',
   };
 }
 
@@ -549,7 +638,10 @@ function writeRow(site, result) {
       kind: 'pinned-gpu',
       renderer: result.renderer || previous.environment?.renderer || '',
       measuredAt: result.measuredAt,
-      viewport: `${VIEWPORT.width}x${VIEWPORT.height} @ DPR ${VIEWPORT.dpr}`,
+      viewport: Array.isArray(result.runs)
+        ? result.runs.map((run) => `${run.name} ${run.viewport}`).join(' / ')
+        : `${VIEWPORT.width}x${VIEWPORT.height} @ DPR ${VIEWPORT.dpr}`,
+      profiles: Array.isArray(result.runs) ? result.runs.map((run) => run.name) : undefined,
       browser: 'Chrome headless=new, ANGLE D3D11',
       ...(existsSync(bundlePath)
         ? { bundleSha256: createHash('sha256').update(readFileSync(bundlePath)).digest('hex') }
@@ -565,11 +657,16 @@ function print(site, result) {
   const width = 17;
   const lines = [`measure-scroll  ${site}  ${result.row}  pinned-gpu  ${result.renderer}`];
   if (result.row === 'stage-pinned') {
-    lines.push(`${'scrollY'.padEnd(10)}${'stageTop'.padEnd(12)}progress`);
-    for (const point of result.samples) {
-      lines.push(`${String(point.scrollY).padEnd(10)}${String(point.stageTop).padEnd(12)}${point.progress}`);
+    const runs = result.runs ?? [result];
+    for (const run of runs) {
+      lines.push(`stage-pinned ${run.name}  ${run.viewport}  renderer ${run.renderer}`);
+      lines.push(`${'scrollY'.padEnd(10)}${'stageTop'.padEnd(12)}${'scroll'.padEnd(9)}timeline`);
+      for (const point of run.samples) {
+        lines.push(`${String(point.scrollY).padEnd(10)}${String(point.stageTop).padEnd(12)}${String(point.scrollProgress).padEnd(9)}${point.progress}`);
+      }
+      lines.push(`stage-pinned ${run.name}  spread ${run.stageTopSpread} px over ${run.samples.length} offsets, range ${run.start} + ${run.length}, scroll progress first ${run.progressFirst} last ${run.progressEnd}, timeline first ${run.timelineFirst} last ${run.timelineEnd} (${run.timelineDriven ? 'scroll-driven' : 'static poster'})  ${run.pass ? 'ok' : 'FAIL'}`);
     }
-    lines.push(`stage-pinned  spread ${result.stageTopSpread} px over ${result.samples.length} offsets, range ${result.start} + ${result.length}, progress first ${result.progressFirst} last ${result.progressEnd}  ${result.pass ? 'ok' : 'FAIL'}`);
+    lines.push(`stage-pinned  runs ${runs.map((run) => `${run.name} ${run.pass ? 'ok' : 'FAIL'}`).join(', ')}  ${result.pass ? 'ok' : 'FAIL'}`);
   } else {
     for (const shape of result.shapes) {
       lines.push(`  ${shape.name.padEnd(10)}${shape.detail.padEnd(46)}${String(shape.steps).padStart(2)} chapter(s)  saw ${shape.saw.events} events / ${shape.saw.px} px / ${shape.saw.medianGapMs} ms median  progress ${Number(shape.progress).toFixed(3)}`);

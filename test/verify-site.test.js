@@ -55,6 +55,11 @@ function measured(overrides = {}) {
       progressFirst: 0,
       progressEnd: 1,
       renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      runs: [
+        { name: 'desktop', mobile: false, reducedMotion: false, viewport: '1440x900 @ DPR 1.75', renderer: 'NVIDIA GeForce RTX 3060 Ti', pass: true, stageTopSpread: 0, progressFirst: 0, progressEnd: 1 },
+        { name: 'mobile', mobile: true, reducedMotion: false, viewport: '390x844 @ DPR 3', renderer: 'NVIDIA GeForce RTX 3060 Ti', pass: true, stageTopSpread: 0, progressFirst: 0, progressEnd: 1 },
+        { name: 'reduced', mobile: false, reducedMotion: true, viewport: '1440x900 @ DPR 1.75 reduce', renderer: 'NVIDIA GeForce RTX 3060 Ti', pass: true, stageTopSpread: 0, progressFirst: 0, progressEnd: 1 },
+      ],
     },
     'wheel-step': {
       pass: true,
@@ -214,6 +219,7 @@ test('the showcase carries the stage row alone, and a sliding stage fails it', (
     const result = run(['--check', 'showcase', '--measurements', bench.file]);
     assert.equal(result.code, 0, result.all);
     assert.match(result.stdout, /stage-pinned\s+spread 0 px, first 0, end 1/);
+    assert.match(result.stdout, /runs desktop\/mobile\/reduced/);
     assert.match(result.stdout, /ok - verify-site --check showcase \(1 rows\)/);
     assert.equal(result.stdout.includes('first-frame'), false, 'a bench page is not on the bar for timing');
   } finally {
@@ -230,6 +236,27 @@ test('the showcase carries the stage row alone, and a sliding stage fails it', (
     assert.match(result.all, /evidence record does not meet the row/);
   } finally {
     sliding.remove();
+  }
+
+  const desktopOnly = fixture('showcase', {
+    rows: {
+      'stage-pinned': {
+        pass: true,
+        stageTopSpread: 0,
+        progressFirst: 0,
+        progressEnd: 1,
+        renderer: 'NVIDIA',
+        runs: [{ name: 'desktop', mobile: false, reducedMotion: false, renderer: 'NVIDIA', pass: true, stageTopSpread: 0, progressFirst: 0, progressEnd: 1 }],
+      },
+    },
+  });
+  try {
+    const result = run(['--check', 'showcase', '--measurements', desktopOnly.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /first unmet row: stage-pinned/);
+    assert.match(result.all, /mobile or reduced-motion run/);
+  } finally {
+    desktopOnly.remove();
   }
 });
 
