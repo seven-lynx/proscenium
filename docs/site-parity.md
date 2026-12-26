@@ -1,0 +1,130 @@
+# Proscenium site parity
+
+Date: 2026-12-25. Settled from `reports\2026-12-25-proscenium-demo-sites-art-direction.md` (Designer,
+same day) unless a line names another report. This page is the acceptance bar and the finish rule;
+`docs\site-build-order.md` is the ordered phase list, and `docs\plan.md` carries its first fifteen
+phases only.
+
+## The goal
+
+The owner's goal, stated 2026-12-25: Proscenium must be fully capable of building sites of the same
+quality as activetheory.net, in BOTH shapes below, and three demo sites are the acceptance proof.
+The toolkit is a means; the three sites are the test.
+
+- **Full-canvas.** The canvas carries the experience: one fixed screen, one bundle, no document text
+  visible. What it still ships is a visually hidden semantic shell (headings, prose, links, one
+  polite live region) and a build-time static twin page at the same URL.
+- **Hybrid (DOM over canvas).** Real DOM text, links, focus order and native scroll stay the
+  document; the canvas is a decorative layer behind or beside it, `aria-hidden`, never a hit target.
+
+Nothing here takes asset, shader, code or copy from a reference site. Reference behavior is used
+only as observed, per `reports\2026-12-25-proscenium-research-11-reference-teardown.md` and
+`reports\2026-12-25-proscenium-research-15-activetheory-architecture.md`.
+
+## The three acceptance sites
+
+| Site | Shape | What it proves | Source |
+| --- | --- | --- | --- |
+| Counterform | Full-canvas, one fixed screen, five chapters, one camera journey, no routes | GL-native text and UI, canvas hit testing and keyboard focus, accessibility mirror that stays in sync, tier downgrade and static twin where there is no DOM page to fall back to | Designer report section 2 |
+| Dry Lake | Hybrid, one long native scroll, five chapters | DOM authority under a real document: seek and framing, CLS and INP discipline, a page that is still at rest, instruments behind a reading column | Designer report section 3 |
+| Interval | Hybrid, four routed fixed-screen stations | Transition and seam machinery, shared-element naming, focus handoff, gesture-gated audio, route failure recovery, interrupted navigation where last intent wins | Designer report section 4 |
+
+Each site is the worst case for a different claim: accessibility of a GL-native surface, performance
+of a text-heavy document, correctness of a route state machine. Three variations of one idea would
+prove nothing extra, so the triad is fixed and not negotiable per site.
+
+## The parity bar
+
+Per site, measured on a pinned local GPU, with a headless software-GL pass for correctness only - the
+split `docs\showcase.md` already documents. A figure with a named measurement sets the bar; a figure
+with no source is a proposal and says so.
+
+| Target | Dry Lake and Interval (hybrid) | Counterform (full-canvas) | Source or basis |
+| --- | --- | --- | --- |
+| First interactive frame, mid-tier laptop, cold cache | at or under 1600 ms [proposal] | at or under 2200 ms [proposal: no DOM hero to lean on, more programs to compile] | Reference first paint 5504 ms, first contentful paint 5936 ms on an RTX 3060 Ti, measured 2026-12-25 in `reports\2026-12-25-proscenium-research-11-reference-teardown.md`; beat it, do not match it |
+| LCP | at or under 2.5 s, DOM hero text is the LCP element | not applicable to the experience; the static twin is measured instead, at or under 2.0 s [proposal] | web.dev good threshold as quoted in `reports\2026-12-25-proscenium-research-10-a11y-resilience.md` |
+| CLS | at or under 0.1 | at or under 0.1 on the twin | Same threshold; the canvas box is reserved before paint |
+| INP | at or under 200 ms | at or under 200 ms on the twin and on the shell | Same threshold |
+| Idle frame work p95, 1440x900 at DPR 1.75 | at or under 4.0 ms [proposal: headroom under a 16.7 ms interval] | at or under 6.0 ms [proposal: more post stages] | Reference idle interval p95 16.8 ms at 60 fps, measured 2026-12-25; showcase work p95 1.9 ms desktop, `docs\showcase.md` |
+| Long frames | no frame over 33 ms in a 5 s idle sample, none over 50 ms across a full route set | same, across the five chapters | Proposal |
+| Bundle, brotli | 200 KB JS per route, 250 KB total per site | 260 KB total [proposal] | Showcase total 183,748 B brotli, of which 164,106 B is JS, `docs\showcase.md`; 250 KB is this repo's own ceiling |
+| Accessibility | WCAG 2.2 AA, zero serious or critical axe findings, keyboard parity on every control, 44 x 44 CSS px targets | same, plus the semantic mirror in sync, the twin reachable, and the twin as the reduced-motion page | Design contract, not a scan result |
+| Shell and twin text | not applicable: the DOM is the document | every character of the shell matches the twin after whitespace normalization, gated by a test, so the crawler indexes what a person can read (R-20261225-05) | Owner ruling 2026-12-25 |
+| Reduced motion | zero idle rAF, one static frame per selection, no travel, no idle vignette | the static twin IS the page and the canvas is not created (R-20261225-03) | `reports\2026-12-25-proscenium-research-10-a11y-resilience.md` section 2, ruled 2026-12-25 |
+| Tier fallback | downgrade tier by tier, never redirect, DOM always readable | downgrade tier by tier; with no usable GL context serve the shipped static twin at the same URL with one line of explanation; never redirect to a Not Supported page (R-20261225-04) | Inverts the reference hard eject, `reports\2026-12-25-proscenium-research-11-reference-teardown.md` section 7; ruled 2026-12-25 |
+| Memory | flat over a 10 minute session on the hybrid routes | flat over a 10 minute journey with chapter switching | Proposal; low-end and integrated-GPU cost is unknown, as `docs\showcase.md` states for the showcase |
+| Audio | Interval only: no AudioContext before a gesture, mute state with `aria-pressed` | none | `reports\2026-12-25-proscenium-research-09-audio.md` unlock pattern |
+
+A site meets the bar when every row in its column is met on the pinned measurement and the
+accessibility row passes its audit. One passed row does not carry a site.
+
+## Finish rule
+
+Proscenium is done when the three sites are built and meet the bar above. Every phase that no site
+needs is deferred to after that: extend-plan steps, new effect phases, and every capability the
+site list does not name wait until Counterform, Dry Lake and Interval pass. The lowest-numbered
+module-map walk is retired in favor of `docs\site-build-order.md`; if a site turns out to need a
+capability that no phase names, the capability becomes a phase row first, then a step.
+
+## Owner rulings, decided 2026-12-25
+
+The Designer's report raised three questions and would not answer them. The owner ruled all three on
+2026-12-25, approved as recommended. They are decided here, not provisional.
+
+1. **Reduced motion for Counterform (R-20261225-03).** Under reduced motion the static twin IS the
+   page at the same URL, and the canvas is not created. One static frame per chapter with the shell
+   hidden was considered and rejected: it fails WCAG 2.2.2 in spirit, because the reader who asked
+   for less motion still gets a canvas they cannot read at their own pace.
+2. **Downgrade, never eject (R-20261225-04).** A shipped build-time static twin does satisfy the rule
+   for a full-canvas site. The rule stands as: downgrade tier by tier; with no usable GL context
+   serve the shipped static twin at the same URL; never redirect to a Not Supported page.
+3. **Visually hidden semantic shell plus a live mirror (R-20261225-05).** Acceptable on a full-canvas
+   site, with one gate: a test that the shell's text matches the twin's text, so the crawler indexes
+   what a person can read. That gate is a row of the parity bar above, not a promise.
+
+`docs\site-build-order.md` and the three site segments are read against these rulings.
+
+## Conflicts kept on the page, and what settles them
+
+The 2026-12-25 owner ruling requires a real full-canvas build. It contradicts three recorded
+decisions. Both sides stay visible, and the ruling that settles each is named; nothing is dropped
+silently.
+
+| Earlier decision | What it said | What the ruling says | Standing |
+| --- | --- | --- | --- |
+| `reports\2026-12-25-proscenium-research-02-gl-text-mirror.md` | Rendering text only in GL and hiding the DOM is rejected outright: it breaks selectability, copy, screen readers and SEO | Counterform draws its text in GL and keeps a hidden semantic shell | Superseded on this point by R-20261225-05 for the full-canvas site; research 02 still governs every hybrid site |
+| `reports\2026-12-25-proscenium-research-10-a11y-resilience.md` section 3 | The empty-body full-canvas app is the anti-pattern Proscenium exists to avoid, rejected permanently | One site is full-canvas, with a shell, a live region and a twin - not an empty body | Superseded on this point by R-20261225-03 and R-20261225-05; the rejection now covers an empty body with no shell and no twin |
+| `reports\2026-12-23-proscenium-research-synthesis.md` item 6 | The route-handoff contract is never an empty-body full-canvas page | Counterform never changes route and never has an empty body | Superseded on this point by R-20261225-03, R-20261225-04 and R-20261225-05 |
+
+Those three documents are superseded on these points as of 2026-12-25:
+`reports\2026-12-25-proscenium-research-02-gl-text-mirror.md`,
+`reports\2026-12-25-proscenium-research-10-a11y-resilience.md` section 3, and
+`reports\2026-12-23-proscenium-research-synthesis.md` item 6. A dated supersede note inside each report
+is still owed; this page records the ruling and names the three rather than editing them.
+
+## Which report settled which decision
+
+- The three site directions, the moment to module tables, the parity bar and the full-canvas column:
+  Designer report sections 1 to 6, with the six MISSING capabilities flagged there.
+- The goal, the two shapes and the finish rule: the owner's 2026-12-25 statement as recorded in the
+  Designer report outcome and section 0.
+- Ranked gaps by dependent moments: Designer report section 5, ranked with the method of
+  `reports\2026-12-25-proscenium-research-12-capability-map.md` and re-checked against phase rows.
+- BUILT-UNDER-ANOTHER-NAME readings (`magnetic` in `cursor`, `warmup` in `precompile`, `readiness`
+  across `staged` and `intro`, `limits` in `caps`): `reports\2026-12-25-proscenium-phase-triage.md`.
+- Reference measurements and the eject inversion: `-research-11-reference-teardown.md`;
+  full-canvas behavior only: `-research-14-activetheory-descriptions.md` and
+  `-15-activetheory-architecture.md`.
+- Reduced motion, keyboard, screen reader and Core Web Vitals: `-research-10-a11y-resilience.md`.
+- Text pipeline limits (kerning only, no ligature substitution, no bidi shaping, skipped glyphs):
+  `-research-02-gl-text-mirror.md`.
+- The token contract, spacing scale, focus ring and motion tokens shared by the three sites:
+  `reports\2026-12-25-proscenium-minisite-art-direction.md` section 6.
+- The payload and lifecycle discipline this bar inherits: `2026-12-22-webgl-toolkit-research.md`,
+  `-design.md`, `-redteam.md`, and `2026-12-23-proscenium-research-synthesis.md`.
+
+## What this page does not do
+
+It builds nothing and measures nothing. No frame time, first-frame time or bundle size for any of
+the three sites has been measured; every such figure here is a proposal or a reference run on other
+content.
