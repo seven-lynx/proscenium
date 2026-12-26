@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T03:25:00.985Z",
+    "measuredAt": "2026-12-26T03:28:52.741Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "d2f87ecc3e484039aa1a6589f55f0c680ec5c18f2107fa2dbec64829478696cd"
+    "bundleSha256": "9423b48d0910371b0966fe282f5fd37058e242671541afc957f02da8e3f894d8"
   },
   "rows": {
     "cls": {
@@ -28,7 +28,7 @@
       "max": 0.02,
       "frames": 300,
       "drawP95": 0.02,
-      "drawMax": 0.04,
+      "drawMax": 0.02,
       "canvas": [
         2520,
         1575
@@ -57,7 +57,7 @@
           "p95": 0.02,
           "max": 0.020000004768371583,
           "drawP95": 0.02,
-          "drawMax": 0.03999999761581421
+          "drawMax": 0.020000004768371583
         },
         {
           "chapter": 3,
@@ -73,7 +73,7 @@
           "p95": 0.02,
           "max": 0.020000004768371583,
           "drawP95": 0.02,
-          "drawMax": 0.03999999761581421
+          "drawMax": 0.020000004768371583
         }
       ],
       "method": "60 at-rest frame-body samples per chapter after 10 warm-up draws, five bodies per timed sample and gl.finish() inside the region; drawP95 forces a full draw in the same sample"

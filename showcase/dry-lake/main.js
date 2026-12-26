@@ -10,6 +10,8 @@ import { readPrefs } from '../../src/prefs/index.js';
 import { caveatProbe } from '../../src/degrade/index.js';
 import { createCrust, rasterize } from './crust.js';
 import { DEG, createHorizon, tiltTarget } from './horizon.js';
+import { PAN_HORIZON, shimmerStrength } from './pan.js';
+import { MIRAGE_DEPTH, MIRAGE_HORIZON } from './mirage.js';
 import {
   CHAPTER_IDS,
   chapterAt,
@@ -138,10 +140,10 @@ function boot() {
     scene: 0,
     tilt: 0,
     shimmer: 0,
+    phase: 0,
     dim: 0,
     marker: -1,
     lift: 0,
-    water: 0,
   };
 
   const sync = createTrackSync({
@@ -199,7 +201,7 @@ function boot() {
     gl.uniform1f(uniforms.scene, state.scene);
     gl.uniform1f(uniforms.tilt, state.tilt);
     gl.uniform1f(uniforms.shimmer, state.shimmer);
-    gl.uniform1f(uniforms.water, state.water);
+    gl.uniform1f(uniforms.phase, state.phase);
     gl.uniform1f(uniforms.dim, state.dim);
     gl.uniform2f(uniforms.marker, state.marker, state.lift);
     gl.uniform1f(uniforms.dpr, dpr.value);
@@ -218,12 +220,13 @@ function boot() {
 
   function update(dt) {
     // Nothing at rest: the horizon holds, the air holds, the loop stops. The
-    // tilt is the spring's 140 ms settle; the shimmer arrives with Pan.
+    // tilt is the spring's 140 ms settle; the shimmer is scroll distance, not a
+    // clock, so it freezes the moment the reader stops.
     state.tilt = horizon.step(dt, tiltTarget(velocity)) * DEG;
-    state.shimmer = Math.min(0.35, Math.abs(velocity) / 2600);
+    state.shimmer = shimmerStrength(velocity);
+    state.phase = window.scrollY * 0.012;
     state.dim = Math.max(0, state.scene - 3.55) / 0.45;
-    state.water = 0;
-    return Math.abs(velocity) > 1 || state.shimmer > 0.001 || horizon.moving;
+    return Math.abs(velocity) > 1 || state.shimmer > 0 || horizon.moving;
   }
 
   function frameBody(force) {
@@ -282,7 +285,7 @@ function boot() {
     if (posters.has(index)) return;
     state.tilt = 0;
     state.shimmer = 0;
-    state.water = 0;
+    state.phase = 0;
     state.dim = index === 4 ? 1 : 0;
     uniformsFor();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -346,7 +349,9 @@ function boot() {
 
   hooks.setChapter = (index) => {
     const range = sync.ranges[Math.max(0, Math.min(CHAPTER_IDS.length - 1, index))];
-    window.scrollTo(0, range.mid);
+    // Scroll so the chapter's top sits just below the reading line: the scene
+    // under review is the chapter, not the next one.
+    window.scrollTo(0, Math.max(0, range.start - size.cssH * 0.28 + 8));
     lastY = window.scrollY;
     lastT = performance.now();
     lastScroll = lastT;
@@ -365,6 +370,7 @@ function boot() {
   hooks.settle = () => {
     velocity = 0;
     state.shimmer = 0;
+    state.phase = 0;
     horizon.reset();
     state.tilt = 0;
     readProgress();
@@ -515,7 +521,7 @@ function link(gl, vertexSource, fragmentSource) {
 }
 
 function uniformMap(gl, program) {
-  const names = ['res', 'scene', 'tilt', 'shimmer', 'water', 'dim', 'marker', 'dpr', 'crust'];
+  const names = ['res', 'scene', 'tilt', 'shimmer', 'phase', 'dim', 'marker', 'dpr', 'crust'];
   const map = {};
   for (const name of names) map[name] = gl.getUniformLocation(program, `u_${name}`);
   return map;
@@ -534,7 +540,7 @@ uniform vec2 u_res;
 uniform float u_scene;
 uniform float u_tilt;
 uniform float u_shimmer;
-uniform float u_water;
+uniform float u_phase;
 uniform float u_dim;
 uniform vec2 u_marker;
 uniform sampler2D u_crust;
@@ -576,14 +582,48 @@ vec3 crustScene(vec2 p) {
   return plate * rake;
 }
 
+vec3 panScene(vec2 p) {
+  // Wide ground field, horizon low. The air above the ground refracts the field
+  // by one bounded offset; the horizon line itself stays straight.
+  float horizon = ${PAN_HORIZON};
+  float band = smoothstep(horizon - 0.20, horizon + 0.02, p.y);
+  float qx = p.x + sin(p.y * 80.0 + u_phase) * u_shimmer * band * (1.0 + 0.5 * sin(p.y * 31.0 - p.x * 17.0 + u_phase));
+  float ground = smoothstep(horizon - 0.0015, horizon + 0.0015, p.y);
+  float row = floor((p.y - horizon) * 18.0);
+  float shade = 0.06 + 0.07 * hash(vec2(row, 3.0));
+  vec3 c = mix(CHALK, mix(CHALK, SALT, 0.24), ground * (0.25 + 0.75 * smoothstep(horizon, 1.0, p.y)));
+  c = mix(c, mix(c, SALT, shade), ground);
+  float sheen = 0.06 * band * (0.5 + 0.5 * sin(qx * 18.0 + p.y * 55.0 + u_phase));
+  c = mix(c, CHALK, sheen);
+  c = mix(c, INK, 0.85 * rule(p.y, horizon, max(0.0012, 1.3 / u_res.y)));
+  return c;
+}
+
+vec3 mirageScene(vec2 p) {
+  // The band above the horizon is the ground mirrored about it, water grey and
+  // analytic: no texture, so no seam at either viewport edge.
+  float horizon = ${MIRAGE_HORIZON};
+  float top = horizon - ${MIRAGE_DEPTH};
+  vec3 c = horizonScene(p);
+  float band = step(top, p.y) * step(p.y, horizon) * smoothstep(top, top + 0.03, p.y);
+  float my = clamp(2.0 * horizon - p.y, 0.0, 1.0);
+  float ground = smoothstep(horizon - 0.0015, horizon + 0.0015, my);
+  vec3 copy = mix(CHALK, mix(CHALK, SALT, 0.20), ground * (0.3 + 0.7 * smoothstep(horizon, 1.0, my)));
+  copy = mix(copy, WATER, 0.45);
+  c = mix(c, copy, band * 0.78);
+  c = mix(c, SALT, 0.75 * rule(p.y, top, max(0.0009, 1.2 / u_res.y)));
+  return c;
+}
 vec3 sceneColor(int index, vec2 p) {
   vec3 c;
   if (index == 1) c = crustScene(p);
+  else if (index == 2) c = panScene(p);
+  else if (index == 3) c = mirageScene(p);
   else c = horizonScene(p);
   // A packed instrument lightens toward the paper instead of darkening the
   // page: the canvas is never darker than the text it sits behind.
   c = mix(c, CHALK, 0.6 * clamp(u_dim, 0.0, 1.0));
-  return mix(c, c * 0.88 + CHALK * 0.12, clamp(u_water, 0.0, 1.0) * 0.25);
+  return c;
 }
 
 void main() {
@@ -613,5 +653,7 @@ void main() {
 // Boot after the shader sources are initialized: a call above them would read
 // the const in its temporal dead zone.
 if (root.classList.contains('gl')) boot();
+
+
 
 
