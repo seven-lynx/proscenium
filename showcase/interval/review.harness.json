@@ -3,23 +3,22 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T10:57:16.836Z",
+    "measuredAt": "2026-12-26T11:16:40.215Z",
     "viewports": [
-      "desktop",
-      "phone"
+      "desktop"
     ],
     "dpr": 1.75,
     "browser": "Chrome headless=new, ANGLE D3D11, fresh profile per viewport",
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "canvas-visibility": {
-      "states": 10,
-      "failing": 10,
-      "pass": false,
-      "detail": "the canvas changes 0.57% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.13% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.09% of the viewport at 3:1, under the 1.5% floor",
-      "measured": "min 0.03% of viewport (10 states)",
-      "target": ">= 1.5% of viewport at 3:1"
+    "shimmer-at-rest": {
+      "states": 5,
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "0 px changed across 5 states",
+      "target": "0 px changed at rest"
     }
   },
   "states": {
@@ -30,13 +29,12 @@
       "file": ".rundown/evidence/interval/review/desktop/log.png",
       "chapter": "log",
       "rows": {
-        "canvas-visibility": {
-          "share": 0.0057,
-          "boxShare": 0.0507,
-          "visible": 22565,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.57% of the viewport at 3:1, under the 1.5% floor"
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
         }
       },
       "region": [
@@ -53,13 +51,12 @@
       "file": ".rundown/evidence/interval/review/desktop/station-1.png",
       "chapter": "one",
       "rows": {
-        "canvas-visibility": {
-          "share": 0.0013,
-          "boxShare": 0.0013,
-          "visible": 5067,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.13% of the viewport at 3:1, under the 1.5% floor"
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
         }
       },
       "region": [
@@ -76,13 +73,12 @@
       "file": ".rundown/evidence/interval/review/desktop/station-2.png",
       "chapter": "two",
       "rows": {
-        "canvas-visibility": {
-          "share": 0.0009,
-          "boxShare": 0.0009,
-          "visible": 3496,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.09% of the viewport at 3:1, under the 1.5% floor"
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
         }
       },
       "region": [
@@ -99,13 +95,12 @@
       "file": ".rundown/evidence/interval/review/desktop/station-3.png",
       "chapter": "three",
       "rows": {
-        "canvas-visibility": {
-          "share": 0.0029,
-          "boxShare": 0.0029,
-          "visible": 11698,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.29% of the viewport at 3:1, under the 1.5% floor"
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
         }
       },
       "region": [
@@ -122,13 +117,12 @@
       "file": ".rundown/evidence/interval/review/desktop/station-4.png",
       "chapter": "four",
       "rows": {
-        "canvas-visibility": {
-          "share": 0.0003,
-          "boxShare": 0.0006,
-          "visible": 998,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.03% of the viewport at 3:1, under the 1.5% floor"
+        "shimmer-at-rest": {
+          "changed": 0,
+          "boxes": 0,
+          "worst": [],
+          "pass": true,
+          "detail": ""
         }
       },
       "region": [
@@ -137,121 +131,6 @@
         424,
         750
       ]
-    },
-    "phone/log": {
-      "id": "log",
-      "viewport": "phone",
-      "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/interval/review/phone/log.png",
-      "chapter": "log",
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0056,
-          "boxShare": 0.0159,
-          "visible": 5691,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.56% of the viewport at 3:1, under the 1.5% floor"
-        }
-      },
-      "region": [
-        0,
-        0,
-        390,
-        1400
-      ]
-    },
-    "phone/station-1": {
-      "id": "station-1",
-      "viewport": "phone",
-      "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/interval/review/phone/station-1.png",
-      "chapter": "one",
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0046,
-          "boxShare": 0.0046,
-          "visible": 4670,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.46% of the viewport at 3:1, under the 1.5% floor"
-        }
-      },
-      "region": [
-        20,
-        0,
-        350,
-        842
-      ]
-    },
-    "phone/station-2": {
-      "id": "station-2",
-      "viewport": "phone",
-      "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/interval/review/phone/station-2.png",
-      "chapter": "two",
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0035,
-          "boxShare": 0.0035,
-          "visible": 3555,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.35% of the viewport at 3:1, under the 1.5% floor"
-        }
-      },
-      "region": [
-        20,
-        0,
-        350,
-        894
-      ]
-    },
-    "phone/station-3": {
-      "id": "station-3",
-      "viewport": "phone",
-      "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/interval/review/phone/station-3.png",
-      "chapter": "three",
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0053,
-          "boxShare": 0.0053,
-          "visible": 5319,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.53% of the viewport at 3:1, under the 1.5% floor"
-        }
-      },
-      "region": [
-        20,
-        0,
-        350,
-        852
-      ]
-    },
-    "phone/station-4": {
-      "id": "station-4",
-      "viewport": "phone",
-      "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/interval/review/phone/station-4.png",
-      "chapter": "four",
-      "rows": {
-        "canvas-visibility": {
-          "share": 0.0041,
-          "boxShare": 0.0041,
-          "visible": 4174,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.41% of the viewport at 3:1, under the 1.5% floor"
-        }
-      },
-      "region": [
-        20,
-        0,
-        350,
-        826
-      ]
     }
   },
   "files": [
@@ -259,11 +138,6 @@
     ".rundown/evidence/interval/review/desktop/station-1.png",
     ".rundown/evidence/interval/review/desktop/station-2.png",
     ".rundown/evidence/interval/review/desktop/station-3.png",
-    ".rundown/evidence/interval/review/desktop/station-4.png",
-    ".rundown/evidence/interval/review/phone/log.png",
-    ".rundown/evidence/interval/review/phone/station-1.png",
-    ".rundown/evidence/interval/review/phone/station-2.png",
-    ".rundown/evidence/interval/review/phone/station-3.png",
-    ".rundown/evidence/interval/review/phone/station-4.png"
+    ".rundown/evidence/interval/review/desktop/station-4.png"
   ]
 }

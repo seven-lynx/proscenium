@@ -32,6 +32,7 @@ const RECORD = path.join(ROOT, 'showcase', 'counterform', 'review.json');
 const EVIDENCE = path.join(ROOT, '.rundown', 'evidence', 'counterform', 'review');
 const DRY_RECORD = path.join(ROOT, 'showcase', 'dry-lake', 'review.json');
 const INTERVAL_RECORD = path.join(ROOT, 'showcase', 'interval', 'review.harness.json');
+const INTERVAL_STATES = path.join(ROOT, 'showcase', 'interval', 'review.states.json');
 const NO_EVIDENCE = 'the captures are git-ignored local evidence; run tools/review-site.mjs --site counterform on the pinned GPU';
 
 const GROUND = [8, 9, 12];
@@ -291,6 +292,15 @@ test('row G counts only canvas pixels that reach 3:1 against the surface beneath
   assert.match(invisible.detail, /under the 1\.5% floor/);
 
   assert.equal(canvasRow(inked, base, [], { dpr: 1 }).pass, false, 'no canvas is not a pass');
+});
+
+test('a routed station capture waits the page\'s first-arrival tune', { skip: !existsSync(INTERVAL_STATES) && 'no interval states file' }, () => {
+  const plan = JSON.parse(readFileSync(INTERVAL_STATES, 'utf8'));
+  for (const state of plan.states) {
+    if (!state.actions || state.actions.length === 0) continue;
+    assert.ok(Number(state.settle) >= 2400, `${state.id}/${state.viewport}: settle ${state.settle} ms is shorter than the 2356 ms moment`);
+    assert.equal(state.settleWhen, undefined, 'a class check evaluated before the moment opens does not wait for it');
+  }
 });
 
 test('a usage error exits 2 and names the flag', () => {

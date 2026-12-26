@@ -1206,6 +1206,7 @@ async function main(argv) {
         await waitFor(browser.cdp, ready, 25000, `ready for ${id}`);
         await browser.cdp.evaluate(LOAF_SAMPLER);
         await runActions(browser.cdp, state.actions ?? []);
+        if (state.settleWhen) await waitFor(browser.cdp, state.settleWhen, Number(state.settleTimeout ?? 6000), `settle for ${id}`);
         await sleep(Number(state.settle ?? 700));
         const file = path.join(evidence, viewportName, `${id}.png`);
         const frame = await shoot(browser, file, `${viewportName}-${id}-a`, pixels);
