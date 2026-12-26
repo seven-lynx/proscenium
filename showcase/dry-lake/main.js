@@ -1,0 +1,576 @@
+// Dry Lake entry. The document is the site: this module only boots the
+// decorative canvas behind it, keeps the sticky track in sync with one rect
+// read per chapter, and draws the chapter the reader is on.
+//
+// The canvas is aria-hidden and pointer-events none from the first frame. It
+// never owns text, never handles input and never becomes a hit target. With no
+// WebGL2 the page keeps every word and the CSS backdrop carries the surface.
+
+import { readPrefs } from '../../src/prefs/index.js';
+import { caveatProbe } from '../../src/degrade/index.js';
+import {
+  CHAPTER_IDS,
+  chapterAt,
+  createTrackSync,
+  decayVelocity,
+  progressAt,
+  velocityBetween,
+} from './track.js';
+
+const root = document.documentElement;
+const stage = document.getElementById('stage');
+const backdrop = document.getElementById('backdrop');
+const live = document.getElementById('live');
+
+const hooks = {
+  canvasCreated: false,
+  renderer: '',
+  tier: 'high',
+  reducedMotion: false,
+  fallback: '',
+  firstFrameMs: 0,
+  frames: 0,
+  draws: 0,
+  compileMs: 0,
+  chapter: 0,
+  progress: 0,
+  error: '',
+  ready: false,
+};
+window.__DL__ = hooks;
+
+const reducedMotion = root.getAttribute('data-reduced-motion') === 'true'
+  || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+hooks.reducedMotion = reducedMotion;
+
+const prefs = readPrefs({
+  reducedMotion,
+  contrast: 'no-preference',
+  forcedColors: false,
+});
+hooks.prefs = prefs;
+
+function fallbackMode(reason) {
+  hooks.fallback = reason;
+  hooks.ready = true;
+  root.classList.remove('gl');
+  root.classList.add('no-gl');
+  if (backdrop) backdrop.hidden = false;
+  const canvas = stage ? stage.querySelector('canvas') : null;
+  if (canvas) canvas.remove();
+  if (live) live.textContent = '';
+}
+
+if (!root.classList.contains('gl')) {
+  fallbackMode('no-webgl2');
+}
+
+function boot() {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  stage.appendChild(canvas);
+
+  const contextAttributes = {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false,
+  };
+  const gl = canvas.getContext('webgl2', contextAttributes);
+  if (!gl) {
+    fallbackMode('no-webgl2');
+    return;
+  }
+  hooks.canvasCreated = true;
+
+  const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+  hooks.renderer = String(debugInfo
+    ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+    : gl.getParameter(gl.RENDERER));
+  const caveat = caveatProbe(contextAttributes, { renderer: hooks.renderer });
+  if (caveat.software) {
+    fallbackMode('software-gl');
+    return;
+  }
+
+  const compileStart = performance.now();
+  const program = link(gl, VERTEX_SOURCE, FRAGMENT_SOURCE);
+  if (!program) {
+    fallbackMode('no-program: ' + hooks.error);
+    return;
+  }
+  hooks.compileMs = Number((performance.now() - compileStart).toFixed(3));
+  const uniforms = uniformMap(gl, program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(program, 'a_pos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const width = { value: 1 };
+  const height = { value: 1 };
+  const size = { cssW: 1, cssH: 1 };
+  const dpr = { value: 1 };
+  const state = {
+    progress: 0,
+    chapter: 0,
+    scene: 0,
+    tilt: 0,
+    shimmer: 0,
+    dim: 0,
+    marker: -1,
+    lift: 0,
+    water: 0,
+  };
+
+  const sync = createTrackSync({
+    ids: CHAPTER_IDS,
+    stageHeight: stage.clientHeight,
+    read: (index) => {
+      const section = document.getElementById(CHAPTER_IDS[index]);
+      const rect = section.getBoundingClientRect();
+      // One read per element per sync: the rect is converted to a document
+      // offset here and cached until a resize says otherwise.
+      return { top: rect.top + window.scrollY, height: rect.height };
+    },
+  });
+  sync.sync(true);
+  hooks.ranges = sync.ranges;
+
+  function readProgress() {
+    const ranges = sync.ranges;
+    const y = window.scrollY + size.cssH * 0.35;
+    const progress = progressAt(ranges, y);
+    state.progress = progress;
+    state.scene = Math.min(CHAPTER_IDS.length - 1, progress);
+    const chapter = chapterAt(ranges, window.scrollY + size.cssH * 0.4);
+    if (chapter !== state.chapter) {
+      state.chapter = chapter;
+      root.setAttribute('data-chapter', String(chapter));
+      if (live) live.textContent = `Chapter ${chapter + 1} of ${CHAPTER_IDS.length}`;
+    }
+    return progress;
+  }
+
+  let velocity = 0;
+  let lastY = window.scrollY;
+  let lastT = performance.now();
+  let lastScroll = lastT;
+  let raf = 0;
+  let lastFrame = 0;
+
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    dpr.value = Math.min(window.devicePixelRatio || 1, 1.75);
+    size.cssW = Math.max(1, rect.width);
+    size.cssH = Math.max(1, rect.height);
+    width.value = Math.max(1, Math.round(size.cssW * dpr.value));
+    height.value = Math.max(1, Math.round(size.cssH * dpr.value));
+    canvas.width = width.value;
+    canvas.height = height.value;
+    canvas.dataset.cssWidth = String(Math.round(rect.width));
+    canvas.dataset.cssHeight = String(Math.round(rect.height));
+    gl.viewport(0, 0, width.value, height.value);
+  }
+
+  function uniformsFor() {
+    gl.uniform2f(uniforms.res, width.value, height.value);
+    gl.uniform1f(uniforms.scene, state.scene);
+    gl.uniform1f(uniforms.tilt, state.tilt);
+    gl.uniform1f(uniforms.shimmer, state.shimmer);
+    gl.uniform1f(uniforms.water, state.water);
+    gl.uniform1f(uniforms.dim, state.dim);
+    gl.uniform2f(uniforms.marker, state.marker, state.lift);
+    gl.uniform1f(uniforms.dpr, dpr.value);
+  }
+
+  function draw() {
+    gl.useProgram(program);
+    uniformsFor();
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    hooks.draws += 1;
+    hooks.frames = hooks.draws;
+  }
+
+  function update(dt) {
+    // Nothing at rest: the horizon holds, the air holds, the loop stops. The
+    // tilt spring and the shimmer arrive with the chapters that use them.
+    state.shimmer = Math.min(0.35, Math.abs(velocity) / 2600);
+    state.dim = Math.max(0, state.scene - 3.55) / 0.45;
+    state.water = 0;
+    const moving = Math.abs(velocity) > 1 || state.shimmer > 0.001;
+    return moving;
+  }
+
+  function frameBody(force) {
+    gl.useProgram(program);
+    uniformsFor();
+    if (force) {
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      hooks.draws += 1;
+    }
+    gl.finish();
+  }
+
+  function kick() {
+    if (raf === 0 && !hooks.reducedMotion) {
+      raf = requestAnimationFrame(frame);
+    }
+  }
+
+  function frame(now) {
+    raf = 0;
+    const dt = Math.min(0.05, Math.max(0, (now - (lastFrame || now)) / 1000));
+    lastFrame = now;
+    if (now - lastScroll > 90) velocity = decayVelocity(velocity, dt);
+    readProgress();
+    const moving = update(dt);
+    draw();
+    if (moving && now - lastScroll < 4000) {
+      raf = requestAnimationFrame(frame);
+    } else {
+      velocity = 0;
+      state.shimmer = 0;
+    }
+  }
+
+  function onScroll() {
+    const now = performance.now();
+    const y = window.scrollY;
+    velocity = velocityBetween({ y: lastY, t: lastT }, { y, t: now });
+    lastY = y;
+    lastT = now;
+    lastScroll = now;
+    readProgress();
+    if (hooks.reducedMotion) {
+      drawPoster();
+      return;
+    }
+    kick();
+  }
+
+  /** Under reduced motion: one static frame for the selected chapter, no loop. */
+  const posters = new Set();
+  function drawPoster() {
+    readProgress();
+    const index = state.chapter;
+    state.scene = index;
+    if (posters.has(index)) return;
+    state.tilt = 0;
+    state.shimmer = 0;
+    state.water = 0;
+    state.dim = index === 4 ? 1 : 0;
+    uniformsFor();
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    hooks.draws += 1;
+    posters.add(index);
+    hooks.staticFrames = posters.size;
+  }
+
+  const onResize = () => {
+    resize();
+    sync.invalidate();
+    sync.sync(true);
+    hooks.ranges = sync.ranges;
+    readProgress();
+    draw();
+  };
+  const resizeObserver = new ResizeObserver(onResize);
+  resizeObserver.observe(document.getElementById('notebook'));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      // The address bar: the stage gets a new backing store, no chapter rect
+      // is read again, and the document does not move.
+      sync.setStageHeight(window.visualViewport.height);
+      resize();
+      draw();
+    }, { passive: true });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  resize();
+  readProgress();
+  if (hooks.reducedMotion) {
+    drawPoster();
+    hooks.firstFrameMs = Number(performance.now().toFixed(3));
+    hooks.ready = true;
+  } else {
+    requestAnimationFrame(() => {
+      resize();
+      readProgress();
+      draw();
+      canvas.classList.add('on');
+      hooks.firstFrameMs = Number(performance.now().toFixed(3));
+      hooks.ready = true;
+    });
+  }
+
+  // Measurement and interaction hooks. They are part of the page, not the
+  // measurement tool: the tool drives real scroll and real keys through them.
+  hooks.posters = () => posters.size;
+  hooks.state = () => ({
+    chapter: state.chapter,
+    progress: state.progress,
+    scene: state.scene,
+    canvas: [width.value, height.value],
+    dpr: dpr.value,
+    tilt: state.tilt,
+    shimmer: state.shimmer,
+    frames: hooks.frames,
+    draws: hooks.draws,
+  });
+
+  hooks.setChapter = (index) => {
+    const range = sync.ranges[Math.max(0, Math.min(CHAPTER_IDS.length - 1, index))];
+    window.scrollTo(0, range.mid);
+    lastY = window.scrollY;
+    lastT = performance.now();
+    lastScroll = lastT;
+    velocity = 0;
+    if (hooks.reducedMotion) {
+      state.chapter = index;
+      drawPoster();
+    } else {
+      readProgress();
+      update(0);
+      draw();
+    }
+    return hooks.state();
+  };
+
+  hooks.settle = () => {
+    velocity = 0;
+    state.shimmer = 0;
+    state.tilt = 0;
+    readProgress();
+    draw();
+    return hooks.state();
+  };
+
+  /**
+   * Time a frame body at rest (`force=false`: no draw, the way the page sits
+   * when nobody scrolls) and a forced full draw, per chapter. gl.finish is
+   * inside the timed region so a queued frame is counted, not hidden.
+   */
+  hooks.measureChapters = (frames = 60, warm = 10) => {
+    const chapters = [];
+    const idle = [];
+    const draws = [];
+    for (let index = 0; index < CHAPTER_IDS.length; index += 1) {
+      hooks.setChapter(index);
+      for (let count = 0; count < warm; count += 1) frameBody(true);
+      const rows = [];
+      for (let count = 0; count < frames; count += 1) {
+        const at = performance.now();
+        frameBody(false);
+        const ms = performance.now() - at;
+        rows.push(ms);
+        idle.push(ms);
+      }
+      const forced = [];
+      for (let count = 0; count < frames; count += 1) {
+        const at = performance.now();
+        frameBody(true);
+        const ms = performance.now() - at;
+        forced.push(ms);
+        draws.push(ms);
+      }
+      chapters.push({
+        chapter: index,
+        p50: quantile(rows, 0.5),
+        p95: quantile(rows, 0.95),
+        max: Math.max(...rows),
+        drawP95: quantile(forced, 0.95),
+        drawMax: Math.max(...forced),
+      });
+    }
+    return {
+      value: quantile(idle, 0.95),
+      p50: quantile(idle, 0.5),
+      p95: quantile(idle, 0.95),
+      max: Math.max(...idle),
+      frames: idle.length,
+      drawP95: quantile(draws, 0.95),
+      drawMax: Math.max(...draws),
+      canvas: [width.value, height.value],
+      dpr: dpr.value,
+      chapters,
+      renderer: hooks.renderer,
+    };
+  };
+
+  hooks.sampleIdle = (ms = 5000) => {
+    return new Promise((resolve) => {
+      const intervals = [];
+      let last = 0;
+      const stop = performance.now() + ms;
+      const tick = (now) => {
+        if (last > 0) intervals.push(now - last);
+        last = now;
+        if (now < stop) requestAnimationFrame(tick);
+        else {
+          resolve({
+            samples: intervals.length,
+            over33: intervals.filter((value) => value > 33).length,
+            over50: intervals.filter((value) => value > 50).length,
+            max: intervals.length > 0 ? Math.max(...intervals) : 0,
+            p95: quantile(intervals, 0.95),
+          });
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+  };
+
+  hooks.targets = () => {
+    const selector = 'a[href], button, summary, [tabindex]:not([tabindex="-1"])';
+    const nodes = [...document.querySelectorAll(selector)].filter((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    });
+    return nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        name: node.id || node.textContent.trim().slice(0, 32),
+        w: Math.round(rect.width),
+        h: Math.round(rect.height),
+        ok: rect.width >= 44 && rect.height >= 44,
+      };
+    });
+  };
+
+  hooks.focusChapter = (index) => {
+    const heading = document.querySelectorAll('.chapter h2')[index];
+    if (heading) heading.focus();
+    return document.activeElement === heading;
+  };
+}
+
+function quantile(values, q) {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const position = (sorted.length - 1) * q;
+  const low = Math.floor(position);
+  const high = Math.ceil(position);
+  if (low === high) return Number(sorted[low].toFixed(3));
+  const weight = position - low;
+  return Number((sorted[low] * (1 - weight) + sorted[high] * weight).toFixed(3));
+}
+
+function compile(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    hooks.error = String(gl.getShaderInfoLog(shader) || 'shader compile failed');
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function link(gl, vertexSource, fragmentSource) {
+  const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+  if (!vertex || !fragment) return null;
+  const program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    hooks.error = String(gl.getProgramInfoLog(program) || 'program link failed');
+    gl.deleteProgram(program);
+    return null;
+  }
+  return program;
+}
+
+function uniformMap(gl, program) {
+  const names = ['res', 'scene', 'tilt', 'shimmer', 'water', 'dim', 'marker', 'dpr'];
+  const map = {};
+  for (const name of names) map[name] = gl.getUniformLocation(program, `u_${name}`);
+  return map;
+}
+
+const VERTEX_SOURCE = `#version 300 es
+in vec2 a_pos;
+void main() {
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+const FRAGMENT_SOURCE = `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform vec2 u_res;
+uniform float u_scene;
+uniform float u_tilt;
+uniform float u_shimmer;
+uniform float u_water;
+uniform float u_dim;
+uniform vec2 u_marker;
+uniform float u_dpr;
+
+const vec3 CHALK = vec3(0.969, 0.961, 0.937);
+const vec3 SALT = vec3(0.557, 0.608, 0.627);
+const vec3 INK = vec3(0.106, 0.114, 0.118);
+const vec3 RUST = vec3(0.706, 0.376, 0.184);
+const vec3 WATER = vec3(0.784, 0.839, 0.847);
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float rule(float y, float at, float width) {
+  return 1.0 - smoothstep(0.0, width, abs(y - at));
+}
+
+vec3 horizonScene(vec2 p) {
+  float horizon = 0.52 + tan(u_tilt) * (p.x - 0.5);
+  float ground = smoothstep(horizon - 0.001, horizon + 0.001, p.y);
+  vec3 c = mix(CHALK, mix(CHALK, SALT, 0.12), ground * (0.35 + 0.65 * smoothstep(horizon, 1.0, p.y)));
+  c = mix(c, mix(c, SALT, 0.22), rule(p.y, horizon + 0.30, 0.0006) * 0.6);
+  c = mix(c, INK, 0.9 * rule(p.y, horizon, max(0.0009, 1.4 / u_res.y)));
+  c = mix(c, INK, 0.6 * rule(p.y, horizon, 4.0 / u_res.y) * 0.18);
+  return c;
+}
+
+vec3 sceneColor(int index, vec2 p) {
+  vec3 c = horizonScene(p);
+  // A packed instrument lightens toward the paper instead of darkening the
+  // page: the canvas is never darker than the text it sits behind.
+  c = mix(c, CHALK, 0.6 * clamp(u_dim, 0.0, 1.0));
+  return mix(c, c * 0.88 + CHALK * 0.12, clamp(u_water, 0.0, 1.0) * 0.25);
+}
+
+void main() {
+  vec2 p = gl_FragCoord.xy / u_res;
+  p.y = 1.0 - p.y;
+  float scene = clamp(u_scene, 0.0, 4.0);
+  int first = int(floor(scene));
+  int second = min(first + 1, 4);
+  float blend = smoothstep(0.0, 1.0, fract(scene));
+  vec3 c0 = sceneColor(first, p);
+  vec3 c1 = sceneColor(second, p);
+  vec3 c = mix(c0, c1, blend);
+
+  // One rust tick at the horizon for the focused reading. It is decoration.
+  if (u_marker.x >= 0.0) {
+    float x = abs(p.x - u_marker.x);
+    float lift = clamp(u_marker.y, 0.0, 1.0);
+    float tick = (1.0 - smoothstep(0.0008, 0.0018, x)) * step(0.52 - 0.055 - lift * 0.03, p.y) * step(p.y, 0.52);
+    c = mix(c, RUST, tick * 0.85);
+  }
+
+  float grain = (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.006;
+  c += grain;
+  outColor = vec4(c, 1.0);
+}`;
+
+// Boot after the shader sources are initialized: a call above them would read
+// the const in its temporal dead zone.
+if (root.classList.contains('gl')) boot();

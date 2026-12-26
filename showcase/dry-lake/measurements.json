@@ -1,0 +1,26 @@
+{
+  "site": "dry-lake",
+  "environment": {
+    "kind": "pinned-gpu",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T03:20:32.231Z",
+    "viewport": "1440x900 @ DPR 1.75",
+    "browser": "Chrome headless=new, ANGLE D3D11",
+    "bundleSha256": "54c8cea1f5fdae23388b32ded5cecb3c06f7f9eedfc4365653ad1010483777b9"
+  },
+  "rows": {
+    "cls": {
+      "value": 0,
+      "page": "document",
+      "method": "layout-shift sum without recent input, cold load, canvas box reserved before paint"
+    },
+    "lcp": {
+      "value": 0.056,
+      "unit": "s",
+      "page": "document",
+      "element": "p \"A field record of a lake that is not there. Five\"",
+      "method": "largest-contentful-paint startTime on a cold load, the DOM hero text is the element"
+    }
+  },
+  "samples": {}
+}
