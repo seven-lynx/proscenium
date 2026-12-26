@@ -54,6 +54,7 @@ export const ROWS = Object.freeze({
   E: 'visual-regression',
   F: 'gesture-step',
   G: 'canvas-visibility',
+  H: 'glyph-overlap',
 });
 
 export const VIEWPORTS = Object.freeze({
@@ -70,6 +71,7 @@ const DRIVERS = Object.freeze({
     step: 'window.__CF__ && window.__CF__.state ? window.__CF__.state().chapter : -1',
     reset: 'window.__CF__.home(); window.__CF__.settle()',
     gesture: 'chapters',
+    glyphs: 'window.__CF__ && window.__CF__.glyphs ? window.__CF__.glyphs() : null',
   },
   'dry-lake': {
     ready: 'Boolean(window.__DL__ && window.__DL__.ready && window.__DL__.firstFrameMs > 0)',
@@ -1178,6 +1180,11 @@ function measuredSummary(id, entries) {
     const shares = entries.map((entry) => entry.share);
     return `min ${(Math.min(...shares) * 100).toFixed(2)}% of viewport (${entries.length} states)`;
   }
+  if (id === ROWS.H) {
+    const pairs = entries.reduce((sum, entry) => sum + Number(entry.pairs ?? 0), 0);
+    const worst = Math.max(0, ...entries.map((entry) => Number(entry.worst?.share ?? 0)));
+    return `${pairs} pair(s) across ${entries.length} states, worst ${(worst * 100).toFixed(2)}%`;
+  }
   if (id === ROWS.E) return `${entries.filter((entry) => entry.pass).length} of ${entries.length} states within tolerance`;
   return 'recorded';
 }
@@ -1187,6 +1194,7 @@ function targetSummary(id) {
   if (id === ROWS.B) return `>= ${LIMITS.contrastText}:1 text, >= ${LIMITS.contrastLarge}:1 large`;
   if (id === ROWS.D) return '0 px changed at rest';
   if (id === ROWS.G) return `>= ${(LIMITS.canvasShareMin * 100).toFixed(1)}% of viewport at ${LIMITS.canvasContrast}:1`;
+  if (id === ROWS.H) return `no pair at or above ${(LIMITS.glyphOverlapRatio * 100).toFixed(0)}% of the smaller cell`;
   if (id === ROWS.E) return `<= ${LIMITS.pHashDistance} pHash, >= ${LIMITS.ssimMin} SSIM`;
   return 'evidence';
 }
@@ -1337,6 +1345,34 @@ async function main(argv) {
           }
           record.rows[ROWS.G] = canvasRow(frame, without, Array.isArray(boxes) ? boxes : [], { dpr });
         }
+        if (requested.includes('H')) {
+          // Row H reads the composition, not the frame: the site's own accessor returns one cell
+          // per glyph it drew for this state. A site without one records the row as skipped
+          // rather than pretending to a green it did not measure.
+          const expression = plan.glyphs ?? driver.glyphs ?? null;
+          if (!expression) {
+            record.rows[ROWS.H] = {
+              skipped: true,
+              pass: null,
+              measured: 'skipped: the site composes no glyph list',
+              target: `no pair at or above ${(LIMITS.glyphOverlapRatio * 100).toFixed(0)}% of the smaller cell`,
+              detail: 'skipped: no glyph accessor',
+            };
+          } else {
+            const quads = await browser.cdp.evaluate(expression);
+            if (!Array.isArray(quads)) {
+              record.rows[ROWS.H] = {
+                skipped: true,
+                pass: null,
+                measured: 'skipped: the glyph accessor returned no list',
+                target: `no pair at or above ${(LIMITS.glyphOverlapRatio * 100).toFixed(0)}% of the smaller cell`,
+                detail: 'skipped: accessor returned null',
+              };
+            } else {
+              record.rows[ROWS.H] = glyphOverlapRow(quads, { ratio: LIMITS.glyphOverlapRatio });
+            }
+          }
+        }
         if (requested.includes('E')) {
           // The state ids repeat across viewports; a baseline keyed by the id alone is the phone
           // shot compared against a desktop frame, which reads as an unrelated image (SSIM 0).
@@ -1393,7 +1429,8 @@ async function main(argv) {
 
   const rows = { ...rowState };
   for (const id of Object.values(ROWS)) {
-    const entries = Object.values(states).map((state) => state.rows[id]).filter(Boolean);
+    // A skipped row is not a failing row: a site with no glyph list records that it has none.
+    const entries = Object.values(states).map((state) => state.rows[id]).filter((entry) => entry && entry.skipped !== true);
     if (entries.length === 0) continue;
     const failing = entries.filter((entry) => !entry.pass);
     rows[id] = {
@@ -1407,6 +1444,26 @@ async function main(argv) {
       measured: rows[id]?.measured ?? measuredSummary(id, entries),
       target: rows[id]?.target ?? targetSummary(id),
     };
+  }
+
+  // `--record-only --rows H` adds a row beside the rest: a partial run of one row must not erase
+  // the rows the last full run proved, and a state keeps the rows it already carried. The record
+  // stays one file per site, so a reader sees row H and rows A to G together.
+  if (recordOnly && existsSync(recordPath)) {
+    try {
+      const previous = JSON.parse(readFileSync(recordPath, 'utf8'));
+      if (previous.site === site && previous.rows && previous.states) {
+        for (const [key, state] of Object.entries(states)) {
+          if (previous.states[key]?.rows) state.rows = { ...previous.states[key].rows, ...state.rows };
+        }
+        for (const id of Object.values(ROWS)) {
+          if (!rows[id] && previous.rows[id]) rows[id] = previous.rows[id];
+        }
+      }
+    } catch (error) {
+      // A record that cannot be read is not a record to merge into; the new run still writes its
+      // own rows and says so by omission.
+    }
   }
 
   const record = {

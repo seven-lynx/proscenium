@@ -341,3 +341,27 @@ test('every capture named by the record exists at the size it states', { skip: (
     assert.ok(height === Math.round(900 * 1.75) || height === Math.round(844 * 1.75), `${file} is ${width}x${height}`);
   }
 });
+
+test('row H is a named row, and Counterform names the glyph accessor it reads', () => {
+  assert.equal(ROWS.H, 'glyph-overlap');
+  const plan = JSON.parse(readFileSync(path.join(ROOT, 'showcase', 'counterform', 'review.states.json'), 'utf8'));
+  assert.match(plan.glyphs, /__CF__\.glyphs/, 'the state plan names the glyphs accessor');
+  const main = readFileSync(path.join(ROOT, 'showcase', 'counterform', 'main.js'), 'utf8');
+  assert.match(main, /hooks\.glyphs\s*=/, 'the page exposes the composition it drew');
+  if (existsSync(RECORD)) {
+    const record = JSON.parse(readFileSync(RECORD, 'utf8'));
+    const row = record.rows[ROWS.H];
+    if (row) {
+      assert.equal(typeof row.pass, 'boolean');
+      assert.equal(row.pass, true, row.detail);
+      const states = Object.entries(record.states).filter(([, state]) => state.rows?.[ROWS.H]);
+      assert.equal(states.length, Object.keys(record.states).length, 'row H is on every captured state');
+      for (const [key, state] of states) {
+        assert.equal(state.rows[ROWS.H].pass, true, `${key}: ${state.rows[ROWS.H].detail}`);
+        assert.ok(state.rows[ROWS.H].compared >= 10, `${key}: ${state.rows[ROWS.H].compared} cells compared`);
+      }
+      // Row H adds to the record; it does not replace the rows the last full run proved.
+      for (const id of [ROWS.A, ROWS.B, ROWS.G]) assert.ok(record.rows[id], `${id} is still beside row H`);
+    }
+  }
+});

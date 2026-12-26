@@ -2,6 +2,7 @@
   "site": "counterform",
   "page": "/showcase/counterform/index.html",
   "ready": "Boolean(window.__CF__ && (window.__CF__.fallback || window.__CF__.firstFrameMs > 0))",
+  "glyphs": "window.__CF__ && window.__CF__.glyphs ? window.__CF__.glyphs() : null",
   "gesture": {
     "ceiling": 4
   },

@@ -54,6 +54,28 @@ export function layoutFor(atlas, text, options = {}) {
   return layoutText(atlas, text, { size: 40, ...options });
 }
 
+/**
+ * One composed glyph's advance cell: the box the layout gave it, with the ink's vertical band.
+ * Row H compares cells, not ink. An `f` overhangs its advance, so two ink boxes overlap on every
+ * `fi`; two cells only overlap when the compositor put two glyphs in one place. The pure row is
+ * `glyphOverlapRow` in `tools/review-site.mjs`; this is the shape both the page and the fixture
+ * hand it.
+ */
+export function glyphCell(atlas, glyph, size) {
+  if (!atlas || !glyph || !(size > 0)) throw new TypeError('glyphCell: atlas, glyph and size are required');
+  const entry = atlas.glyphs.find((candidate) => candidate.unicode === glyph.char.codePointAt(0));
+  if (!entry) return null;
+  const scale = size / atlas.metrics.emSize;
+  const left = entry.planeBounds ? entry.planeBounds.left : 0;
+  return {
+    char: glyph.char,
+    x: glyph.x - left * scale,
+    y: glyph.y,
+    w: entry.advance * scale,
+    h: glyph.h,
+  };
+}
+
 /** Glyph quads in world pixels, y up, at a given origin and depth. */
 export function glyphQuads(layout, { x = 0, y = 0, z = 0, scale = 1 } = {}) {
   return layout.glyphs.map((glyph) => ({

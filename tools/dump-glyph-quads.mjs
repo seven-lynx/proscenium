@@ -29,6 +29,7 @@ const V1 = path.resolve(argument('--v1', path.join(ROOT, '.rundown', 'wt-v1')));
 const OUT = path.resolve(argument('--out', path.join(ROOT, 'test', 'fixtures')));
 const V3_SITE = path.join(ROOT, 'showcase', 'counterform');
 const V1_SITE = path.join(V1, 'showcase', 'counterform');
+const { glyphCell } = await import(pathToFileURL(path.join(V3_SITE, 'atlas.js')).href);
 
 function readJson(file) {
   return JSON.parse(readFileSync(file, 'utf8'));
@@ -48,23 +49,11 @@ function box(entry) {
   };
 }
 
-/**
- * One glyph's cell: the advance box it occupies, with the ink's vertical band. A cell is what a
- * compositor lays out, so two cells that share space are two glyphs in one place; an ink box is
- * wider than its cell on an `f` and would name every `fi` in the page.
- */
+/** One drawn glyph as its advance cell, through the one definition the page also uses. */
 function cellOf({ char, drawnX, y, h, atlas, size }) {
-  const glyph = atlas.glyphs.find((entry) => entry.unicode === char.codePointAt(0));
-  if (!glyph) throw new Error(`dump-glyph-quads: ${char} is not in the atlas`);
-  const scale = size / atlas.metrics.emSize;
-  const left = glyph.planeBounds ? glyph.planeBounds.left : 0;
-  return box({
-    char,
-    x: drawnX - left * scale,
-    y,
-    w: glyph.advance * scale,
-    h,
-  });
+  const cell = glyphCell(atlas, { char, x: drawnX, y, h }, size);
+  if (!cell) throw new Error(`dump-glyph-quads: ${char} is not in the atlas`);
+  return box(cell);
 }
 
 function writeFixture(name, build, quads, note) {
