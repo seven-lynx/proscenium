@@ -67,7 +67,8 @@ test('the shader draws four distinct figures and no image, texture or glyph', ()
   assert.match(FRAGMENT, /vec3 stationThree/);
   assert.match(FRAGMENT, /vec3 stationFour/);
   assert.match(FRAGMENT, /vec3 logField/);
-  assert.match(FRAGMENT, /for \(int i = 0; i < 60; i\+\+\)/);
+  assert.match(FRAGMENT, /for \(int i = -1; i <= 1; i\+\+\)/);
+  assert.match(FRAGMENT, /float reveal = uProgress \* 60\.0/);
   assert.match(FRAGMENT, /float rows = mix\(1800\.0, 3600\.0, uTier\)/);
   assert.match(FRAGMENT, /float lineX = 1\.0 \/ 3\.0/);
   assert.match(FRAGMENT, /uniform float uProgress/);
