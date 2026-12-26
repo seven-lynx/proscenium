@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T02:50:28.961Z",
+    "measuredAt": "2026-12-26T02:52:08.318Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "5346fe9085a24cc986d5b13979fa806fcfd31240217ff56ec5e6ee85ce57ec08"
+    "bundleSha256": "2b24417d51602708afb834483cf0cb0c7650f0d30435e76d6637f9749a22c2df"
   },
   "rows": {
     "first-frame": {
@@ -249,6 +249,21 @@
           "ok": true
         }
       ]
+    },
+    "reduced-motion": {
+      "pass": true,
+      "canvasCreated": false,
+      "twin": true,
+      "reduced": true,
+      "textLength": 1651
+    },
+    "tier-fallback": {
+      "pass": true,
+      "redirect": false,
+      "twin": true,
+      "explained": true,
+      "href": "http://127.0.0.1:63125/showcase/counterform/index.html?measure=fallback&cb=1798253525358",
+      "requested": "http://127.0.0.1:63125/showcase/counterform/index.html?measure=fallback&cb=1798253525358"
     }
   }
 }

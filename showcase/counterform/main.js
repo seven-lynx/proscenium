@@ -38,6 +38,7 @@ import {
 } from './controls.js';
 import { createAnnouncer, mirrorState } from './shell.js';
 import { chapterFromState, commitChapter, initialChapter } from './links.js';
+import { planFor, startTier } from './tiers.js';
 
 const root = document.documentElement;
 const stageBox = document.getElementById('stage-box');
@@ -102,6 +103,19 @@ function boot() {
   const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
   hooks.renderer = String(debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
   hooks.rendererVendor = String(debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR));
+
+  // The ladder starts from what this context can actually do. A software
+  // renderer is not a tier: it lands on the twin at this URL.
+  const start = startTier({
+    maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    renderer: hooks.renderer,
+  });
+  if (start.tier === 'twin') {
+    twinMode('software-gl');
+    return;
+  }
+  const plan = planFor(start.tier);
+  hooks.tier = { name: start.tier, plan, ladder: start.ladder };
 
   const readiness = createReadiness([
     { id: 'context', weight: 1 },
@@ -274,7 +288,7 @@ function boot() {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-        field = fieldGlyphs(atlas);
+        field = fieldGlyphs(atlas, { columns: plan.fieldColumns });
         chapterThree = buildChapterThree(atlas);
         chapterFour = buildChapterFour(atlas);
         buildSelectionLayer(chapterFour);
@@ -286,7 +300,7 @@ function boot() {
       twinMode('asset-error');
     });
 
-  const journey = createJourney({ reducedMotion: false });
+  const journey = createJourney({ reducedMotion: false, drift: plan.ambient ? {} : { amplitude: 0 } });
   const announcer = createAnnouncer();
   setChapter(journey, initialChapter(window.location.hash));
   commitChapter(window.history, journey.chapter, CHAPTERS.length, { replace: true });
@@ -637,7 +651,7 @@ function boot() {
     const rect = stageBox.getBoundingClientRect();
     cssWidth = Math.max(1, Math.round(rect.width));
     cssHeight = Math.max(1, Math.round(rect.height));
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    dpr = Math.min(plan.dprCap, window.devicePixelRatio || 1);
     const width = Math.max(1, Math.round(cssWidth * dpr));
     const height = Math.max(1, Math.round(cssHeight * dpr));
     if (canvas.width !== width || canvas.height !== height) {
