@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,6 +12,11 @@ import { ROW_IDS, parseParityTable, targetFor } from '../tools/verify-site.mjs';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TOOL = path.join(ROOT, 'tools', 'verify-site.mjs');
 const PARITY = path.join(ROOT, 'docs', 'site-parity.md');
+// Only dry-lake's guard compares a bundle hash, and its bundle is tracked. Reading any other
+// site's dist here would fail the tracked-only clone, because those bundles are build products
+// the clone does not have.
+const BUNDLE = path.join(ROOT, 'showcase', 'dry-lake', 'dist', 'dry-lake.js');
+const bundleSha256 = () => createHash('sha256').update(readFileSync(BUNDLE)).digest('hex');
 
 function run(args) {
   const result = spawnSync(process.execPath, [TOOL, ...args], {
@@ -94,6 +100,7 @@ function fixture(site, { rows = {}, environment = {}, visual = null, reviewEnvir
       renderer: 'NVIDIA GeForce RTX 3060 Ti',
       measuredAt: '2026-12-25T00:00:00.000Z',
       viewport: '1440x900 @ DPR 1.75',
+      ...(site === 'dry-lake' ? { bundleSha256: bundleSha256() } : {}),
       ...environment,
     },
     rows: measured(rows),

@@ -403,6 +403,16 @@ test('a canvas rect is translated from page pixels into the crop the row judged'
   assert.deepEqual(canvasSkipRects([[0, 0, 0, 40, 0], [0, 0, 40, 0, 0]], null, 1), [], 'an unpainted canvas has no rect');
 });
 
+test('a canvas that covers the whole type crop is a backdrop, not a plot', () => {
+  const region = [96, 0, 608, 900];
+  assert.deepEqual(canvasSkipRects([[0, 0, 1440, 900, 0]], region, 1.75), [],
+    'the stage canvas behind the sheet must not swallow every line of the page');
+  assert.deepEqual(canvasSkipRects([[700, 300, 300, 200, 0]], region, 1.75), [[(700 - 96) * 1.75, 300 * 1.75, 300 * 1.75, 200 * 1.75]],
+    'a plot that only partly overlaps the crop is still a rect, and the row decides by the line box');
+  assert.deepEqual(canvasSkipRects([[120, 200, 300, 200, 0]], region, 1.75), [[24 * 1.75, 200 * 1.75, 300 * 1.75, 200 * 1.75]],
+    'a plot inside the type crop is still skipped');
+});
+
 test('contrast on paper measures the dark glyph, not its bright anti-aliased halo', () => {
   // A document draws dark type on a light sheet. The row must pick the pixel farthest from the
   // ground in either direction; picking the brightest ink pixel would compare the halo with the
