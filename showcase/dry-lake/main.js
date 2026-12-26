@@ -12,7 +12,7 @@ import { createCrust, rasterize } from './crust.js';
 import { DEG, createHorizon, tiltTarget } from './horizon.js';
 import { PAN_HORIZON, shimmerStrength } from './pan.js';
 import { MIRAGE_DEPTH, MIRAGE_HORIZON } from './mirage.js';
-import { READINGS, liftFor, markerFor } from './readings.js';
+import { READINGS, markerFor } from './readings.js';
 import { createMirrorClock } from './disclosure.js';
 import { createRailModel, focusIntent, railState } from './rail.js';
 import { motionPolicy, pauseState, posterFor } from './motion.js';
@@ -216,8 +216,9 @@ function boot() {
     if (chapter !== state.chapter) {
       state.chapter = chapter;
       root.setAttribute('data-chapter', String(chapter));
-      if (live) live.textContent = `Chapter ${chapter + 1} of ${CHAPTER_IDS.length}`;
-      if (chapter !== 0 && state.marker >= 0 && typeof clearMarker === 'function') clearMarker();
+      // Ordinary scrolling is silent: only an intentional chapter link
+      // announces, because a live region on every scroll is an interruption.
+      if (chapter !== 0 && state.marker >= 0) clearMarker();
     }
     if (railModel) railModel.update(progress);
     return progress;
@@ -419,6 +420,7 @@ function boot() {
     window.scrollTo({ top: Math.max(0, range.start - size.cssH * 0.12), behavior });
     const heading = document.getElementById(`${id}-title`);
     if (heading && focusIntent('link') === 'heading') heading.focus({ preventScroll: true });
+    if (live) live.textContent = railState(CHAPTER_IDS.indexOf(id)).label;
     return true;
   }
 

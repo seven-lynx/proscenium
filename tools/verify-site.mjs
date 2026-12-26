@@ -166,7 +166,7 @@ function targetText(id, target, site) {
   }
 }
 
-function measuredText(id, record) {
+function measuredText(id, record, site) {
   if (!record) return 'missing';
   if (id === 'first-frame' || id === 'lcp' || id === 'inp' || id === 'idle-p95') {
     const value = Number(record.value) * (record.unit === 's' ? 1000 : 1);
@@ -180,11 +180,15 @@ function measuredText(id, record) {
   }
   if (id === 'shell-twin') return `equal ${record.equalAfterWhitespace === true}`;
   if (id === 'reduced-motion') {
-    return SITES[record.site]?.column === 'canvas' || record.canvasCreated !== undefined
+    return SITES[site]?.column === 'canvas'
       ? `twin ${record.twin === true}, canvas ${record.canvasCreated === true}`
-      : `idle rAF ${record.idleRaf}, static ${record.staticFrames}`;
+      : `idle rAF ${record.idleRaf ?? '?'}, static ${record.staticFrames ?? '?'}, travel ${record.travel === true}`;
   }
-  if (id === 'tier-fallback') return `redirect ${record.redirect === true}, twin ${record.twin === true}`;
+  if (id === 'tier-fallback') {
+    return SITES[site]?.column === 'canvas'
+      ? `redirect ${record.redirect === true}, twin ${record.twin === true}`
+      : `redirect ${record.redirect === true}, backdrop ${record.backdrop ?? '?'} layers`;
+  }
   if (id === 'memory') return `growth ${record.growthMb ?? '?'} MB / ${record.minutes ?? '?'} min`;
   if (id === 'audio') return `pre-gesture ${record.audioContextBeforeGesture === true}, aria-pressed ${record.muteAriaPressed === true}`;
   return 'recorded';
@@ -339,7 +343,7 @@ export function runCli(argv, { root = ROOT } = {}) {
   let firstUnmet = null;
   for (const row of rows) {
     const result = evaluate(site, row, measurements);
-    const measured = measuredText(row.id, measurements?.rows?.[row.id]);
+    const measured = measuredText(row.id, measurements?.rows?.[row.id], site);
     lines.push([
       row.id.padEnd(width),
       measured.padEnd(34),

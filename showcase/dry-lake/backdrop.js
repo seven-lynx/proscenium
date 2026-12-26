@@ -15,7 +15,7 @@ export const TOKENS = Object.freeze({
   muted: '#565F63',
 });
 
-const hex = (value) => value;
+const TOKEN_ORDER = ['chalk', 'salt', 'water', 'ink', 'rust', 'link', 'muted'];
 
 function line(at, color, weight = 1) {
   return `linear-gradient(to bottom, transparent calc(${at}% - ${weight}px), ${color} calc(${at}% - ${weight}px), ${color} ${at}%, transparent ${at}%)`;
@@ -92,4 +92,4 @@ export function pairText(pair) {
   return `${pair.name}: ${pair.ratio}:1 (min ${pair.min}:1) ${pair.ok ? 'ok' : 'fail'}`;
 }
 
-export const tokenLine = () => Object.entries(TOKENS).map(([key, value]) => `${key} ${hex(value)}`).join(' ');
+export const tokenLine = () => TOKEN_ORDER.map((key) => `${key} ${TOKENS[key]}`).join(' ');

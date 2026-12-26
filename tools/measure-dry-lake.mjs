@@ -502,18 +502,22 @@ async function measureAccessibility(cdp, base) {
   await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const violations = await runAxe(cdp, axeSource);
 
-  // Keyboard order from the top of the document: skip link, then contents.
+  // Keyboard order from the top: skip link, the margin rail, the pause control,
+  // then the in-flow contents list. Every one of them is a real control.
   await evaluate(cdp, 'window.scrollTo(0, 0); document.body.focus()', 'top');
   const order = [];
-  for (let index = 0; index < 7; index += 1) {
+  for (let index = 0; index < 12; index += 1) {
     await pressKey(cdp, 'Tab', 'Tab', 9);
     order.push(await evaluate(cdp, `(() => {
       const node = document.activeElement;
       return node ? (node.id || node.textContent.trim().slice(0, 28)) : '';
     })()`, 'focus id'));
   }
-  const orderOk = order[0] === 'Skip to the notebook'
-    && order.slice(1, 6).join(',') === '1 Horizon,2 Crust,3 Pan,4 Mirage,5 Survey end';
+  const expected = [
+    'Skip to the notebook', 'Horizon', 'Crust', 'Pan', 'Mirage', 'Survey end', 'pause',
+    '1 Horizon', '2 Crust', '3 Pan', '4 Mirage', '5 Survey end',
+  ];
+  const orderOk = order.join(',') === expected.join(',');
 
   // A focused table row lifts its marker and names the same reading.
   const tableRow = await evaluate(cdp, `(() => {
