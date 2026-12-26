@@ -12,17 +12,11 @@ import { ROW_IDS, parseParityTable, targetFor } from '../tools/verify-site.mjs';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TOOL = path.join(ROOT, 'tools', 'verify-site.mjs');
 const PARITY = path.join(ROOT, 'docs', 'site-parity.md');
-const BUNDLES = {
-  showcase: 'showcase/dist/showcase.js',
-  counterform: 'showcase/counterform/dist/counterform.js',
-  'dry-lake': 'showcase/dry-lake/dist/dry-lake.js',
-  interval: 'showcase/interval/dist/interval.js',
-};
-
-/** The bundle a fixture claims to have measured: the one this checkout would serve. */
-function bundleSha256(site) {
-  return createHash('sha256').update(readFileSync(path.join(ROOT, ...BUNDLES[site].split('/')))).digest('hex');
-}
+// Only dry-lake's guard compares a bundle hash, and its bundle is tracked. Reading any other
+// site's dist here would fail the tracked-only clone, because those bundles are build products
+// the clone does not have.
+const BUNDLE = path.join(ROOT, 'showcase', 'dry-lake', 'dist', 'dry-lake.js');
+const bundleSha256 = () => createHash('sha256').update(readFileSync(BUNDLE)).digest('hex');
 
 function run(args) {
   const result = spawnSync(process.execPath, [TOOL, ...args], {
@@ -106,7 +100,7 @@ function fixture(site, { rows = {}, environment = {}, visual = null, reviewEnvir
       renderer: 'NVIDIA GeForce RTX 3060 Ti',
       measuredAt: '2026-12-25T00:00:00.000Z',
       viewport: '1440x900 @ DPR 1.75',
-      bundleSha256: bundleSha256(site),
+      ...(site === 'dry-lake' ? { bundleSha256: bundleSha256() } : {}),
       ...environment,
     },
     rows: measured(rows),
