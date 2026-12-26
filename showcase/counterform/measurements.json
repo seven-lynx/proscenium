@@ -1,0 +1,24 @@
+{
+  "site": "counterform",
+  "environment": {
+    "kind": "pinned-gpu",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T02:34:37.939Z",
+    "viewport": "1440x900 @ DPR 1.75",
+    "browser": "Chrome headless=new, ANGLE D3D11",
+    "bundleSha256": "bd013d656cf6a27e0d20c43ca313bafcdb3c99b46980655bd86d66caca7ea239"
+  },
+  "rows": {
+    "first-frame": {
+      "value": 1295.1000000238419,
+      "unit": "ms",
+      "runs": [
+        1167.9000000357628,
+        1295.1000000238419,
+        1375.199999988079
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "method": "navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3"
+    }
+  }
+}

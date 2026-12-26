@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Build Counterform: one esbuild bundle from showcase/counterform/main.js, then
+// print raw and brotli bytes so the parity budget is visible at build time.
+// `--check` exits 1 when the bundle is over the site's own byte ceiling.
+
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { brotliCompressSync } from 'node:zlib';
+import { build } from 'esbuild';
+
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const SITE = path.join(ROOT, 'showcase', 'counterform');
+const OUT = path.join(SITE, 'dist');
+const CEILING = 260000;
+
+mkdirSync(OUT, { recursive: true });
+
+await build({
+  absWorkingDir: ROOT,
+  entryPoints: ['showcase/counterform/main.js'],
+  outfile: 'showcase/counterform/dist/counterform.js',
+  bundle: true,
+  minify: true,
+  format: 'esm',
+  target: ['es2022'],
+  sourcemap: false,
+  legalComments: 'none',
+  logLevel: 'warning',
+});
+
+const files = ['index.html', 'dist/counterform.js'].map((name) => {
+  const file = path.join(SITE, name);
+  const bytes = readFileSync(file);
+  return { name, raw: bytes.length, brotli: brotliCompressSync(bytes).length };
+});
+const total = files.reduce((sum, file) => sum + file.brotli, 0);
+
+console.log('build-counterform  esbuild');
+for (const file of files) {
+  console.log(`  showcase/counterform/${file.name.padEnd(22)} ${String(file.raw).padStart(8)} raw  ${String(file.brotli).padStart(7)} br`);
+}
+console.log(`  total brotli ${total} B  ceiling ${CEILING} B`);
+
+if (process.argv.includes('--check')) {
+  if (total > CEILING) {
+    console.error(`build-counterform: ${total} B brotli over the ${CEILING} B ceiling`);
+    process.exit(1);
+  }
+  for (const file of files) {
+    const file_path = path.join(SITE, file.name);
+    if (!existsSync(file_path) || statSync(file_path).size === 0) {
+      console.error(`build-counterform: ${file.name} is missing or empty`);
+      process.exit(1);
+    }
+  }
+}

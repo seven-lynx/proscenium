@@ -1,0 +1,504 @@
+#!/usr/bin/env node
+// Measure Counterform on the pinned local GPU, over the Chrome DevTools
+// protocol, and write the evidence file tools/verify-site.mjs reads.
+//
+// A software renderer is refused outright: the run prints the renderer string
+// and stops before recording a number. Rows are measured one family at a time
+// (`--rows first-frame,idle-p95`) and merged into showcase/counterform/measurements.json.
+//
+// Rows:
+//   first-frame   3 cold-cache loads, median navigation-to-first-drawn-frame
+//   idle-p95      330 frames at 1440x900 DPR 1.75 after 30 warm-up frames, gl.finish inside
+//   long-frames   5 s idle rAF sample across a settled chapter, counts over 33 and 50 ms
+//   cls           layout-shift sum on the twin page under reduced motion
+//   inp           event-timing durations for five real key presses
+//   bundle        brotli bytes of every shipped file
+//   shell-twin    normalized text equality of the shell and the twin
+//   reduced-motion no canvas is created, the twin is the page
+//   tier-fallback no WebGL2 lands on the twin at the same URL, no redirect
+//   accessibility axe (wcag2a/aa) plus keyboard, target, mirror and twin checks
+//   memory        ten minutes of chapter cycling, heap growth
+
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { brotliCompressSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+const SITE = path.join(ROOT, 'showcase', 'counterform');
+const RECORD = path.join(SITE, 'measurements.json');
+const PAGE = '/showcase/counterform/index.html';
+const VIEWPORT = { width: 1440, height: 900, dpr: 1.75, mobile: false };
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.gltf': 'model/gltf+json',
+};
+const KNOWN = new Set([
+  'first-frame', 'idle-p95', 'long-frames', 'cls', 'inp', 'bundle', 'shell-twin',
+  'reduced-motion', 'tier-fallback', 'accessibility', 'memory',
+]);
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|warp/i;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const args = process.argv.slice(2);
+
+function argument(name, fallback = '') {
+  const index = args.indexOf(name);
+  return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
+}
+
+const rowsArg = argument('--rows', '');
+const requested = rowsArg === '' ? [...KNOWN] : rowsArg.split(',').map((row) => row.trim()).filter(Boolean);
+for (const row of requested) {
+  if (!KNOWN.has(row)) {
+    console.error(`measure-counterform: unknown row ${row} (known: ${[...KNOWN].join(', ')})`);
+    process.exit(2);
+  }
+}
+const write = args.includes('--write');
+
+function findChrome() {
+  const env = process.env;
+  const candidates = [env.CHROME_PATH, env.CHROMIUM_PATH].filter(Boolean);
+  if (process.platform === 'win32') {
+    candidates.push(
+      path.join(env.PROGRAMFILES ?? 'C:\\Program Files', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(env['PROGRAMFILES(X86)'] ?? 'C:\\Program Files (x86)', 'Google\\Chrome\\Application\\chrome.exe'),
+      path.join(env.LOCALAPPDATA ?? '', 'Google\\Chrome\\Application\\chrome.exe'),
+    );
+  } else if (process.platform === 'darwin') {
+    candidates.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
+  } else {
+    candidates.push('/usr/bin/google-chrome', '/usr/bin/chromium');
+  }
+  return candidates.find((candidate) => candidate && existsSync(candidate)) ?? '';
+}
+
+function startServer() {
+  const server = createServer((request, response) => {
+    try {
+      const url = new URL(request.url, 'http://127.0.0.1');
+      const file = path.resolve(ROOT, decodeURIComponent(url.pathname).replace(/^\/+/, ''));
+      if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
+        response.writeHead(403);
+        response.end('forbidden');
+        return;
+      }
+      const body = readFileSync(file);
+      response.writeHead(200, {
+        'content-type': MIME[path.extname(file)] ?? 'application/octet-stream',
+        'cache-control': 'no-store',
+        'access-control-allow-origin': '*',
+      });
+      response.end(body);
+    } catch {
+      response.writeHead(404);
+      response.end('not found');
+    }
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+  });
+}
+
+async function connectCdp(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true });
+    ws.addEventListener('error', () => reject(new Error('Chrome DevTools websocket failed')), { once: true });
+  });
+  let nextId = 1;
+  const pending = new Map();
+  const listeners = [];
+  ws.addEventListener('message', (event) => {
+    const message = JSON.parse(String(event.data));
+    if (!message.id) {
+      for (const listener of listeners) listener(message);
+      return;
+    }
+    const waiting = pending.get(message.id);
+    if (!waiting) return;
+    pending.delete(message.id);
+    if (message.error) waiting.reject(new Error(message.error.message ?? 'CDP error'));
+    else waiting.resolve(message.result);
+  });
+  return {
+    send(method, params = {}) {
+      const id = nextId++;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error(`CDP timeout: ${method}`));
+        }, 120000);
+        pending.set(id, {
+          resolve: (value) => { clearTimeout(timer); resolve(value); },
+          reject: (error) => { clearTimeout(timer); reject(error); },
+        });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+    },
+    close() { try { ws.close(); } catch { /* closed */ } },
+    onEvent(listener) { listeners.push(listener); },
+  };
+}
+
+async function launchBrowser(flags = []) {
+  const chrome = findChrome();
+  if (chrome === '') throw new Error('no Chrome found; set CHROME_PATH');
+  const userDir = mkdtempSync(path.join(tmpdir(), 'proscenium-counterform-'));
+  const child = spawn(chrome, [
+    '--headless=new',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDir}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-background-networking',
+    '--disable-component-update',
+    '--disable-sync',
+    '--metrics-recording-only',
+    '--hide-scrollbars',
+    '--mute-audio',
+    '--ignore-gpu-blocklist',
+    '--enable-gpu',
+    '--use-angle=d3d11',
+    '--use-gl=angle',
+    `--window-size=${VIEWPORT.width},${VIEWPORT.height}`,
+    ...flags,
+    'about:blank',
+  ], { stdio: 'ignore', windowsHide: true });
+  const portFile = path.join(userDir, 'DevToolsActivePort');
+  let port = 0;
+  for (let index = 0; index < 200; index += 1) {
+    if (existsSync(portFile)) {
+      const first = readFileSync(portFile, 'utf8').split(/\r?\n/)[0];
+      if (first && Number(first) > 0) { port = Number(first); break; }
+    }
+    if (child.exitCode !== null) throw new Error(`Chrome exited early (${child.exitCode})`);
+    await sleep(100);
+  }
+  if (!port) throw new Error('Chrome did not open a DevTools port');
+  let page = null;
+  for (let index = 0; index < 120 && !page; index += 1) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      page = Array.isArray(list) ? list.find((entry) => entry.type === 'page') : null;
+    } catch { page = null; }
+    if (!page) await sleep(100);
+  }
+  if (!page?.webSocketDebuggerUrl) throw new Error('Chrome exposed no page target');
+  const cdp = await connectCdp(page.webSocketDebuggerUrl);
+  const close = async () => {
+    cdp.close();
+    try { if (child.exitCode === null) child.kill(); } catch { /* gone */ }
+    if (process.platform === 'win32' && child.pid) {
+      try { spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* gone */ }
+    }
+    await sleep(250);
+    try { rmSync(userDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* best effort */ }
+  };
+  return { cdp, close };
+}
+
+async function openPage(cdp, base, { reducedMotion = false, beforeNavigate = '', query = '' } = {}) {
+  const errors = [];
+  cdp.currentErrors = errors;
+  const handler = (event) => {
+    const message = event.method === 'Runtime.exceptionThrown'
+      ? event.params.exceptionDetails.exception?.description ?? event.params.exceptionDetails.text
+      : event.method === 'Log.entryAdded' ? event.params?.entry?.text : '';
+    if (message && cdp.currentErrors) cdp.currentErrors.push(String(message));
+  };
+  if (!cdp.hasListener) {
+    cdp.onEvent(handler);
+    cdp.hasListener = true;
+  }
+  await cdp.send('Page.enable');
+  await cdp.send('Runtime.enable');
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: VIEWPORT.width,
+    height: VIEWPORT.height,
+    deviceScaleFactor: VIEWPORT.dpr,
+    mobile: VIEWPORT.mobile,
+    screenWidth: VIEWPORT.width,
+    screenHeight: VIEWPORT.height,
+  });
+  await cdp.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: reducedMotion ? 'reduce' : 'no-preference' }],
+  });
+  let scriptId = '';
+  if (beforeNavigate !== '') {
+    const injected = await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: beforeNavigate });
+    scriptId = injected.identifier;
+  }
+  const url = `${base}${PAGE}${query}`;
+  await cdp.send('Page.navigate', { url });
+  return { url, errors, scriptId };
+}
+
+async function evaluate(cdp, expression, label) {
+  const result = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (result.exceptionDetails) {
+    throw new Error(`${label}: ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`);
+  }
+  return result.result?.value;
+}
+
+async function waitFor(cdp, expression, timeout, label) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const value = await evaluate(cdp, expression, label);
+    if (value) return value;
+    await sleep(60);
+  }
+  throw new Error(`timeout waiting for ${label}`);
+}
+
+async function assertGpu(cdp) {
+  const renderer = await evaluate(cdp, 'window.__CF__ ? window.__CF__.renderer : ""', 'renderer');
+  if (!renderer) throw new Error('the page reported no renderer');
+  if (SOFTWARE.test(renderer)) throw new Error(`a software renderer is not a performance number: ${renderer}`);
+  return renderer;
+}
+
+async function measureFirstFrame(base) {
+  const runs = [];
+  let renderer = '';
+  for (let index = 0; index < 3; index += 1) {
+    // A fresh profile per run: the first navigation of a cold browser is the
+    // only honest cold-cache first frame. A warm second navigation measures
+    // the shader cache, not the page.
+    const { cdp, close } = await launchBrowser();
+    try {
+      const token = `first-frame-${index}-${Date.now()}`;
+      const opened = await openPage(cdp, base, { query: `?measure=${token}` });
+      await waitFor(cdp, `document.readyState === "complete" && location.search.indexOf("${token}") >= 0`, 15000, 'document complete');
+      const value = await waitFor(cdp, 'window.__CF__ && (window.__CF__.firstFrameMs > 0 ? window.__CF__.firstFrameMs : (window.__CF__.fallback || false))', 20000, 'first frame');
+      if (typeof value === 'string') throw new Error(`no canvas booted: ${value}`);
+      if (opened.errors.length > 0) throw new Error(`console errors on load: ${opened.errors[0]}`);
+      renderer = await assertGpu(cdp);
+      const check = await evaluate(cdp, '({ href: location.href, now: performance.now(), first: window.__CF__.firstFrameMs })', 'check');
+      if (!check.href.includes(token)) throw new Error('the measured document is not the requested navigation');
+      if (check.now < check.first) throw new Error('the first frame is ahead of the clock');
+      runs.push(Number(value));
+    } finally {
+      await close();
+    }
+  }
+  runs.sort((a, b) => a - b);
+  return {
+    value: runs[1],
+    unit: 'ms',
+    runs,
+    renderer,
+    method: 'navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3',
+  };
+}
+
+async function measureIdle(cdp, base) {
+  await openPage(cdp, base, { query: `?measure=idle&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
+  const renderer = await assertGpu(cdp);
+  await evaluate(cdp, 'window.__CF__.settle()', 'settle');
+  const result = await evaluate(cdp, 'window.__CF__.measureFrames(300, 30)', 'measure frames');
+  if (SOFTWARE.test(String(result.renderer ?? renderer))) throw new Error('software renderer');
+  return {
+    value: Number(result.p95.toFixed(3)),
+    unit: 'ms',
+    p50: Number(result.p50.toFixed(3)),
+    max: Number(result.max.toFixed(3)),
+    frames: result.frames,
+    canvas: result.canvas,
+    dpr: result.dpr,
+    method: '300 frames after 30 warm-up, gl.finish() inside the timed region',
+  };
+}
+
+async function measureLongFrames(cdp, base) {
+  await openPage(cdp, base, { query: `?measure=long&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
+  await assertGpu(cdp);
+  await evaluate(cdp, 'window.__CF__.settle()', 'settle');
+  const sample = await evaluate(cdp, 'window.__CF__.sampleIdle(5000)', 'idle sample');
+  return { over33: sample.over33, over50: sample.over50, sampleSeconds: 5, samples: sample.samples, max: Number(sample.max.toFixed(3)) };
+}
+
+async function measureShellTwin(cdp, base) {
+  await openPage(cdp, base, { query: `?measure=shell&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && (window.__CF__.firstFrameMs > 0 || window.__CF__.fallback)', 20000, 'boot');
+  const result = await evaluate(cdp, 'window.__CF__.shellTwin ? window.__CF__.shellTwin() : null', 'shell twin');
+  if (!result) throw new Error('the page has no shellTwin hook');
+  return { equalAfterWhitespace: result.equal === true, shellLength: result.shellLength, twinLength: result.twinLength };
+}
+
+async function measureReducedMotion(cdp, base) {
+  await openPage(cdp, base, { reducedMotion: true, query: `?measure=reduced&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.fallback === "reduced-motion"', 15000, 'reduced motion boot');
+  const result = await evaluate(cdp, `(() => {
+    const twin = document.getElementById('twin');
+    const note = document.querySelector('.twin-note');
+    const rect = twin ? twin.getBoundingClientRect() : null;
+    return {
+      canvas: document.querySelectorAll('canvas').length,
+      canvasCreated: window.__CF__.canvasCreated === true,
+      twinVisible: !!(rect && rect.width > 0 && rect.height > 0),
+      twinText: twin ? twin.textContent.replace(/\\s+/g, ' ').trim().length : 0,
+      noteVisible: !!(note && note.getBoundingClientRect().height > 0),
+      reduced: document.documentElement.getAttribute('data-reduced-motion') === 'true',
+      bodyScrolls: document.documentElement.scrollHeight > window.innerHeight + 1,
+    };
+  })()`, 'reduced motion');
+  const pass = result.canvas === 0 && result.canvasCreated === false && result.twinVisible && result.twinText > 300 && result.noteVisible && result.reduced;
+  return { pass, canvasCreated: result.canvasCreated, twin: result.twinVisible, reduced: result.reduced, textLength: result.twinText };
+}
+
+async function measureTierFallback(cdp, base) {
+  const before = `(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      if (String(type).indexOf('webgl') === 0) return null;
+      return original.call(this, type, ...rest);
+    };
+  })();`;
+  const opened = await openPage(cdp, base, { beforeNavigate: before, query: `?measure=fallback&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.fallback === "no-webgl2"', 15000, 'no context boot');
+  const result = await evaluate(cdp, `(() => {
+    const twin = document.getElementById('twin');
+    const note = document.querySelector('.twin-note');
+    const rect = twin ? twin.getBoundingClientRect() : null;
+    const nav = performance.getEntriesByType('navigation')[0];
+    return {
+      canvas: document.querySelectorAll('canvas').length,
+      twinVisible: !!(rect && rect.width > 0 && rect.height > 0),
+      noteVisible: !!(note && note.getBoundingClientRect().height > 0),
+      noteText: note ? note.textContent : '',
+      redirects: nav ? nav.redirectCount : -1,
+      href: location.href,
+    };
+  })()`, 'fallback');
+  const pass = result.canvas === 0 && result.twinVisible && result.noteVisible && result.redirects === 0;
+  return { pass, redirect: result.redirects !== 0, twin: result.twinVisible, explained: result.noteVisible, href: result.href, requested: opened.url };
+}
+
+async function measureBundle() {
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir)) {
+      const file = path.join(dir, entry);
+      const stats = statSync(file);
+      if (stats.isDirectory()) {
+        if (entry === 'node_modules') continue;
+        walk(file);
+      } else if (!/measurements\.json$/.test(entry) && !entry.endsWith('.map')) {
+        const bytes = readFileSync(file);
+        files.push({
+          file: path.relative(ROOT, file).replace(/\\/g, '/'),
+          raw: bytes.length,
+          brotli: brotliCompressSync(bytes).length,
+        });
+      }
+    }
+  };
+  walk(SITE);
+  const bytes = files.reduce((sum, entry) => sum + entry.brotli, 0);
+  return { bytes, files, raw: files.reduce((sum, entry) => sum + entry.raw, 0) };
+}
+
+async function runRow(row, cdp, base) {
+  switch (row) {
+    case 'first-frame': throw new Error('first-frame is measured in its own fresh browser');
+    case 'idle-p95': return measureIdle(cdp, base);
+    case 'long-frames': return measureLongFrames(cdp, base);
+    case 'shell-twin': return measureShellTwin(cdp, base);
+    case 'reduced-motion': return measureReducedMotion(cdp, base);
+    case 'tier-fallback': return measureTierFallback(cdp, base);
+    case 'bundle': return measureBundle();
+    case 'cls':
+    case 'inp':
+    case 'accessibility':
+    case 'memory':
+      throw new Error(`row ${row} is not implemented in this run`);
+    default:
+      throw new Error(`unknown row ${row}`);
+  }
+}
+
+async function main() {
+  const { server, port } = await startServer();
+  const base = `http://127.0.0.1:${port}`;
+  const results = {};
+  let renderer = '';
+  if (requested.includes('first-frame')) {
+    const value = await measureFirstFrame(base);
+    results['first-frame'] = value;
+    renderer = value.renderer;
+    console.log(`first-frame     ${value.value} ms (runs ${value.runs.join(', ')})`);
+    console.log(`renderer  ${renderer}`);
+  }
+  const remaining = requested.filter((row) => row !== 'first-frame');
+  if (remaining.length === 0) {
+    if (write) writeRecord(results, renderer);
+    console.log('ok - measure-counterform');
+    server.close();
+    return;
+  }
+  const { cdp, close } = await launchBrowser();
+  try {
+    if (remaining.some((row) => row !== 'bundle')) {
+      await openPage(cdp, base, { query: `?measure=renderer&cb=${Date.now()}` });
+      await waitFor(cdp, 'window.__CF__ && (window.__CF__.renderer || window.__CF__.fallback)', 20000, 'renderer');
+      renderer = await assertGpu(cdp);
+      console.log(`renderer  ${renderer}`);
+    }
+    for (const row of remaining) {
+      const value = await runRow(row, cdp, base);
+      results[row] = value;
+      const shown = row === 'bundle'
+        ? `${value.bytes} B brotli over ${value.files.length} files`
+        : row === 'idle-p95'
+            ? `p95 ${value.value} ms, p50 ${value.p50} ms, max ${value.max} ms, ${value.canvas?.join('x')}`
+            : row === 'long-frames'
+              ? `${value.over33} over 33 ms, ${value.over50} over 50 ms in ${value.sampleSeconds} s`
+              : JSON.stringify(value);
+      console.log(`${row.padEnd(15)} ${shown}`);
+    }
+  } finally {
+    await close();
+    server.close();
+  }
+
+  if (write) writeRecord(results, renderer);
+  console.log('ok - measure-counterform');
+}
+
+function writeRecord(results, renderer) {
+  const previous = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : { site: 'counterform', rows: {} };
+  const next = {
+    site: 'counterform',
+    environment: {
+      kind: 'pinned-gpu',
+      renderer: renderer || previous.environment?.renderer || '',
+      measuredAt: new Date().toISOString(),
+      viewport: `${VIEWPORT.width}x${VIEWPORT.height} @ DPR ${VIEWPORT.dpr}`,
+      browser: 'Chrome headless=new, ANGLE D3D11',
+      bundleSha256: createHash('sha256').update(readFileSync(path.join(SITE, 'dist', 'counterform.js'))).digest('hex'),
+    },
+    rows: { ...(previous.rows ?? {}), ...results },
+  };
+  writeFileSync(RECORD, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
+  console.log(`wrote ${path.relative(ROOT, RECORD)} (${Object.keys(next.rows).length} rows)`);
+}
+
+main().catch((error) => {
+  console.error(`FAIL ${error?.message ?? error}`);
+  process.exit(1);
+});
