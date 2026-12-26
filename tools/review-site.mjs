@@ -241,22 +241,58 @@ export function runBandOf(mask, width, height, densest) {
     Math.round(top + (bottom - top) * 0.25),
     Math.round(bottom - (bottom - top) * 0.25),
   ];
-  const longest = [];
+  const rows = [];
   const medians = [];
   let sampleRuns = null;
   let centre = Math.round((band[0] + band[1]) / 2);
   for (let y = band[0]; y <= band[1]; y += 1) {
-    const row = runsOf(Array.from({ length: span[1] - span[0] + 1 }, (_, x) => (mask[y * width + span[0] + x] ? 1 : 0)));
+    const row = runsOf(Array.from({ length: span[1] - span[0] + 1 }, (_, x) => (mask[y * width + span[0] + x] ? 1 : 0)))
+      .map((run) => ({ start: run.start + span[0], length: run.length }));
+    rows.push(row);
     if (row.length === 0) continue;
     const widths = row.map((run) => run.length);
-    longest.push(Math.max(...widths));
     medians.push(median(widths));
     if (y === centre) sampleRuns = widths.length;
   }
-  if (longest.length === 0) return { longestRun: 0, medianRun: 0, runs: 0, sampleBand: band, span };
+  if (medians.length === 0) return { longestRun: 0, medianRun: 0, runs: 0, sampleBand: band, span };
   const med = median(medians);
+  // A run is only a fused pair when it stays wide on several consecutive scanlines. A cap
+  // arm or a crossbar is a horizontal stroke a few scanlines thick: the Archivo cap bars in
+  // the Interval plates measure 3 to 6 px, while two glyphs drawn into one place stay wide
+  // through the x-height. So the row reads the widest run that persists for at least eight
+  // scanlines (a fifth of a taller band), not the median of each row's widest run, and a bar
+  // that spans a few rows cannot set the number on its own.
+  const bandHeight = band[1] - band[0] + 1;
+  const minRows = Math.min(bandHeight, Math.max(8, Math.ceil(bandHeight * 0.2)));
+  const lengths = [...new Set(rows.flat().map((run) => run.length))].sort((a, b) => b - a);
+  let longestRun = 0;
+  for (const length of lengths) {
+    let found = false;
+    for (const row of rows) {
+      for (const run of row) {
+        if (run.length !== length) continue;
+        let best = 0;
+        let streak = 0;
+        for (const other of rows) {
+          const overlapped = other.some((entry) => entry.length >= 0.8 * length
+            && Math.min(run.start + length, entry.start + entry.length) - Math.max(run.start, entry.start) >= 0.8 * length);
+          streak = overlapped ? streak + 1 : 0;
+          if (streak > best) best = streak;
+        }
+        if (best >= minRows) {
+          found = true;
+          break;
+        }
+      }
+      if (found) break;
+    }
+    if (found) {
+      longestRun = length;
+      break;
+    }
+  }
   return {
-    longestRun: median(longest),
+    longestRun,
     medianRun: round(med, 1),
     runs: sampleRuns ?? median(runs.map((run) => run.length)),
     sampleBand: band,
@@ -494,10 +530,17 @@ export function textLines(frame, { minimumPixels = 24, minimumHeight = 6, ground
 /**
  * Row B: for every line, the brightest text pixel against the median backdrop pixel inside the
  * line's own box. This is the row that sees a GL label that axe structurally cannot.
+ *
+ * `canvasRects` are frame-pixel rects the row must not judge: the boxes a textless canvas paints.
+ * A box is skipped only when it lies wholly inside such a rect. A box that straddles the edge
+ * holds type as well as paint, so it is still measured, and a canvas the page keeps in the
+ * accessibility tree is not passed here at all: it may carry text.
  */
-export function contrastRow(frame, { dpr = 1, lines = null, ground = null } = {}) {
+export function contrastRow(frame, { dpr = 1, lines = null, ground = null, canvasRects = [] } = {}) {
   const found = textLines(frame, { ground: ground ?? undefined });
-  const boxes = lines ?? found.lines;
+  const rects = Array.isArray(canvasRects) ? canvasRects : [];
+  const measured = lines ?? found.lines;
+  const boxes = measured.filter((box) => !insideAnyRect(box, rects));
   const base = ground ?? found.ground;
   const measurements = [];
   for (const box of boxes) {
@@ -545,6 +588,7 @@ export function contrastRow(frame, { dpr = 1, lines = null, ground = null } = {}
   const failing = measurements.filter((entry) => !entry.pass);
   return {
     lines: measurements.length,
+    skipped: measured.length - boxes.length,
     worst: worst ? { ratio: worst.ratio, box: worst.box, text: worst.text, surface: worst.surface, large: worst.large } : null,
     failing: failing.length,
     failingBoxes: failing.slice(0, 6).map((entry) => ({ ratio: entry.ratio, box: entry.box, min: entry.min })),
@@ -554,6 +598,44 @@ export function contrastRow(frame, { dpr = 1, lines = null, ground = null } = {}
       ? `${failing[0].ratio}:1 on a line ${failing[0].cssHeight} px tall, under ${failing[0].min}:1 (${failing.length} of ${measurements.length})`
       : '',
   };
+}
+
+/** Whether a box lies wholly inside one of the rects; a box across the edge is type as well. */
+function insideAnyRect(box, rects) {
+  for (const [x, y, width, height] of rects) {
+    const values = [x, y, width, height].map(Number);
+    if (!values.every((value) => Number.isFinite(value))) continue;
+    if (box.x >= values[0] && box.y >= values[1] && box.x + box.w <= values[0] + values[2] && box.y + box.h <= values[1] + values[3]) return true;
+  }
+  return false;
+}
+
+/**
+ * The rects a row must not judge: canvases that carry no text, in the frame's own pixels.
+ *
+ * A hybrid page paints a field plot with a canvas. The plot has line boxes and a contrast of its
+ * own, but it is not type, and row B is a row about type. A canvas is textless when the page keeps
+ * it out of the accessibility tree (`aria-hidden`, or a presentational role), which is the only
+ * claim a bitmap can make about its own text; a canvas a reader can reach is still measured.
+ * `boxes` are `[left, top, width, height, text]` in CSS px on the page, `region` is the CSS-px crop
+ * the frame was taken from (null for the viewport), and `dpr` is the capture's scale.
+ */
+export function canvasSkipRects(boxes, region = null, dpr = 1) {
+  const originX = region ? Number(region[0]) : 0;
+  const originY = region ? Number(region[1]) : 0;
+  const rects = [];
+  for (const box of Array.isArray(boxes) ? boxes : []) {
+    const [left, top, width, height, text] = box;
+    if (text === true || Number(text) === 1) continue;
+    if (!(Number(width) > 0) || !(Number(height) > 0)) continue;
+    rects.push([
+      (Number(left) - originX) * dpr,
+      (Number(top) - originY) * dpr,
+      Number(width) * dpr,
+      Number(height) * dpr,
+    ]);
+  }
+  return rects;
 }
 
 /** A frame cropped to a CSS-px box, which is how a hybrid site's type column is judged. */
@@ -1173,7 +1255,9 @@ function measuredSummary(id, entries) {
   }
   if (id === ROWS.B) {
     const ratios = entries.map((entry) => entry.min).filter((value) => typeof value === 'number');
-    return `min ${ratios.length ? Math.min(...ratios).toFixed(2) : '?'}:1, ${entries.reduce((sum, entry) => sum + entry.failing, 0)} line(s) under`;
+    const skipped = entries.reduce((sum, entry) => sum + Number(entry.skipped ?? 0), 0);
+    const plotted = skipped > 0 ? `, ${skipped} line(s) on a textless canvas skipped` : '';
+    return `min ${ratios.length ? Math.min(...ratios).toFixed(2) : '?'}:1, ${entries.reduce((sum, entry) => sum + entry.failing, 0)} line(s) under${plotted}`;
   }
   if (id === ROWS.D) return `${entries.reduce((sum, entry) => sum + entry.changed, 0)} px changed across ${entries.length} states`;
   if (id === ROWS.G) {
@@ -1326,7 +1410,19 @@ async function main(argv) {
           record.rows[ROWS.A] = { ...row, ...inkVerdict(row) };
         }
         const lines = textLines(typeFrame).lines;
-        if (requested.includes('B')) record.rows[ROWS.B] = contrastRow(typeFrame, { dpr, lines });
+        if (requested.includes('B')) {
+          // A canvas the page hides from the accessibility tree draws a plot, not type: its own
+          // rect is subtracted before the row judges a line box. This is a hybrid site's rule: the
+          // row already cropped to the type column, and the plot sits in that crop. On a full-canvas
+          // frame nothing is subtracted, because there the canvas draws the very type it is judged
+          // on and an aria-hidden bitmap is no claim about its own glyphs.
+          let canvasRects = [];
+          if (region) {
+            const boxes = await browser.cdp.evaluate(`Array.from(document.querySelectorAll('canvas')).map((node) => { const box = node.getBoundingClientRect(); const reachable = node.getAttribute('aria-hidden') === 'true' || node.getAttribute('role') === 'presentation' || node.getAttribute('role') === 'none' ? 0 : 1; return [box.left, box.top, box.width, box.height, reachable]; })`);
+            canvasRects = canvasSkipRects(Array.isArray(boxes) ? boxes : [], region, dpr);
+          }
+          record.rows[ROWS.B] = contrastRow(typeFrame, { dpr, lines, canvasRects });
+        }
         if (requested.includes('D')) {
           await sleep(250);
           const still = await shoot(browser, path.join(evidence, viewportName, `still-${id}.png`), `${viewportName}-${id}-b`, pixels);

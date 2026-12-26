@@ -3,7 +3,7 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T11:18:54.681Z",
+    "measuredAt": "2026-12-26T13:34:02.797Z",
     "viewports": [
       "desktop",
       "phone"
@@ -13,74 +13,21 @@
     "tool": "tools/review-site.mjs"
   },
   "rows": {
-    "frame-pacing": {
-      "samples": 47,
-      "p50": 18,
-      "p95": 18.1,
-      "max": 88.8,
-      "over33": 1,
-      "over50": 1,
-      "percentDropped": 2.1,
-      "loaf": 1,
-      "loafOver50": 1,
-      "blockingMs": 0,
-      "pass": false,
-      "measured": "p95 18.1 ms, max 88.8 ms, 1 over 33 ms, 1 LoAF / 0 ms",
-      "target": "0 over 33 ms, blocking <= 100 ms",
-      "detail": "1 frame(s) over 33 ms during the transition"
-    },
-    "gesture-step": {
-      "burst": 0,
-      "notch": 0,
-      "flick": 0,
-      "click": 1,
-      "back": 1,
-      "repeat": 1,
-      "ceiling": 4,
-      "pass": true,
-      "detail": "",
-      "measured": "burst 0, notch 0, flick 0, click 1, back 1, repeat 1",
-      "target": "0 wheel / 1 click / 1 back / under the lock"
-    },
     "ink-structure": {
       "states": 10,
-      "failing": 6,
-      "pass": false,
-      "detail": "run 15 px at 3.75x the 4 px median; 281 px of ink on the frame edge (80 right, 0 bottom); run 191 px at 47.75x the 4 px median; ink share 15.09% outside 1.5 to 14%; 2224 px of ink on the frame edge (732 right, 0 bottom)",
-      "measured": "ink 2.47-15.09%, edge 8270 px",
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "ink 2.47-10.23%, edge 0 px",
       "target": "1.5-14% ink, 0 edge, 1.35x band, 3x run"
     },
     "contrast-on-surface": {
       "states": 10,
-      "failing": 2,
-      "pass": false,
-      "detail": "3.06:1 on a line 4 px tall, under 4.5:1 (5 of 35); 2.64:1 on a line 5.1 px tall, under 4.5:1 (3 of 33)",
-      "measured": "min 2.37:1, 8 line(s) under",
+      "failing": 0,
+      "pass": true,
+      "detail": "",
+      "measured": "min 7.19:1, 0 line(s) under, 5 line(s) on a textless canvas skipped",
       "target": ">= 4.5:1 text, >= 3:1 large"
-    },
-    "shimmer-at-rest": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "0 px changed across 10 states",
-      "target": "0 px changed at rest"
-    },
-    "visual-regression": {
-      "states": 10,
-      "failing": 0,
-      "pass": true,
-      "detail": "",
-      "measured": "10 of 10 states within tolerance",
-      "target": "<= 0.06 pHash, >= 0.99 SSIM"
-    },
-    "canvas-visibility": {
-      "states": 10,
-      "failing": 8,
-      "pass": false,
-      "detail": "the canvas changes 0.57% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor; the canvas changes 0.26% of the viewport at 3:1, under the 1.5% floor",
-      "measured": "min 0.00% of viewport (10 states)",
-      "target": ">= 1.5% of viewport at 3:1"
     }
   },
   "states": {
@@ -123,116 +70,34 @@
           "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 35,
+          "lines": 30,
+          "skipped": 5,
           "worst": {
-            "ratio": 2.37,
+            "ratio": 7.35,
             "box": {
-              "x": 1947,
-              "y": 440,
-              "w": 10,
-              "h": 6,
-              "ink": 29,
-              "fill": 0.483
+              "x": 996,
+              "y": 840,
+              "w": 49,
+              "h": 16,
+              "ink": 242,
+              "fill": 0.309
             },
             "text": [
-              85,
-              88,
-              87
+              147,
+              159,
+              165
             ],
             "surface": [
-              27,
-              28,
-              30
+              6,
+              9,
+              14
             ],
             "large": false
           },
-          "failing": 5,
-          "failingBoxes": [
-            {
-              "ratio": 3.06,
-              "box": {
-                "x": 1968,
-                "y": 422,
-                "w": 14,
-                "h": 7,
-                "ink": 39,
-                "fill": 0.398
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 3.08,
-              "box": {
-                "x": 1958,
-                "y": 431,
-                "w": 14,
-                "h": 8,
-                "ink": 38,
-                "fill": 0.339
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.37,
-              "box": {
-                "x": 1947,
-                "y": 440,
-                "w": 10,
-                "h": 6,
-                "ink": 29,
-                "fill": 0.483
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 3.55,
-              "box": {
-                "x": 1877,
-                "y": 459,
-                "w": 55,
-                "h": 40,
-                "ink": 135,
-                "fill": 0.061
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 3.5,
-              "box": {
-                "x": 1824,
-                "y": 508,
-                "w": 46,
-                "h": 33,
-                "ink": 73,
-                "fill": 0.048
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.37,
-          "pass": false,
-          "detail": "3.06:1 on a line 4 px tall, under 4.5:1 (5 of 35)"
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 7.35,
           "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0057,
-          "boxShare": 0.0507,
-          "visible": 22565,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.57% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "c0f187e1c1f1e0e03fc6780e3e1e3e1e3e1e701e338e71c6d1a4d52e1e0e3e0e",
-          "target": "baseline",
           "detail": ""
         }
       },
@@ -271,7 +136,7 @@
             671
           ],
           "runs": 62,
-          "longestRun": 9,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -283,6 +148,7 @@
         },
         "contrast-on-surface": {
           "lines": 18,
+          "skipped": 0,
           "worst": {
             "ratio": 7.19,
             "box": {
@@ -309,28 +175,6 @@
           "failingBoxes": [],
           "min": 7.19,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.093,
-          "boxShare": 0.2173,
-          "visible": 368931,
-          "boxes": 1,
-          "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "3292ccc4c9ed32933312333a371acd6c4c6d367a736b3332c926c9ac3e9ecc4c",
-          "target": "baseline",
           "detail": ""
         }
       },
@@ -369,7 +213,7 @@
             652
           ],
           "runs": 56,
-          "longestRun": 9.5,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -381,6 +225,7 @@
         },
         "contrast-on-surface": {
           "lines": 20,
+          "skipped": 0,
           "worst": {
             "ratio": 7.19,
             "box": {
@@ -407,28 +252,6 @@
           "failingBoxes": [],
           "min": 7.19,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "92d106c00065f782ff1ef93ef93c3c3c3c7ce078ff0b9f0a710e7926c703c260",
-          "target": "baseline",
           "detail": ""
         }
       },
@@ -467,18 +290,19 @@
             659
           ],
           "runs": 50,
-          "longestRun": 15,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 742,
-          "pass": false,
-          "detail": "run 15 px at 3.75x the 4 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
           "lines": 16,
+          "skipped": 0,
           "worst": {
             "ratio": 7.19,
             "box": {
@@ -505,28 +329,6 @@
           "failingBoxes": [],
           "min": 7.19,
           "pass": true,
-          "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0026,
-          "boxShare": 0.0061,
-          "visible": 10287,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.26% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "826182e18260f5827d8e791e7d9fb83c7c3c1b7e7d0edd0e7902798edc338070",
-          "target": "baseline",
           "detail": ""
         }
       },
@@ -565,7 +367,7 @@
             662
           ],
           "runs": 60,
-          "longestRun": 11.5,
+          "longestRun": 6,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
@@ -577,6 +379,7 @@
         },
         "contrast-on-surface": {
           "lines": 18,
+          "skipped": 0,
           "worst": {
             "ratio": 7.19,
             "box": {
@@ -604,28 +407,6 @@
           "min": 7.19,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0007,
-          "boxShare": 0.0016,
-          "visible": 2728,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.07% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "80d180c18091df0e7f3e7f3e7f2e787a786070f0796073227f2e713e7c398070",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
@@ -643,182 +424,48 @@
       "chapter": "log",
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0603,
-          "inkPixels": 60809,
+          "inkShare": 0.0694,
+          "inkPixels": 46103,
           "ground": 0.0391,
-          "edgePixels": 281,
+          "edgePixels": 0,
           "edges": {
-            "left": 201,
-            "right": 80,
+            "left": 0,
+            "right": 0,
             "top": 0,
             "bottom": 0
           },
-          "densestRow": 68,
+          "densestRow": 448,
           "sampleBand": [
-            68,
-            83
+            450,
+            457
           ],
           "runSpan": [
-            0,
-            682
+            37,
+            616
           ],
-          "runs": 44,
-          "longestRun": 191,
+          "runs": 51,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 683,
-          "pass": false,
-          "detail": "281 px of ink on the frame edge (80 right, 0 bottom); run 191 px at 47.75x the 4 px median"
-        },
-        "contrast-on-surface": {
-          "lines": 33,
-          "worst": {
-            "ratio": 2.58,
-            "box": {
-              "x": 314,
-              "y": 302,
-              "w": 13,
-              "h": 8,
-              "ink": 25,
-              "fill": 0.24
-            },
-            "text": [
-              83,
-              86,
-              85
-            ],
-            "surface": [
-              14,
-              15,
-              17
-            ],
-            "large": false
-          },
-          "failing": 3,
-          "failingBoxes": [
-            {
-              "ratio": 2.64,
-              "box": {
-                "x": 326,
-                "y": 290,
-                "w": 10,
-                "h": 9,
-                "ink": 32,
-                "fill": 0.356
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 2.58,
-              "box": {
-                "x": 314,
-                "y": 302,
-                "w": 13,
-                "h": 8,
-                "ink": 25,
-                "fill": 0.24
-              },
-              "min": 4.5
-            },
-            {
-              "ratio": 3.19,
-              "box": {
-                "x": 297,
-                "y": 321,
-                "w": 11,
-                "h": 11,
-                "ink": 32,
-                "fill": 0.264
-              },
-              "min": 4.5
-            }
-          ],
-          "min": 2.58,
-          "pass": false,
-          "detail": "2.64:1 on a line 5.1 px tall, under 4.5:1 (3 of 33)"
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
           "pass": true,
           "detail": ""
         },
-        "canvas-visibility": {
-          "share": 0.0056,
-          "boxShare": 0.0159,
-          "visible": 5691,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.56% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "c33dc03e78d21f023c2171923e903f807f42f8605f0a3f803f817fedf0f4df48",
-          "target": "baseline",
-          "detail": ""
-        }
-      },
-      "region": [
-        0,
-        0,
-        390,
-        1400
-      ]
-    },
-    "phone/station-1": {
-      "id": "station-1",
-      "viewport": "phone",
-      "size": "390x844 at DPR 1.75",
-      "file": ".rundown/evidence/interval/review/phone/station-1.png",
-      "chapter": "one",
-      "rows": {
-        "ink-structure": {
-          "inkShare": 0.1509,
-          "inkPixels": 136380,
-          "ground": 0.0391,
-          "edgePixels": 2224,
-          "edges": {
-            "left": 1492,
-            "right": 732,
-            "top": 0,
-            "bottom": 0
-          },
-          "densestRow": 241,
-          "sampleBand": [
-            260,
-            328
-          ],
-          "runSpan": [
-            0,
-            612
-          ],
-          "runs": 1,
-          "longestRun": 613,
-          "medianRun": 613,
-          "navBands": [],
-          "maxBand": 0,
-          "medianBand": 0,
-          "bandRatio": 0,
-          "columns": 613,
-          "pass": false,
-          "detail": "ink share 15.09% outside 1.5 to 14%; 2224 px of ink on the frame edge (732 right, 0 bottom)"
-        },
         "contrast-on-surface": {
-          "lines": 17,
+          "lines": 16,
+          "skipped": 0,
           "worst": {
             "ratio": 7.81,
             "box": {
-              "x": 1,
-              "y": 1344,
-              "w": 584,
-              "h": 20,
-              "ink": 3473,
-              "fill": 0.297
+              "x": 35,
+              "y": 588,
+              "w": 482,
+              "h": 15,
+              "ink": 2013,
+              "fill": 0.278
             },
             "text": [
               152,
@@ -837,35 +484,90 @@
           "min": 7.81,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
+        }
+      },
+      "region": [
+        0,
+        288,
+        390,
+        1408
+      ]
+    },
+    "phone/station-1": {
+      "id": "station-1",
+      "viewport": "phone",
+      "size": "390x844 at DPR 1.75",
+      "file": ".rundown/evidence/interval/review/phone/station-1.png",
+      "chapter": "one",
+      "rows": {
+        "ink-structure": {
+          "inkShare": 0.0939,
+          "inkPixels": 56005,
+          "ground": 0.0391,
+          "edgePixels": 0,
+          "edges": {
+            "left": 0,
+            "right": 0,
+            "top": 0,
+            "bottom": 0
+          },
+          "densestRow": 448,
+          "sampleBand": [
+            446,
+            457
+          ],
+          "runSpan": [
+            30,
+            568
+          ],
+          "runs": 50,
+          "longestRun": 5,
+          "medianRun": 4,
+          "navBands": [],
+          "maxBand": 0,
+          "medianBand": 0,
+          "bandRatio": 0,
+          "columns": 613,
           "pass": true,
           "detail": ""
         },
-        "canvas-visibility": {
-          "share": 0.0775,
-          "boxShare": 0.2181,
-          "visible": 78191,
-          "boxes": 1,
+        "contrast-on-surface": {
+          "lines": 14,
+          "skipped": 0,
+          "worst": {
+            "ratio": 7.81,
+            "box": {
+              "x": 29,
+              "y": 911,
+              "w": 240,
+              "h": 18,
+              "ink": 790,
+              "fill": 0.183
+            },
+            "text": [
+              152,
+              164,
+              170
+            ],
+            "surface": [
+              6,
+              9,
+              14
+            ],
+            "large": false
+          },
+          "failing": 0,
+          "failingBoxes": [],
+          "min": 7.81,
           "pass": true,
-          "detail": ""
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "81e1af684e5900e6ce59d1e04e1ac1f85e1ac0f05e1ee3f07e1cc1d87e6fc1f8",
-          "target": "baseline",
           "detail": ""
         }
       },
       "region": [
         20,
-        0,
+        288,
         350,
-        842
+        790
       ]
     },
     "phone/station-2": {
@@ -876,43 +578,44 @@
       "chapter": "two",
       "rows": {
         "ink-structure": {
-          "inkShare": 0.1159,
-          "inkPixels": 104922,
+          "inkShare": 0.1018,
+          "inkPixels": 60745,
           "ground": 0.0391,
-          "edgePixels": 8270,
+          "edgePixels": 0,
           "edges": {
-            "left": 1290,
-            "right": 670,
-            "top": 6310,
+            "left": 0,
+            "right": 0,
+            "top": 0,
             "bottom": 0
           },
-          "densestRow": 1134,
+          "densestRow": 448,
           "sampleBand": [
-            1137,
-            1144
+            445,
+            456
           ],
           "runSpan": [
-            2,
-            595
+            30,
+            567
           ],
-          "runs": 58,
-          "longestRun": 8,
+          "runs": 56,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 613,
-          "pass": false,
-          "detail": "8270 px of ink on the frame edge (670 right, 0 bottom)"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 17,
+          "lines": 14,
+          "skipped": 0,
           "worst": {
             "ratio": 7.81,
             "box": {
-              "x": 1,
-              "y": 1415,
+              "x": 29,
+              "y": 911,
               "w": 240,
               "h": 18,
               "ink": 815,
@@ -935,35 +638,13 @@
           "min": 7.81,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0,
-          "boxShare": 0,
-          "visible": 0,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.00% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "f56f2c8cd8193906c079f44247f85002d6f0c032d6e4f210c3fc4110ffdeeffe",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
         20,
-        0,
+        288,
         350,
-        894
+        791
       ]
     },
     "phone/station-3": {
@@ -974,43 +655,44 @@
       "chapter": "three",
       "rows": {
         "ink-structure": {
-          "inkShare": 0.0658,
-          "inkPixels": 59579,
+          "inkShare": 0.1023,
+          "inkPixels": 60990,
           "ground": 0.0391,
-          "edgePixels": 984,
+          "edgePixels": 0,
           "edges": {
-            "left": 846,
+            "left": 0,
             "right": 0,
-            "top": 138,
+            "top": 0,
             "bottom": 0
           },
-          "densestRow": 1001,
+          "densestRow": 357,
           "sampleBand": [
-            1001,
-            1010
+            359,
+            366
           ],
           "runSpan": [
-            1,
-            572
+            30,
+            561
           ],
-          "runs": 57,
-          "longestRun": 10.5,
+          "runs": 47,
+          "longestRun": 5,
           "medianRun": 4,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 613,
-          "pass": false,
-          "detail": "984 px of ink on the frame edge (0 right, 0 bottom)"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 19,
+          "lines": 14,
+          "skipped": 0,
           "worst": {
             "ratio": 7.81,
             "box": {
-              "x": 1,
-              "y": 1415,
+              "x": 29,
+              "y": 911,
               "w": 240,
               "h": 18,
               "ink": 817,
@@ -1033,35 +715,13 @@
           "min": 7.81,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0017,
-          "boxShare": 0.0047,
-          "visible": 1691,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.17% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "35a7bdcc4b183436c272e5328b4a5738d8b2c2724770cfd8fe36d018c0e667f8",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
         20,
-        0,
+        288,
         350,
-        852
+        774
       ]
     },
     "phone/station-4": {
@@ -1072,47 +732,48 @@
       "chapter": "four",
       "rows": {
         "ink-structure": {
-          "inkShare": 0.074,
-          "inkPixels": 65605,
+          "inkShare": 0.0998,
+          "inkPixels": 59519,
           "ground": 0.0391,
-          "edgePixels": 778,
+          "edgePixels": 0,
           "edges": {
-            "left": 771,
+            "left": 0,
             "right": 0,
             "top": 0,
-            "bottom": 7
+            "bottom": 0
           },
-          "densestRow": 744,
+          "densestRow": 180,
           "sampleBand": [
-            747,
-            754
+            183,
+            202
           ],
           "runSpan": [
-            5,
-            598
+            45,
+            579
           ],
-          "runs": 58,
-          "longestRun": 12.5,
-          "medianRun": 4,
+          "runs": 19,
+          "longestRun": 11,
+          "medianRun": 9,
           "navBands": [],
           "maxBand": 0,
           "medianBand": 0,
           "bandRatio": 0,
           "columns": 613,
-          "pass": false,
-          "detail": "778 px of ink on the frame edge (0 right, 7 bottom); run 12.5 px at 3.13x the 4 px median"
+          "pass": true,
+          "detail": ""
         },
         "contrast-on-surface": {
-          "lines": 17,
+          "lines": 14,
+          "skipped": 0,
           "worst": {
             "ratio": 7.81,
             "box": {
-              "x": 0,
-              "y": 1317,
-              "w": 599,
-              "h": 19,
-              "ink": 3617,
-              "fill": 0.318
+              "x": 29,
+              "y": 911,
+              "w": 240,
+              "h": 18,
+              "ink": 829,
+              "fill": 0.192
             },
             "text": [
               152,
@@ -1131,35 +792,13 @@
           "min": 7.81,
           "pass": true,
           "detail": ""
-        },
-        "shimmer-at-rest": {
-          "changed": 0,
-          "boxes": 0,
-          "worst": [],
-          "pass": true,
-          "detail": ""
-        },
-        "canvas-visibility": {
-          "share": 0.0009,
-          "boxShare": 0.0024,
-          "visible": 863,
-          "boxes": 1,
-          "pass": false,
-          "detail": "the canvas changes 0.09% of the viewport at 3:1, under the 1.5% floor"
-        },
-        "visual-regression": {
-          "pass": true,
-          "measured": "baseline written",
-          "baseline": "35a73d8c4f7032f6cb586732c06cd338c6524b306658cb52e253c9d8fb4c7e58",
-          "target": "baseline",
-          "detail": ""
         }
       },
       "region": [
         20,
-        0,
+        288,
         350,
-        826
+        764
       ]
     }
   },

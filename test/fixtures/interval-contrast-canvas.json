@@ -1,0 +1,24 @@
+{
+  "name": "interval-contrast-canvas",
+  "note": "Stand-in for the desktop log capture of 2026-12-26: a field plot painted by a canvas that carries no text (aria-hidden), and one line of DOM text outside it, under 4.5:1. Row B must stop judging the plot and must still fail the line of type. Colors are the capture's own: 0x45464c on 0x06090e is 2.12:1, 0x555857 on 0x1b1c1e is 2.37:1.",
+  "dpr": 1,
+  "size": [1200, 600],
+  "ground": [6, 9, 14],
+  "canvas": {
+    "rect": [700, 80, 400, 360],
+    "text": false,
+    "backdrop": [27, 28, 30],
+    "trace": [85, 88, 87],
+    "traceRect": [740, 200, 120, 22]
+  },
+  "outside": {
+    "rect": [60, 120, 320, 12],
+    "ink": [69, 70, 76]
+  },
+  "expect": {
+    "outsideRatio": 2.12,
+    "traceRatio": 2.37,
+    "skipped": 1,
+    "textLines": 2
+  }
+}
