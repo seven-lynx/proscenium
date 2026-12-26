@@ -298,6 +298,9 @@ function boot(record) {
       if (reducedMotion) {
         posters.add(exam.active ? 'exam' : `chapter:${hooks.chapter}`);
         hooks.staticFrames = posters.size;
+      // The drawn key is what the reduced path has already paid for. Without this the next
+      // scroll inside the same chapter looks new and redraws once.
+      lastDrawKey = exam.active ? 'exam' : `chapter:${hooks.chapter}`;
       }
       return;
     }
@@ -312,6 +315,7 @@ function boot(record) {
     if (reducedMotion) {
       posters.add(`chapter:${hooks.chapter}`);
       hooks.staticFrames = posters.size;
+      lastDrawKey = `chapter:${hooks.chapter}`;
     }
   }
 
@@ -455,7 +459,14 @@ function boot(record) {
       }
       times.sort((a, b) => a - b);
       const quantile = (q) => times[Math.min(times.length - 1, Math.floor(times.length * q))];
-      rows.push({ chapter: index, p50: Number(quantile(0.5).toFixed(3)), p95: Number(quantile(0.95).toFixed(3)), max: Number(times[times.length - 1].toFixed(3)) });
+      rows.push({
+        chapter: index,
+        p50: Number(quantile(0.5).toFixed(3)),
+        p95: Number(quantile(0.95).toFixed(3)),
+        max: Number(times[times.length - 1].toFixed(3)),
+        drawP95: Number(quantile(0.95).toFixed(3)),
+        drawMax: Number(times[times.length - 1].toFixed(3)),
+      });
       all.push(...times);
     }
     hooks.setChapter(original);
@@ -466,6 +477,8 @@ function boot(record) {
       p50: Number(quantile(0.5).toFixed(3)),
       p95: Number(quantile(0.95).toFixed(3)),
       max: Number(all[all.length - 1].toFixed(3)),
+      drawP95: Number(quantile(0.95).toFixed(3)),
+      drawMax: Number(all[all.length - 1].toFixed(3)),
       frames: all.length,
       chapters: rows,
       canvas: [canvas.width, canvas.height],

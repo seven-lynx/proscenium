@@ -39,6 +39,7 @@
 // memory row: it is never a performance number. A missing site or a missing row is a
 // failure that names that row, not a skip.
 
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,10 +58,11 @@ export const SITES = {
     stage: 'pinned',
     rows: ['stage-pinned'],
     record: 'showcase/measurements.json',
+    bundle: 'showcase/dist/showcase.js',
   },
-  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step', pixels: true, canvas: true, assets: true, glyphs: true },
-  'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false, stage: 'fixed' },
-  interval: { column: 'hybrid', shape: 'hybrid', audio: true, stage: 'stations' },
+  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step', pixels: true, canvas: true, assets: true, glyphs: true, bundle: 'showcase/counterform/dist/counterform.js' },
+  'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false, stage: 'fixed', bundle: 'showcase/dry-lake/dist/dry-lake.js' },
+  interval: { column: 'hybrid', shape: 'hybrid', audio: true, stage: 'stations', bundle: 'showcase/interval/dist/interval.js' },
 };
 
 const ID_RULES = [
@@ -383,7 +385,30 @@ const VISUAL_TARGETS = {
   'glyph-overlap': 'no pair at or above 8% of the smaller cell',
 };
 
-function evaluate(site, row, measurements, review) {
+/**
+ * A measurement record names the bundle it measured. Without that identity a record can outlive
+ * the build it describes and still read green: the first frame it timed belongs to a page no
+ * reader will load. The build's own file is the only source for the other side of the compare,
+ * and a record that names no hash cannot be told from a stale one.
+ */
+function bundleFailure(site, measurements, root) {
+  if (!SITES[site].bundle) return '';
+  const recorded = String(measurements?.environment?.bundleSha256 ?? '').toLowerCase();
+  if (recorded === '') {
+    return measurements?.environment?.kind === 'pinned-gpu'
+      ? 'the record names no bundle sha256, so it cannot be told from a stale one'
+      : '';
+  }
+  const file = path.join(root, ...SITES[site].bundle.split('/'));
+  if (!existsSync(file)) return `no built bundle at ${SITES[site].bundle}`;
+  const built = createHash('sha256').update(readFileSync(file)).digest('hex');
+  if (recorded !== built) {
+    return `record bundle ${recorded.slice(0, 8)} is not the built bundle ${built.slice(0, 8)}`;
+  }
+  return '';
+}
+
+function evaluate(site, row, measurements, review, staleBundle = '') {
   const target = targetFor(row, site);
   const record = measurements?.rows?.[row.id];
   const env = measurements?.environment ?? {};
@@ -400,6 +425,9 @@ function evaluate(site, row, measurements, review) {
       ? { state: 'ok', target }
       : { state: 'fail', detail: `${visual.measured ?? 'not met'}${visual.detail ? ` - ${visual.detail}` : ''}`, target };
   }
+  // The hash row is not a parity row: it taints every number read from the same record, so the
+  // first row in the table carries it. A pixel row reads the review record and is not reached.
+  if (staleBundle) return { state: 'fail', detail: staleBundle, target };
   if (MEASURED.has(row.id) && record) {
     if (env.kind === 'software-gl') {
       return { state: 'fail', detail: 'software GL is not a performance number', target };
@@ -546,11 +574,12 @@ export function runCli(argv, { root = ROOT } = {}) {
   const env = measurements?.environment ?? {};
   const header = `verify-site  ${site}  ${SITES[site].shape}  ${env.kind ?? 'unmeasured'}  ${env.renderer ?? 'no renderer'}`;
   const lines = [ascii(header)];
+  const staleBundle = measurements === null ? '' : bundleFailure(site, measurements, root);
   const width = Math.max(...rows.map((row) => row.id.length), 3);
   lines.push(`${'row'.padEnd(width)}  ${'measured'.padEnd(34)}  ${'target'.padEnd(38)}  state`);
   let firstUnmet = null;
   for (const row of rows) {
-    const result = evaluate(site, row, measurements, review);
+    const result = evaluate(site, row, measurements, review, staleBundle);
     const source = result.target.kind === 'visual' ? review?.rows?.[row.id] : measurements?.rows?.[row.id];
     const measured = measuredText(row.id, source, site);
     lines.push([

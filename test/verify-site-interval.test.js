@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,6 +12,10 @@ import { ROW_IDS, parseParityTable, targetFor } from '../tools/verify-site.mjs';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TOOL = path.join(ROOT, 'tools', 'verify-site.mjs');
 const PARITY = path.join(ROOT, 'docs', 'site-parity.md');
+const BUNDLE = path.join(ROOT, 'showcase', 'interval', 'dist', 'interval.js');
+
+/** The bundle the record must name: the one this checkout would serve. */
+const builtBundleSha256 = () => createHash('sha256').update(readFileSync(BUNDLE)).digest('hex');
 
 function run(args) {
   const result = spawnSync(process.execPath, [TOOL, ...args], {
@@ -60,6 +65,7 @@ function fixture({ rows = {}, environment = {} } = {}) {
       renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti, D3D11)',
       measuredAt: '2026-12-25T00:00:00.000Z',
       viewport: '1440x900 @ DPR 1.75',
+      bundleSha256: builtBundleSha256(),
       ...environment,
     },
     rows: measured(rows),

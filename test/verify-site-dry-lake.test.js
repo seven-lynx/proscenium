@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,6 +12,10 @@ import { ROW_IDS, parseParityTable, targetFor } from '../tools/verify-site.mjs';
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TOOL = path.join(ROOT, 'tools', 'verify-site.mjs');
 const PARITY = path.join(ROOT, 'docs', 'site-parity.md');
+const BUNDLE = path.join(ROOT, 'showcase', 'dry-lake', 'dist', 'dry-lake.js');
+
+/** The bundle the record must name: the one this checkout would serve. */
+const builtBundleSha256 = () => createHash('sha256').update(readFileSync(BUNDLE)).digest('hex');
 
 function run(args) {
   const result = spawnSync(process.execPath, [TOOL, ...args], {
@@ -59,6 +64,7 @@ function fixture({ rows = {}, environment = {} } = {}) {
       renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti, D3D11)',
       measuredAt: '2026-12-25T00:00:00.000Z',
       viewport: '1440x900 @ DPR 1.75',
+      bundleSha256: builtBundleSha256(),
       ...environment,
     },
     rows: measured(rows),
@@ -120,6 +126,29 @@ test('with no dry-lake measurement the tree exits 1 naming the first row', () =>
     assert.match(result.all, /no measurement for first-frame/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a record whose bundle hash is not the built bundle fails, and names both', () => {
+  const stale = fixture({ environment: { bundleSha256: '0'.repeat(64) } });
+  try {
+    const result = run(['--check', 'dry-lake', '--measurements', stale.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /record bundle 00000000 is not the built bundle/);
+    assert.match(result.all, new RegExp(`built bundle ${builtBundleSha256().slice(0, 8)}`));
+  } finally {
+    stale.remove();
+  }
+});
+
+test('a pinned record that names no bundle hash cannot be told from a stale one', () => {
+  const silent = fixture({ environment: { bundleSha256: '' } });
+  try {
+    const result = run(['--check', 'dry-lake', '--measurements', silent.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /names no bundle sha256/);
+  } finally {
+    silent.remove();
   }
 });
 
