@@ -1,6 +1,8 @@
 // Counterform entry: one canvas, one camera journey, readiness before the first
-// frame. This module owns the GL program, the fixed-step loop and the input
-// contract; the journey math lives in journey.js and is tested in Node.
+// frame. This module owns both GL programs (flat colour and MSDF text), the
+// fixed-step loop and the input contract; the journey math lives in journey.js
+// and the atlas, field and counter data live in atlas.js, stroke.js and
+// counter.js, all of them testable in Node.
 
 import {
   CHAPTERS,
@@ -18,6 +20,9 @@ import {
   setChapter,
   wheel,
 } from './journey.js';
+import { layoutFor, readAtlas, screenRange, texelRatio } from './atlas.js';
+import { FOCAL_Z, apparentScale, fieldGlyphs } from './stroke.js';
+import { counterFan, counterPose, createCounter, occludes } from './counter.js';
 
 const root = document.documentElement;
 const stageBox = document.getElementById('stage-box');
@@ -34,6 +39,7 @@ const hooks = {
   firstFrameMs: 0,
   frames: 0,
   error: '',
+  atlas: '',
 };
 window.__CF__ = hooks;
 
@@ -91,10 +97,11 @@ function boot() {
     { id: 'context', weight: 1 },
     { id: 'program', weight: 2 },
     { id: 'buffer', weight: 1 },
+    { id: 'atlas', weight: 3 },
   ]);
   resolveTask(readiness, 'context');
 
-  const vertexSource = `#version 300 es
+  const solidVertexSource = `#version 300 es
     in vec3 a_position;
     in vec4 a_color;
     uniform mat4 u_viewProj;
@@ -104,12 +111,50 @@ function boot() {
       gl_Position = u_viewProj * vec4(a_position, 1.0);
     }
   `;
-  const fragmentSource = `#version 300 es
+  const solidFragmentSource = `#version 300 es
     precision mediump float;
     in vec4 v_color;
     out vec4 outColor;
     void main() {
       outColor = v_color;
+    }
+  `;
+  const textVertexSource = `#version 300 es
+    in vec3 a_position;
+    in vec2 a_uv;
+    in float a_fill;
+    in vec4 a_color;
+    uniform mat4 u_viewProj;
+    out vec2 v_uv;
+    out float v_fill;
+    out vec4 v_color;
+    void main() {
+      v_uv = a_uv;
+      v_fill = a_fill;
+      v_color = a_color;
+      gl_Position = u_viewProj * vec4(a_position, 1.0);
+    }
+  `;
+  const textFragmentSource = `#version 300 es
+    precision mediump float;
+    in vec2 v_uv;
+    in float v_fill;
+    in vec4 v_color;
+    uniform sampler2D u_atlas;
+    uniform float u_range;
+    out vec4 outColor;
+    float median(vec3 v) {
+      return max(min(v.r, v.g), min(max(v.r, v.g), v.b));
+    }
+    void main() {
+      float d = median(texture(u_atlas, v_uv).rgb);
+      // Screen-pixel-range anti-aliasing: u_range is one device pixel in
+      // distance-field units at this size and density.
+      float fill = smoothstep(0.5 - u_range, 0.5 + u_range, d);
+      float band = 1.0 - smoothstep(0.0, u_range * 1.6, abs(d - 0.5));
+      float alpha = mix(band, fill, v_fill);
+      if (alpha < 0.02) discard;
+      outColor = vec4(v_color.rgb, v_color.a * alpha);
     }
   `;
 
@@ -125,9 +170,8 @@ function boot() {
     return shader;
   }
 
-  let program;
-  try {
-    program = gl.createProgram();
+  function link(vertexSource, fragmentSource) {
+    const program = gl.createProgram();
     const vertex = compile(gl.VERTEX_SHADER, vertexSource);
     const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
     gl.attachShader(program, vertex);
@@ -136,6 +180,14 @@ function boot() {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       throw new Error(gl.getProgramInfoLog(program) || 'program link failed');
     }
+    return program;
+  }
+
+  let solidProgram;
+  let textProgram;
+  try {
+    solidProgram = link(solidVertexSource, solidFragmentSource);
+    textProgram = link(textVertexSource, textFragmentSource);
   } catch (error) {
     hooks.error = String(error.message ?? error);
     twinMode('setup-error');
@@ -143,19 +195,72 @@ function boot() {
   }
   resolveTask(readiness, 'program');
 
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  const solidBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, 512 * 1024, gl.DYNAMIC_DRAW);
+  const textBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, textBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, 1024 * 1024, gl.DYNAMIC_DRAW);
   resolveTask(readiness, 'buffer');
 
-  const positionLocation = gl.getAttribLocation(program, 'a_position');
-  const colorLocation = gl.getAttribLocation(program, 'a_color');
-  const viewProjLocation = gl.getUniformLocation(program, 'u_viewProj');
+  const solid = {
+    program: solidProgram,
+    position: gl.getAttribLocation(solidProgram, 'a_position'),
+    color: gl.getAttribLocation(solidProgram, 'a_color'),
+    viewProj: gl.getUniformLocation(solidProgram, 'u_viewProj'),
+  };
+  const text = {
+    program: textProgram,
+    position: gl.getAttribLocation(textProgram, 'a_position'),
+    uv: gl.getAttribLocation(textProgram, 'a_uv'),
+    fill: gl.getAttribLocation(textProgram, 'a_fill'),
+    color: gl.getAttribLocation(textProgram, 'a_color'),
+    viewProj: gl.getUniformLocation(textProgram, 'u_viewProj'),
+    range: gl.getUniformLocation(textProgram, 'u_range'),
+    atlas: gl.getUniformLocation(textProgram, 'u_atlas'),
+  };
+
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0.031, 0.035, 0.047, 1);
+
+  let atlas = null;
+  let texture = null;
+  let field = [];
+  const counter = createCounter();
+  let counterStart = 0;
+
+  const asset = (name) => new URL(`assets/${name}`, document.baseURI).href;
+
+  fetch(asset('atlas.json'))
+    .then((response) => {
+      if (!response.ok) throw new Error(`atlas.json ${response.status}`);
+      return response.json();
+    })
+    .then((json) => {
+      atlas = readAtlas(json);
+      hooks.atlas = `${atlas.face.family} ${atlas.metrics.emSize}px, ${atlas.glyphs.length} glyphs, ${atlas.atlas.width}x${atlas.atlas.height}`;
+      const image = new Image();
+      image.src = asset('atlas.png');
+      return image.decode().then(() => {
+        texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        field = fieldGlyphs(atlas);
+        resolveTask(readiness, 'atlas');
+      });
+    })
+    .catch((error) => {
+      hooks.error = String(error?.message ?? error);
+      twinMode('asset-error');
+    });
 
   const journey = createJourney({ reducedMotion: false });
   setChapter(journey, hashChapter());
@@ -166,24 +271,17 @@ function boot() {
   let cssHeight = 1;
   let dpr = 1;
 
-  if (status) status.textContent = 'Ready';
-
   // ---- geometry -----------------------------------------------------------
   const PAPER = [0.95, 0.94, 0.9];
   const SIGNAL = [1.0, 0.35, 0.24];
   const DIM = [0.42, 0.42, 0.45];
 
-  function quad(out, x, y, z, w, h, color, alpha = 1) {
+  function pushQuad(out, x, y, z, w, h, color, alpha = 1) {
     const [r, g, b] = color;
     const x1 = x + w;
     const y1 = y + h;
-    const corners = [
-      [x, y], [x1, y], [x1, y1],
-      [x, y], [x1, y1], [x, y1],
-    ];
-    for (const [px, py] of corners) {
-      out.push(px, py, z, r, g, b, alpha);
-    }
+    const corners = [[x, y], [x1, y], [x1, y1], [x, y], [x1, y1], [x, y1]];
+    for (const [px, py] of corners) out.push(px, py, z, r, g, b, alpha);
   }
 
   function line(out, x1, y1, z, x2, y2, width, color, alpha = 1) {
@@ -207,67 +305,52 @@ function boot() {
     line(out, x, y + h, z, x, y, width, color, alpha);
   }
 
-  // A "C" built from nine strokes, in a local box of side 1, y up. The intro
-  // reveals strokes in order, so the glyph assembles from real geometry.
   const STROKES = [
-    [0.78, 0.86, 0.18, 0.86],
-    [0.18, 0.86, 0.18, -0.86],
-    [0.18, -0.86, 0.78, -0.86],
-    [0.78, 0.86, 0.62, 0.7],
-    [0.18, 0.86, 0.34, 0.7],
-    [0.18, -0.86, 0.34, -0.7],
-    [0.78, -0.86, 0.62, -0.7],
-    [0.34, 0.7, 0.34, -0.7],
-    [0.62, 0.7, 0.62, -0.7],
+    [0.78, 0.86, 0.18, 0.86], [0.18, 0.86, 0.18, -0.86], [0.18, -0.86, 0.78, -0.86],
+    [0.78, 0.86, 0.62, 0.7], [0.18, 0.86, 0.34, 0.7], [0.18, -0.86, 0.34, -0.7],
+    [0.78, -0.86, 0.62, -0.7], [0.34, 0.7, 0.34, -0.7], [0.62, 0.7, 0.62, -0.7],
   ];
-
-  function introGlyph(out, progress, alpha) {
-    const shown = Math.min(STROKES.length, Math.ceil(progress * STROKES.length));
-    for (let index = 0; index < shown; index += 1) {
-      const [x1, y1, x2, y2] = STROKES[index];
-      const local = (index + 1) / STROKES.length <= progress ? 1 : (progress * STROKES.length) - index;
-      const endX = x1 + (x2 - x1) * Math.max(0, Math.min(1, local));
-      const endY = y1 + (y2 - y1) * Math.max(0, Math.min(1, local));
-      line(out, x1 * 1400, y1 * 1400, 0, endX * 1400, endY * 1400, 64, PAPER, alpha);
-    }
-  }
 
   function sceneQuads(state) {
     const out = [];
     const intro = Math.min(1, introMs / 900);
     const introAlpha = Math.max(0, Math.min(1, 1 - state.progress / 0.55));
-    introGlyph(out, intro, introAlpha);
-    const near = (index) => Math.max(0, Math.min(1, 1 - Math.abs(state.progress - index) / 0.6));
-
-    const fieldAlpha = near(1);
-    for (let column = 0; column < 7; column += 1) {
-      for (let row = 0; row < 6; row += 1) {
-        const z = -2600 - column * 780;
-        const x = (row - 2.5) * 240 + (column % 2 === 0 ? 40 : -40);
-        const y = (column % 3 - 1) * 210;
-        const width = 150 + ((column * 7 + row * 3) % 5) * 26;
-        const alpha = fieldAlpha * Math.max(0.12, 0.6 - column * 0.06);
-        outline(out, x, y, z, width, width * 1.35, 3, column % 4 === 0 ? SIGNAL : DIM, alpha);
+    if (introAlpha > 0.01) {
+      const shown = Math.min(STROKES.length, Math.ceil(intro * STROKES.length));
+      for (let index = 0; index < shown; index += 1) {
+        const [x1, y1, x2, y2] = STROKES[index];
+        const local = (index + 1) / STROKES.length <= intro ? 1 : (intro * STROKES.length) - index;
+        const endX = x1 + (x2 - x1) * Math.max(0, Math.min(1, local));
+        const endY = y1 + (y2 - y1) * Math.max(0, Math.min(1, local));
+        line(out, x1 * 1400, y1 * 1400, 0, endX * 1400, endY * 1400, 64, PAPER, introAlpha);
       }
     }
 
+    const near = (index) => Math.max(0, Math.min(1, 1 - Math.abs(state.progress - index) / 0.6));
+
     const weightAlpha = near(2);
-    for (let index = 0; index < 5; index += 1) {
-      const width = 26 + index * 26;
-      quad(out, -720 + index * 290, -380, -3600, width, 760, index === 4 ? SIGNAL : PAPER, weightAlpha * (0.55 + index * 0.08));
+    if (weightAlpha > 0.01) {
+      for (let index = 0; index < 5; index += 1) {
+        const width = 26 + index * 26;
+        pushQuad(out, -720 + index * 290, -380, -3600, width, 760, index === 4 ? SIGNAL : PAPER, weightAlpha * (0.55 + index * 0.08));
+      }
     }
 
     const marginAlpha = near(3);
-    for (let index = 0; index < 12; index += 1) {
-      const alpha = 0.18 + (index % 4) * 0.1;
-      quad(out, -460, 330 - index * 58, -5000, 920 - (index % 5) * 120, 4, PAPER, marginAlpha * alpha);
+    if (marginAlpha > 0.01) {
+      for (let index = 0; index < 12; index += 1) {
+        const alpha = 0.18 + (index % 4) * 0.1;
+        pushQuad(out, -460, 330 - index * 58, -5000, 920 - (index % 5) * 120, 4, PAPER, marginAlpha * alpha);
+      }
+      pushQuad(out, -470, 330 - 11 * 58, -5000, 4, 640, SIGNAL, marginAlpha * 0.9);
     }
-    quad(out, -470, 330 - 11 * 58, -5000, 4, 640, SIGNAL, marginAlpha * 0.9);
 
     const contextAlpha = near(4);
-    outline(out, -760, -430, -7000, 1520, 860, 4, PAPER, contextAlpha * 0.5);
-    line(out, -200, 0, -7000, 200, 0, 3, SIGNAL, contextAlpha * 0.8);
-    line(out, 0, -160, -7000, 0, 160, 3, SIGNAL, contextAlpha * 0.8);
+    if (contextAlpha > 0.01) {
+      outline(out, -760, -430, -7000, 1520, 860, 4, PAPER, contextAlpha * 0.5);
+      line(out, -200, 0, -7000, 200, 0, 3, SIGNAL, contextAlpha * 0.8);
+      line(out, 0, -160, -7000, 0, 160, 3, SIGNAL, contextAlpha * 0.8);
+    }
     return out;
   }
 
@@ -278,7 +361,44 @@ function boot() {
     const baseY = cssHeight - 46;
     for (const tick of ticks) {
       const x = centerX + tick.x - tick.width / 2;
-      quad(out, x, baseY, 0, tick.width, tick.active ? 18 : 8, tick.active ? SIGNAL : DIM, tick.reached ? 0.95 : 0.4);
+      pushQuad(out, x, baseY, 0, tick.width, tick.active ? 18 : 8, tick.active ? SIGNAL : DIM, tick.reached ? 0.95 : 0.4);
+    }
+    return out;
+  }
+
+  function textVertex(out, x, y, z, u, v, fill, color, alpha) {
+    const [r, g, b] = color;
+    out.push(x, y, z, u, v, fill, r, g, b, alpha);
+  }
+
+  /** The field wall's glyph quads, as the text program's packed vertices. */
+  function fieldVerts(state) {
+    if (!atlas || field.length === 0) return [];
+    const alpha = Math.max(0, Math.min(1, 1 - Math.abs(state.progress - 1) / 0.6));
+    if (alpha <= 0.01) return [];
+    const out = [];
+    for (const quad of field) {
+      const fade = alpha * (quad.resolve === 0 ? 0.5 : 0.24 + quad.resolve * 0.5);
+      const [r, g, b] = quad.column % 5 === 0 ? SIGNAL : PAPER;
+      textVertex(out, quad.x, quad.y, quad.z, quad.u0, quad.v0, quad.resolve, [r, g, b], fade);
+      textVertex(out, quad.x + quad.w, quad.y, quad.z, quad.u1, quad.v0, quad.resolve, [r, g, b], fade);
+      textVertex(out, quad.x + quad.w, quad.y + quad.h, quad.z, quad.u1, quad.v1, quad.resolve, [r, g, b], fade);
+      textVertex(out, quad.x, quad.y, quad.z, quad.u0, quad.v0, quad.resolve, [r, g, b], fade);
+      textVertex(out, quad.x + quad.w, quad.y + quad.h, quad.z, quad.u1, quad.v1, quad.resolve, [r, g, b], fade);
+      textVertex(out, quad.x, quad.y + quad.h, quad.z, quad.u0, quad.v1, quad.resolve, [r, g, b], fade);
+    }
+    return out;
+  }
+
+  /** The counter volume: a lit fan drawn after the text so it occludes it. */
+  function counterVerts(state) {
+    const alpha = Math.max(0, Math.min(1, 1 - Math.abs(state.progress - 1) / 0.6));
+    if (alpha <= 0.01) return [];
+    const pose = counterPose(counter, performance.now() - counterStart);
+    const out = [];
+    for (const [x, y, z, light] of counterFan(counter, pose, 48)) {
+      const shade = 0.18 + light * 0.82;
+      out.push(x, y, z, 1.0 * shade, 0.42 * shade, 0.28 * shade, alpha * 0.96);
     }
     return out;
   }
@@ -344,18 +464,42 @@ function boot() {
   }
 
   // ---- draw ---------------------------------------------------------------
-  let viewProj = perspective(40, 1, 10, 40000);
-
-  function upload(vertices) {
+  function upload(buffer, vertices) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
   }
 
-  function draw(vertices, matrix) {
+  function drawSolid(vertices, matrix) {
     if (vertices.length === 0) return;
-    upload(vertices);
-    gl.uniformMatrix4fv(viewProjLocation, false, matrix);
+    gl.useProgram(solid.program);
+    upload(solidBuffer, vertices);
+    gl.uniformMatrix4fv(solid.viewProj, false, matrix);
+    gl.vertexAttribPointer(solid.position, 3, gl.FLOAT, false, 7 * 4, 0);
+    gl.vertexAttribPointer(solid.color, 4, gl.FLOAT, false, 7 * 4, 3 * 4);
+    gl.enableVertexAttribArray(solid.position);
+    gl.enableVertexAttribArray(solid.color);
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 7);
+  }
+
+  function drawText(vertices, matrix) {
+    if (vertices.length === 0 || !texture) return;
+    gl.useProgram(text.program);
+    upload(textBuffer, vertices);
+    gl.uniformMatrix4fv(text.viewProj, false, matrix);
+    gl.uniform1f(text.range, screenRange(atlas, 40, dpr));
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(text.atlas, 0);
+    const stride = 10 * 4;
+    gl.vertexAttribPointer(text.position, 3, gl.FLOAT, false, stride, 0);
+    gl.vertexAttribPointer(text.uv, 2, gl.FLOAT, false, stride, 3 * 4);
+    gl.vertexAttribPointer(text.fill, 1, gl.FLOAT, false, stride, 5 * 4);
+    gl.vertexAttribPointer(text.color, 4, gl.FLOAT, false, stride, 6 * 4);
+    gl.enableVertexAttribArray(text.position);
+    gl.enableVertexAttribArray(text.uv);
+    gl.enableVertexAttribArray(text.fill);
+    gl.enableVertexAttribArray(text.color);
+    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 10);
   }
 
   function resize() {
@@ -371,33 +515,33 @@ function boot() {
     }
   }
 
+  let lastQuads = 0;
+
   function renderNow(state) {
     resize();
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(program);
-    gl.enableVertexAttribArray(positionLocation);
-    gl.enableVertexAttribArray(colorLocation);
 
     const camera = cameraAt(state);
     const projection = perspective(camera.fov, cssWidth / cssHeight, 10, 40000);
     const view = lookAt(camera.position, camera.lookAt, [0, 1, 0]);
-    viewProj = multiply(projection, view);
-    draw(sceneQuads(state), viewProj);
+    const viewProj = multiply(projection, view);
+
+    const flat = sceneQuads(state);
+    drawSolid(flat, viewProj);
+    const glyphs = fieldVerts(state);
+    drawText(glyphs, viewProj);
+    const volume = counterVerts(state);
+    drawSolid(volume, viewProj);
 
     const overlayMatrix = ortho(cssWidth, cssHeight);
     gl.disable(gl.DEPTH_TEST);
-    draw(overlayQuads(state), overlayMatrix);
+    drawSolid(overlayQuads(state), overlayMatrix);
     gl.enable(gl.DEPTH_TEST);
-    gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 7 * 4, 0);
-    gl.vertexAttribPointer(colorLocation, 4, gl.FLOAT, false, 7 * 4, 3 * 4);
+
+    lastQuads = flat.length / 42 + volume.length / 42 + glyphs.length / 60;
     hooks.frames += 1;
   }
-
-  // Attribute pointers are set once the program is active.
-  gl.useProgram(program);
-  gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 7 * 4, 0);
-  gl.vertexAttribPointer(colorLocation, 4, gl.FLOAT, false, 7 * 4, 3 * 4);
 
   // ---- input --------------------------------------------------------------
   const canDraw = () => mayDrawFirstFrame({ readiness, reducedMotion });
@@ -437,10 +581,14 @@ function boot() {
 
   // ---- loop ---------------------------------------------------------------
   resize();
+  counterStart = performance.now();
   const loop = (now) => {
     const delta = Math.min(100, Math.max(0, now - lastFrame));
     lastFrame = now;
     advance(journey, delta);
+    if (status && !status.hidden) {
+      status.textContent = readiness.ready ? 'Ready' : `Loading ${Math.round(readiness.progress * 100)}%`;
+    }
     if (canDraw()) {
       introMs = Math.min(900, introMs + delta);
       renderNow(journey);
@@ -463,23 +611,14 @@ function boot() {
     canvas: [canvas.width, canvas.height],
     dpr,
     css: [cssWidth, cssHeight],
+    quads: lastQuads,
+    atlas: hooks.atlas,
   });
-  hooks.canvasSize = () => [canvas.width, canvas.height];
-  hooks.setChapter = (index) => {
-    setChapter(journey, index);
-    return journey.chapter;
-  };
-  hooks.step = (direction) => {
-    journeyKey(journey, direction > 0 ? 'ArrowRight' : 'ArrowLeft');
-    return journey.chapter;
-  };
+  hooks.setChapter = (index) => { setChapter(journey, index); return journey.chapter; };
+  hooks.step = (direction) => { journeyKey(journey, direction > 0 ? 'ArrowRight' : 'ArrowLeft'); return journey.chapter; };
   hooks.home = () => { home(journey); return journey.chapter; };
   hooks.endChapter = () => { end(journey); return journey.chapter; };
-  hooks.settle = () => {
-    advance(journey, 1200);
-    introMs = 900;
-    return journey.progress;
-  };
+  hooks.settle = () => { advance(journey, 1200); introMs = 900; return journey.progress; };
   hooks.sampleIdle = (milliseconds = 5000) => new Promise((resolve) => {
     const deltas = [];
     let last = performance.now();
@@ -517,10 +656,10 @@ function boot() {
     }
     const times = [];
     for (let index = 0; index < count; index += 1) {
-      const start = performance.now();
+      const started = performance.now();
       renderNow(journey);
       gl.finish();
-      times.push(performance.now() - start);
+      times.push(performance.now() - started);
       advance(journey, 16.6667);
     }
     times.sort((a, b) => a - b);
@@ -530,10 +669,66 @@ function boot() {
       p50: at(0.5),
       p95: at(0.95),
       max: times[times.length - 1],
-      quads: sceneQuads(journey).length / 42 + overlayQuads(journey).length / 42,
+      quads: lastQuads,
       canvas: [canvas.width, canvas.height],
       dpr,
       renderer: hooks.renderer,
     };
   };
+  hooks.measureChapters = (framesPerChapter = 60, warmup = 10) => {
+    const original = journey.chapter;
+    const rows = [];
+    const all = [];
+    for (let chapter = 0; chapter < CHAPTERS.length; chapter += 1) {
+      setChapter(journey, chapter);
+      advance(journey, 1200);
+      introMs = 900;
+      for (let index = 0; index < warmup; index += 1) {
+        renderNow(journey);
+        advance(journey, 16.6667);
+      }
+      const times = [];
+      for (let index = 0; index < framesPerChapter; index += 1) {
+        const started = performance.now();
+        renderNow(journey);
+        gl.finish();
+        times.push(performance.now() - started);
+        advance(journey, 16.6667);
+      }
+      times.sort((a, b) => a - b);
+      const at = (fraction) => times[Math.min(times.length - 1, Math.floor(times.length * fraction))];
+      rows.push({
+        chapter,
+        p50: Number(at(0.5).toFixed(3)),
+        p95: Number(at(0.95).toFixed(3)),
+        max: Number(times[times.length - 1].toFixed(3)),
+        quads: lastQuads,
+      });
+      all.push(...times);
+    }
+    setChapter(journey, original);
+    advance(journey, 1200);
+    all.sort((a, b) => a - b);
+    const at = (fraction) => all[Math.min(all.length - 1, Math.floor(all.length * fraction))];
+    return {
+      frames: all.length,
+      p50: Number(at(0.5).toFixed(3)),
+      p95: Number(at(0.95).toFixed(3)),
+      max: Number(all[all.length - 1].toFixed(3)),
+      chapters: rows,
+      canvas: [canvas.width, canvas.height],
+      dpr,
+      renderer: hooks.renderer,
+    };
+  };
+  hooks.counterOcclusion = () => {
+    const pose = counterPose(counter, performance.now() - counterStart);
+    return { pose, occluded: field.filter((quad) => occludes(counter, pose, quad)).length };
+  };
+  hooks.crispness = () => (atlas ? [1, 1.75, 2].map((value) => ({
+    dpr: value, texels: texelRatio(atlas, 40, value), range: screenRange(atlas, 40, value),
+  })) : []);
+  hooks.layout = (text, size = 40) => (atlas ? layoutFor(atlas, text, { size }).count : 0);
+  hooks.fieldCount = () => field.length;
+  hooks.apparent = (z) => apparentScale(z, FOCAL_Z);
 }

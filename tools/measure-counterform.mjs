@@ -309,7 +309,9 @@ async function measureIdle(cdp, base) {
   await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
   const renderer = await assertGpu(cdp);
   await evaluate(cdp, 'window.__CF__.settle()', 'settle');
-  const result = await evaluate(cdp, 'window.__CF__.measureFrames(300, 30)', 'measure frames');
+  // Five chapters at 60 measured frames each, so the number covers the whole
+  // journey instead of whatever chapter the boot happened to settle on.
+  const result = await evaluate(cdp, 'window.__CF__.measureChapters(60, 10)', 'measure chapters');
   if (SOFTWARE.test(String(result.renderer ?? renderer))) throw new Error('software renderer');
   return {
     value: Number(result.p95.toFixed(3)),
@@ -319,7 +321,8 @@ async function measureIdle(cdp, base) {
     frames: result.frames,
     canvas: result.canvas,
     dpr: result.dpr,
-    method: '300 frames after 30 warm-up, gl.finish() inside the timed region',
+    chapters: result.chapters,
+    method: '60 measured frames per chapter after 10 warm-up frames each, gl.finish() inside the timed region, p95 over all 300',
   };
 }
 
@@ -327,7 +330,7 @@ async function measureLongFrames(cdp, base) {
   await openPage(cdp, base, { query: `?measure=long&cb=${Date.now()}` });
   await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
   await assertGpu(cdp);
-  await evaluate(cdp, 'window.__CF__.settle()', 'settle');
+  await evaluate(cdp, 'window.__CF__.setChapter(1); window.__CF__.settle()', 'settle on the field');
   const sample = await evaluate(cdp, 'window.__CF__.sampleIdle(5000)', 'idle sample');
   return { over33: sample.over33, over50: sample.over50, sampleSeconds: 5, samples: sample.samples, max: Number(sample.max.toFixed(3)) };
 }

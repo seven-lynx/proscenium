@@ -29,7 +29,7 @@ await build({
   logLevel: 'warning',
 });
 
-const files = ['index.html', 'dist/counterform.js'].map((name) => {
+const files = ['index.html', 'dist/counterform.js', 'assets/atlas.json', 'assets/atlas.png', 'assets/atlas.LICENSE.txt'].map((name) => {
   const file = path.join(SITE, name);
   const bytes = readFileSync(file);
   return { name, raw: bytes.length, brotli: brotliCompressSync(bytes).length };
