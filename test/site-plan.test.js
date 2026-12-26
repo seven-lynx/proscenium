@@ -74,12 +74,17 @@ test('the site build order lists 43 gaps in descending dependent-moment counts',
   assert.equal(distinct.size, 43, 'each capability appears once');
 });
 
-test('the site build order tags the six MISSING capabilities full-canvas', () => {
+test('the six full-canvas capabilities have one phase row each and a full-canvas tag', () => {
+  const scope = readFileSync(new URL('../docs/full-toolkit-scope.md', import.meta.url), 'utf8');
   const rows = orderRows();
-  const missing = rows.filter((row) => row.phase === 'MISSING').map((row) => row.capability);
-  assert.deepEqual(missing, ['GLUI', 'A11YMIRROR', 'AXIS', 'FOCUSMODEL', 'GLSELECT', 'SEOTWIN']);
-  for (const row of rows.filter((entry) => entry.phase === 'MISSING')) {
+  const fullCanvas = rows.filter((row) => ['GLUI', 'A11YMIRROR', 'AXIS', 'FOCUSMODEL', 'GLSELECT', 'SEOTWIN']
+    .includes(row.capability));
+  assert.deepEqual(fullCanvas.map((row) => row.phase), ['328', '329', '330', '331', '332', '333']);
+  for (const row of fullCanvas) {
     assert.equal(row.shape, 'full-canvas', `${row.capability} is on the full-canvas bar`);
+    const subpath = `./${row.capability.toLowerCase()}`;
+    const pattern = new RegExp(`^- Phase ${row.phase} [^:]+: opt-in \`${subpath}\` [^\\n]*; proof \`test/[a-z0-9]+\\*\\.test\\.js\``, 'm');
+    assert.match(scope, pattern, `docs/full-toolkit-scope.md carries the phase ${row.phase} row for ${subpath}`);
   }
 });
 

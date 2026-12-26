@@ -29,9 +29,11 @@ rank for each row.
 - `hybrid`: only Dry Lake or Interval needs it.
 - `both`: two or more sites need it, so it is on both columns of the bar.
 
-`MISSING` in the phase column means no phase row and no export cover the capability. Those six rows
-are written in capitals to mark them as proposed capability names. They have no phase row yet; step
-03 of the segment that writes this page adds one row each and numbers this column.
+Six rows were `MISSING`: no phase row and no export covered the capability. They are written in
+capitals because their subpaths are proposed names. Their phase rows were added 2026-12-25 as phases
+328-333 at the end of the phase list in `docs\full-toolkit-scope.md`, one row each with a proof line.
+Their module-map budget rows arrive with each build, not with this phase row, which is why this table
+carries a phase number for them and `docs\full-toolkit-scope.md` module map does not.
 
 ## The order
 
@@ -42,7 +44,7 @@ are written in capitals to mark them as proposed capability names. They have no 
 | 3 | 2 | `boundary` setup/asset/context error boundary | 317 | both | A failed station or a lost context is an uncaught throw instead of a readable card with retry |
 | 4 | 2 | `chapters` intentional navigation and focus sync | 296 | hybrid | Deep links and in-page jumps work but do not move focus predictably on Dry Lake and Interval |
 | 5 | 2 | `fonts` self-hosted subset manifest | 304 | full-canvas | Counterform's text weight, metrics and layout shift are unmanaged; the specimen depends on it more than any hybrid site does |
-| 6 | 2 | `GLUI` in-GL UI layout and focus ring | MISSING | full-canvas | No phase and no export: canvas-drawn labels, buttons, progress and the focus ring have no owner |
+| 6 | 2 | `GLUI` in-GL UI layout and focus ring | 328 | full-canvas | No phase and no export: canvas-drawn labels, buttons, progress and the focus ring have no owner |
 | 7 | 2 | `ladder` cheapest-lever-first degradation | 325 | both | Tier steps are ad hoc per site; `degrade` and `resolution` pick their own order |
 | 8 | 2 | `magnetic` DOM-target magnetic pull | 289 | both | The pull resolver is in `cursor` (built); the DOM-target read is the only missing half, and two sites need it |
 | 9 | 2 | `pacing` refresh-rate normalized pacing | 282 | both | 60 and 120 Hz feel diverges in Counterform's camera and Dry Lake's horizon settle |
@@ -51,11 +53,11 @@ are written in capitals to mark them as proposed capability names. They have no 
 | 12 | 2 | `screenmode` fixed-screen vs native-scroll contract | 322 | both | The one document that would say which chapter is a fixed moment and which is scroll-synced does not exist |
 | 13 | 2 | `vitals` canvas box reserve and Core Web Vitals | 291 | both | CLS and LCP discipline is per-site guesswork, and Counterform has no DOM LCP to lean on |
 | 14 | 2 | `warmup` hero shader warm-up and time to first frame | 290 | both | `precompile` warms up but no module reports time-to-first-frame, so the parity bar below cannot be measured |
-| 15 | 1 | `A11YMIRROR` live hidden document mirror | MISSING | full-canvas | The screen-reader document is a static shell that does not track canvas state |
-| 16 | 1 | `AXIS` variable-font axis instancing | MISSING | full-canvas | Counterform's weight chapter is a cross-fade between baked atlases, not an axis |
-| 17 | 1 | `FOCUSMODEL` canvas keyboard focus model | MISSING | full-canvas | Tab, Enter and Space have no defined behaviour on a canvas surface |
-| 18 | 1 | `GLSELECT` text selection and copy in GL | MISSING | full-canvas | The reading chapter cannot be selected or copied |
-| 19 | 1 | `SEOTWIN` build-time static twin emit | MISSING | full-canvas | The crawler document and the reduced-motion document must be maintained by hand |
+| 15 | 1 | `A11YMIRROR` live hidden document mirror | 329 | full-canvas | The screen-reader document is a static shell that does not track canvas state |
+| 16 | 1 | `AXIS` variable-font axis instancing | 330 | full-canvas | Counterform's weight chapter is a cross-fade between baked atlases, not an axis |
+| 17 | 1 | `FOCUSMODEL` canvas keyboard focus model | 331 | full-canvas | Tab, Enter and Space have no defined behaviour on a canvas surface |
+| 18 | 1 | `GLSELECT` text selection and copy in GL | 332 | full-canvas | The reading chapter cannot be selected or copied |
+| 19 | 1 | `SEOTWIN` build-time static twin emit | 333 | full-canvas | The crawler document and the reduced-motion document must be maintained by hand |
 | 20 | 1 | `annotate` anchored annotations | 175 | hybrid | Dry Lake's readings markers are hand-placed in screen space |
 | 21 | 1 | `backdrop` no-WebGL2 CSS backdrop | 307 | hybrid | The no-WebGL2 fallback is a flat colour, not a designed one |
 | 22 | 1 | `bidi` bidi-aware mirror layout | 284 | full-canvas | Counterform's RTL moment cannot be mirrored in GL |

@@ -81,9 +81,9 @@ Paused state per scene is kept in `sessionStorage` only (tab lifetime). Consumer
 ## First slice
 One standalone repository (`seven-lynx/proscenium`, package `@seven-lynx/proscenium`, MIT) with the lifecycle harness and the smallest demo: `mountStage` + `readCssTokens`, one procedural point-field scene and a 2D canvas control arm on the same DOM, an esbuild build, and one verification script that proves the budgets and accessibility rows. Walking skeleton, not the finished library.
 ## Roadmap
-Phases 11-327 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md). Phases 1-2 (first slice): lifecycle harness (`src/stage.js`, `src/tokens.js`, vendored `src/noise.js`, `docs/branding/` art baseline) and demo bench (`demo/bench.js`, `demo/bench-2d.js`, `tools/build-demo.mjs`, `tools/verify-demo.mjs`, `tools/measure-demo.mjs`).
+Phases 11-333 and the opt-in module map are in [docs/full-toolkit-scope.md](full-toolkit-scope.md). Phases 1-2 (first slice): lifecycle harness (`src/stage.js`, `src/tokens.js`, vendored `src/noise.js`, `docs/branding/` art baseline) and demo bench (`demo/bench.js`, `demo/bench-2d.js`, `tools/build-demo.mjs`, `tools/verify-demo.mjs`, `tools/measure-demo.mjs`).
 Roadmap cap (owner delegated 2026-12-24): the plan runs at most 20 phases ahead of the built modules.
-Ahead is counted as the highest phase number named in [docs/full-toolkit-scope.md](full-toolkit-scope.md) minus the highest phase number whose opt-in subpath exports a built module in `package.json`; an extend-plan step stops when the plan is 20 phases ahead.
+Ahead counts only phases [docs/site-build-order.md](site-build-order.md) does not order: the highest phase number named in [docs/full-toolkit-scope.md](full-toolkit-scope.md) among them, minus the highest of those whose opt-in subpath exports a built module. Site phases are capped by the three-site finish rule instead, and an extend-plan step stops at 20.
 Research update and release note (2026-12-23): Three deep dives (`reports\2026-12-23-proscenium-research-robustness.md`, `-craft.md`, `-assets.md`, synthesised in `-synthesis.md`) add: WebGL2 only; renderer dispose order (req-11); downgrade-only tiers with hysteresis, `MAX_TEXTURE_SIZE` and `pageshow` (req-12); headless CI verify vs local GPU measure;
 v0.2 route handoff with dispose-on-route and RT cross-fade, never an empty-body full-canvas page; `RawShaderMaterial` default, exact peer `three@0.188.0`, no `three/addons/*`, SHA-256 vendor test, app-side loaders, lygia excluded; README records the 118,050 B brotli floor and reduced-motion headline.
 Release note: new MIT repository and package, version 0.1.0 after first slice; zero runtime dependencies (peer three only); no effect on any existing repo or the seven-lynx-dot-com shell.
@@ -98,7 +98,7 @@ The next fifteen:
 - Phase 317 boundary: setup, asset and context error card.
 - Phase 296 chapters: navigation and focus sync.
 - Phase 304 fonts: self-hosted subset manifest.
-- Phase pending GLUI: in-GL UI and focus ring.
+- Phase 328 GLUI: in-GL UI and focus ring.
 - Phase 325 ladder: cheapest-lever-first degrade.
 - Phase 289 magnetic: DOM-target magnetic pull.
 - Phase 282 pacing: refresh-rate normalized pacing.
@@ -107,4 +107,4 @@ The next fifteen:
 - Phase 322 screenmode: fixed-screen vs native-scroll contract.
 - Phase 291 vitals: canvas box and Core Web Vitals.
 - Phase 290 warmup: time to first frame.
-- Phase pending A11YMIRROR: live hidden document mirror.
+- Phase 329 A11YMIRROR: live hidden document mirror.

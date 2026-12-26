@@ -610,14 +610,19 @@ test('the plan runs at most 20 phases ahead of the built modules', () => {
   const page = plan();
   assert.match(page, /at most 20 phases ahead of the built modules/, 'the plan states the 20-phase cap');
   assert.match(page, /highest phase number named/, 'the plan states how ahead is counted');
+  assert.match(page, /Site phases are capped by the three-site finish rule instead/, 'the plan separates the site order from the cap');
   assert.match(page, /extend-plan step stops/, 'the plan stops extend-plan steps at the cap');
   const exports = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).exports;
+  const sitePhases = new Set([...readFileSync(new URL('../docs/site-build-order.md', import.meta.url), 'utf8')
+    .matchAll(/^\| \d+ \| \d+ \| `[A-Za-z0-9]+` [^|]*\| (\d+) \|/gm)]
+    .map(([, phase]) => Number(phase)));
   let named = 0;
   let built = 0;
   for (const line of scope().split(/\r?\n/)) {
     const match = line.match(/^- Phase (\d+)\b/);
     if (!match) continue;
     const phase = Number(match[1]);
+    if (sitePhases.has(phase)) continue;
     named = Math.max(named, phase);
     const subpaths = [...line.matchAll(/`\.\/([a-z0-9-]+)`/g)].map((hit) => `./${hit[1]}`);
     if (subpaths.some((subpath) => Object.hasOwn(exports, subpath))) {
