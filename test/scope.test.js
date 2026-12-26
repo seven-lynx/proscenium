@@ -317,6 +317,15 @@ test('the module map carries the phase 270 authoring budget row and export', () 
   assert.equal(pkg.exports?.['./authoring'], './src/authoring/index.js', 'package.json exports ./authoring to the authoring module');
 });
 
+test('the module map carries the phase 271 degrade budget row and export', () => {
+  const rows = mapRows(doc());
+  const row = rows.find((line) => line.includes('`./degrade`'));
+  assert.ok(row, 'the module map has a ./degrade row');
+  assert.match(row, /^\|\s*degrade\s*\|\s*`\.\/degrade`\s*\|/, 'the degrade row is named degrade and uses ./degrade');
+  assert.ok(row.includes('<= 3 KB brotli'), 'the degrade row carries its <= 3 KB brotli budget');
+  assert.equal(pkg.exports?.['./degrade'], './src/degrade/index.js', 'package.json exports ./degrade to the degrade module');
+});
+
 function boundaries(text) {
   const start = text.indexOf('## Boundaries that stay');
   assert.notEqual(start, -1, 'docs/full-toolkit-scope.md keeps the ## Boundaries that stay section');
