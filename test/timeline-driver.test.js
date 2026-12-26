@@ -165,6 +165,77 @@ test('scroll mode uses a passive listener and lerp without preventing or rewriti
   assert.equal(root.listener, undefined);
 });
 
+const settle = (driver) => {
+  for (let index = 0; index < 60; index += 1) driver.update(1 / 60);
+};
+
+test('a scroll range measures progress from the pinned region, not the document', () => {
+  const root = fakeRoot();
+  const timeline = linearTimeline();
+  const driver = createTimelineDriver(timeline, {
+    mode: 'scroll',
+    root,
+    stage: fakeStage(),
+    smoothing: 0.5,
+    scrollRange: { start: 200, length: 800 },
+  });
+  assert.equal(driver.progress, 0, 'the first pixel of the document is before the range: progress 0');
+
+  root.scrollTop = 100;
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  assert.equal(driver.progress, 0, 'above the range start progress is 0');
+
+  root.scrollTop = 250;
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  near(driver.progress, 0.0625, 1e-9, 'document progress 0.5 is 0.0625 of the pinned range');
+
+  root.scrollTop = 600;
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  near(driver.progress, 0.5, 1e-9);
+
+  root.scrollTop = 1000;
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  near(driver.progress, 1, 1e-9);
+
+  root.scrollTop = 1400;
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  near(driver.progress, 1, 1e-9, 'past the range the progress stays clamped at 1');
+  assert.equal(timeline.sample().x, 100, 'the timeline is at the end of the range, not of the document');
+
+  driver.destroy();
+});
+
+test('a scroll range function is re-read, so a resize remeasures the pin', () => {
+  const root = fakeRoot();
+  const timeline = linearTimeline();
+  let range = { start: 0, length: 1000 };
+  const driver = createTimelineDriver(timeline, {
+    mode: 'scroll',
+    root,
+    stage: fakeStage(),
+    smoothing: 0.5,
+    scrollRange: () => range,
+  });
+  root.scrollTop = 500;
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  near(driver.progress, 0.5, 1e-9);
+  range = { start: 500, length: 400 };
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  near(driver.progress, 0, 1e-9, 'the new range starts where the scroll position is');
+  root.scrollTop = 700;
+  root.listener.handler({ preventDefault() {} });
+  settle(driver);
+  near(driver.progress, 0.5, 1e-9);
+  driver.destroy();
+});
+
 test('scroll mode also pauses with a paused stage tier', () => {
   const root = fakeRoot();
   const stage = fakeStage('paused');

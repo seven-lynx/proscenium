@@ -848,11 +848,27 @@ if (root) {
         syncBridge,
       };
 
+      // The stage is pinned from the first pixel: the shell is sticky at the top of its own
+      // track, so the document scroll drives the timeline over the track's range and not over
+      // the document's. Measured on load and on resize, never per frame.
+      const trackEl = doc.querySelector('[data-stage-track]');
+      const shellEl = doc.querySelector('[data-stage-shell]');
+      const scrollRange = { start: 0, length: 1 };
+      function measureScrollRange() {
+        if (!trackEl || !shellEl) return;
+        const track = trackEl.getBoundingClientRect();
+        const shell = shellEl.getBoundingClientRect();
+        scrollRange.start = track.top + (Number(win.scrollY) || 0);
+        scrollRange.length = Math.max(1, track.height - shell.height);
+      }
+      measureScrollRange();
+
       const timeline = createHeroTimeline();
       const timelineDriver = createTimelineDriver(timeline, {
         mode: 'scroll',
         root: doc,
         smoothing: 0.22,
+        scrollRange,
       });
 
       const pointer = createPointer(root);
@@ -1154,6 +1170,7 @@ if (root) {
         syncBridge();
         positionTextPlanes();
         updateCursor(0);
+        measureScrollRange();
       };
       resize();
       win.addEventListener?.('resize', resize);

@@ -529,12 +529,18 @@ async function main() {
     await waitFor('window.__PROSCENIUM_SHOWCASE__.preloaded.project === true', 8000, 'upcoming route preload');
     results.push('upcoming-route preload built the work, project and about routes during idle');
 
-    // Bridge planes track a scrolling DOM element and follow a viewport resize.
-    await evaluate('window.scrollTo(0, 0); true', 'bridge scroll top');
+    // Bridge planes track a scrolling DOM element and follow a viewport resize. The route deck
+    // now sits below the pinned track - the stage is pinned from the first pixel, so nothing
+    // beneath it is on screen at scrollY 0 - and the row scrolls the deck into view first.
+    await evaluate(`(() => {
+      const deck = document.querySelector('[data-route-deck]');
+      window.scrollTo(0, Math.max(0, deck.getBoundingClientRect().top + window.scrollY - 120));
+      return true;
+    })()`, 'bridge scroll to deck');
     await waitFor('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.some((p) => p.id === "home-deck")', 6000, 'home-deck bridge plane');
     const deckBefore = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck before');
     assert.ok(deckBefore && deckBefore.w > 0, 'home-deck plane projected');
-    await evaluate('window.scrollTo(0, 200); true', 'bridge scroll down');
+    await evaluate('window.scrollBy(0, 200); true', 'bridge scroll down');
     await waitFor(`(() => { const p = window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((each) => each.id === "home-deck"); return !!p && Math.abs(p.cy - ${deckBefore.cy}) > 40; })()`, 6000, 'bridge plane follows scroll');
     const deckScrolled = await evaluate('window.__PROSCENIUM_SHOWCASE__.bridgeState.planes.find((p) => p.id === "home-deck")', 'deck scrolled');
     assert.ok(Math.abs(deckScrolled.cy - deckBefore.cy) > 40, 'bridge plane cy tracks scroll');

@@ -20,7 +20,7 @@
     html, body { margin: 0; min-height: 100%; background: var(--stage-ink); color: var(--spotlight-ivory); }
     body {
       font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-      padding: 20px 24px 48px;
+      padding: 0 24px 48px;
     }
     main { margin: 0 auto; max-width: 1316px; }
     .showcase-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -43,11 +43,27 @@
     button:hover { border-color: var(--webgl-cyan); }
     button:focus-visible { outline: 2px solid var(--webgl-cyan); outline-offset: 2px; }
     button[aria-pressed="true"], button[aria-current="page"] { background: var(--velvet-curtain); border-color: var(--velvet-curtain); }
-    .stage-shell { position: sticky; top: 12px; z-index: 1; }
-    .interactive { position: relative; }
+    .stage-track { min-height: 260vh; }
+    .stage-shell {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      padding: 16px 0 12px;
+      background: var(--stage-ink);
+    }
+    .stage-shell .showcase-head,
+    .stage-shell .routes,
+    .stage-shell .controls,
+    .stage-shell > .status { flex: 0 0 auto; }
+    .interactive { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
     .stage {
       width: 100%;
-      height: min(64vh, 620px);
+      flex: 1 1 auto;
+      min-height: 0;
       overflow: hidden;
       border: 1px solid rgba(76, 201, 240, .35);
       background: #07090b;
@@ -185,7 +201,9 @@
 </head>
 <body>
   <main class="showcase">
-    <header class="showcase-head">
+    <div class="stage-track" data-stage-track>
+      <div class="stage-shell" data-stage-shell>
+        <header class="showcase-head">
       <div>
         <p class="eyebrow">Proscenium mini-site</p>
         <h1 data-home-headline>One stage, four routes</h1>
@@ -196,28 +214,27 @@
         </p>
       </div>
       <p class="status" data-showcase-status>Showcase / home</p>
-    </header>
+        </header>
 
-    <nav class="routes" aria-label="Showcase routes">
+        <nav class="routes" aria-label="Showcase routes">
       <span>Route</span>
       <button type="button" data-route="home" aria-pressed="true">Home</button>
       <button type="button" data-route="work" aria-pressed="false">Work</button>
       <button type="button" data-route="project" aria-pressed="false">Project</button>
       <button type="button" data-route="about" aria-pressed="false">About</button>
       <span data-route-label>Home</span>
-    </nav>
+        </nav>
 
-    <div class="controls" role="group" aria-label="Showcase controls">
+        <div class="controls" role="group" aria-label="Showcase controls">
       <button type="button" data-stage-pause aria-pressed="false">Freeze stage</button>
       <span>Pose</span>
       <button type="button" data-select="next">Next pose</button>
       <button type="button" data-intro-skip>Skip intro</button>
-    </div>
+        </div>
 
-    <p class="status" data-assets-progress aria-live="polite">Hero assets: loading</p>
+        <p class="status" data-assets-progress aria-live="polite">Hero assets: loading</p>
 
-    <div class="stage-shell">
-      <div class="interactive" data-showcase-interactive>
+        <div class="interactive" data-showcase-interactive>
         <div class="stage" data-stage-root aria-label="Proscenium showcase stage"></div>
         <div class="route-overlay" data-route-overlay>
           <section class="route-panel" data-route-panel="home" aria-labelledby="home-panel-title">
@@ -284,6 +301,7 @@
           <span>Highlight</span>
           <button type="button" data-pick-id="hero-body" aria-pressed="false">Hero body</button>
           <button type="button" data-pick-id="hero-backdrop" aria-pressed="false">Backdrop</button>
+        </div>
         </div>
       </div>
     </div>
