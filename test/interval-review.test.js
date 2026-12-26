@@ -7,6 +7,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const RECORD = path.join(ROOT, 'showcase', 'interval', 'review.json');
+// The captures are written under .rundown/, which is git-ignored: a clone has the record and no
+// PNGs, and only a real-GPU run can produce them. The two tests below read those files, so they
+// skip with this reason when the directory is absent and still run for real when it is present;
+// `node tools/review-interval.mjs --check` is the gate for the claims they make.
+const EVIDENCE = path.join(ROOT, '.rundown', 'evidence', 'interval', 'screens');
+const NO_EVIDENCE = 'the captures are git-ignored local evidence; run tools/review-interval.mjs --write on the pinned GPU';
+const noEvidence = () => !existsSync(EVIDENCE);
 
 function pngSize(file) {
   const bytes = readFileSync(file);
@@ -31,7 +38,7 @@ test('the review record answers all fifteen items, with two named judgments', ()
   }
 });
 
-test('every capture named by the record exists at its stated viewport', () => {
+test('every capture named by the record exists at its stated viewport', { skip: noEvidence() && NO_EVIDENCE }, () => {
   const record = JSON.parse(readFileSync(RECORD, 'utf8'));
   for (const file of record.files) {
     const full = path.join(ROOT, file.split('/').join(path.sep));
@@ -45,7 +52,7 @@ test('every capture named by the record exists at its stated viewport', () => {
   }
 });
 
-test('the two settled captures are byte-identical, so the still is a still', () => {
+test('the two settled captures are byte-identical, so the still is a still', { skip: noEvidence() && NO_EVIDENCE }, () => {
   const a = path.join(ROOT, '.rundown', 'evidence', 'interval', 'screens', 'desktop', 'one-still-a.png');
   const b = path.join(ROOT, '.rundown', 'evidence', 'interval', 'screens', 'desktop', 'one-still-b.png');
   const hash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
