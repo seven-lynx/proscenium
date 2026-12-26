@@ -187,8 +187,9 @@ h1 {
   letter-spacing: -0.01em;
   max-width: 360px;
 }
-h1:focus { outline: none; }
-h1:focus-visible { outline: 2px solid var(--amber); outline-offset: 6px; }
+/* The station heading is focused by the router on every settle; the ring is the proof that focus
+   moved, so it is drawn on :focus and not only on :focus-visible. */
+h1:focus { outline: 2px solid var(--amber); outline-offset: 6px; }
 
 .deck {
   margin: 18px 0 0;

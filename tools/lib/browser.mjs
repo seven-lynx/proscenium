@@ -149,6 +149,13 @@ export async function launch({
   await cdp.send('Runtime.enable');
   await cdp.send('Page.enable');
   await cdp.send('Log.enable');
+  // Headless pages are not the focused window, so `:focus` never matches even when an element
+  // is document.activeElement. Focus emulation makes the ring a real measurement.
+  try {
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  } catch {
+    // An engine without the command still runs; the review will say the ring was not seen.
+  }
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width,
     height,

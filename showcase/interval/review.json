@@ -1,0 +1,528 @@
+{
+  "site": "interval",
+  "environment": {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T06:52:51.550Z",
+    "viewports": [
+      "1440x900",
+      "390x844"
+    ],
+    "dpr": 1,
+    "browser": "Chrome headless=new, ANGLE D3D11"
+  },
+  "items": {
+    "1": {
+      "pass": true,
+      "evidence": {
+        "one": "Station 1 / 5.000 000 MHz / 05:00",
+        "two": "Station 2 / 10.000 000 MHz / 11:00",
+        "three": "Station 3 / 15.000 000 MHz / 17:00",
+        "four": "Station 4 / 20.000 000 MHz / 23:00"
+      },
+      "rule": "every station kicker carries a number, a six-decimal frequency and an hour"
+    },
+    "3": {
+      "pass": true,
+      "evidence": {
+        "one": {
+          "moment": true,
+          "rect": [
+            0,
+            0,
+            1440,
+            900
+          ],
+          "plateBackground": "rgba(0, 0, 0, 0)",
+          "textOpacity": 0,
+          "viewport": [
+            1440,
+            900
+          ]
+        },
+        "two": {
+          "moment": true,
+          "rect": [
+            0,
+            0,
+            1440,
+            900
+          ],
+          "plateBackground": "rgba(0, 0, 0, 0)",
+          "textOpacity": 0,
+          "viewport": [
+            1440,
+            900
+          ]
+        },
+        "three": {
+          "moment": true,
+          "rect": [
+            0,
+            0,
+            1440,
+            900
+          ],
+          "plateBackground": "rgba(0, 0, 0, 0)",
+          "textOpacity": 0,
+          "viewport": [
+            1440,
+            900
+          ]
+        },
+        "four": {
+          "moment": true,
+          "rect": [
+            0,
+            0,
+            1440,
+            900
+          ],
+          "plateBackground": "rgba(0, 0, 0, 0)",
+          "textOpacity": 0,
+          "viewport": [
+            1440,
+            900
+          ]
+        }
+      },
+      "rule": "on a first arrival the field covers the frame, the plate has no background and its text is invisible; the chips are allowed"
+    },
+    "4": {
+      "pass": true,
+      "evidence": {
+        "one": {
+          "a": "062f8f30808de5a77c67fe4ffd75720d094a33eeeb14df7acd349cfae751e9ad",
+          "b": "062f8f30808de5a77c67fe4ffd75720d094a33eeeb14df7acd349cfae751e9ad",
+          "equal": true
+        },
+        "two": {
+          "a": "b7737cc827637655d9c8096b4e5b8a54b24c595929905def6e1c575db8039536",
+          "b": "b7737cc827637655d9c8096b4e5b8a54b24c595929905def6e1c575db8039536",
+          "equal": true
+        },
+        "three": {
+          "a": "b9e8666c9e04214cf92fc84f3719e25a0c24396fc8050b001bd2996bc5798baa",
+          "b": "b9e8666c9e04214cf92fc84f3719e25a0c24396fc8050b001bd2996bc5798baa",
+          "equal": true
+        },
+        "four": {
+          "a": "76fd5788abc7e6d52b0e6e4e77b982055a77fb5b3e88a8b6afe5c840995b4f5f",
+          "b": "76fd5788abc7e6d52b0e6e4e77b982055a77fb5b3e88a8b6afe5c840995b4f5f",
+          "equal": true
+        }
+      },
+      "files": [
+        ".rundown\\evidence\\interval\\screens\\desktop\\one-still-a.png",
+        ".rundown\\evidence\\interval\\screens\\desktop\\one-still-b.png",
+        ".rundown\\evidence\\interval\\screens\\desktop\\two-still-a.png",
+        ".rundown\\evidence\\interval\\screens\\desktop\\two-still-b.png",
+        ".rundown\\evidence\\interval\\screens\\desktop\\three-still-a.png",
+        ".rundown\\evidence\\interval\\screens\\desktop\\three-still-b.png",
+        ".rundown\\evidence\\interval\\screens\\desktop\\four-still-a.png",
+        ".rundown\\evidence\\interval\\screens\\desktop\\four-still-b.png"
+      ],
+      "rule": "two settled captures 500 ms apart are byte-identical on every station"
+    },
+    "5": {
+      "pass": true,
+      "evidence": {
+        "one": [
+          {
+            "label": "Frequency",
+            "value": "5.000000 MHz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Offset at 05:00",
+            "value": "plus 0.20 Hz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Offset at 06:00",
+            "value": "plus 0.44 Hz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Drift",
+            "value": "plus 0.004 Hz per minute",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Relative offset",
+            "value": "6.4 parts in 100 million",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Hour length",
+            "value": "3600.000 23 s",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Phase at 06:00",
+            "value": "plus 1 152 cycles",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          }
+        ],
+        "two": [
+          {
+            "label": "Frequency",
+            "value": "10.000000 MHz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Ground distance",
+            "value": "640 km",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Layer height",
+            "value": "300 km",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Layer rise",
+            "value": "0.6 m per second",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Path difference",
+            "value": "237.3 km",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Arrival delay",
+            "value": "0.79 ms",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Offset at 11:00",
+            "value": "plus 0.40 Hz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Fade period",
+            "value": "36.5 s",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          }
+        ],
+        "three": [
+          {
+            "label": "Frequency",
+            "value": "15.000000 MHz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Offset at 17:00",
+            "value": "minus 0.15 Hz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Offset at 18:00",
+            "value": "minus 0.24 Hz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Drift",
+            "value": "minus 0.0015 Hz per minute",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Phase at 18:00",
+            "value": "minus 702 cycles",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Lean",
+            "value": "0.09 Hz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Spectrum shown",
+            "value": "0.5 Hz across the width",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Rows in the hour",
+            "value": "3 600 rows",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          }
+        ],
+        "four": [
+          {
+            "label": "Frequency",
+            "value": "20.000000 MHz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Ground distance",
+            "value": "1 450 km",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Layer height",
+            "value": "290 km",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Layer rise",
+            "value": "0.35 m per second",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Path difference",
+            "value": "111.7 km",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Arrival delay",
+            "value": "0.37 ms",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Offset at 23:00",
+            "value": "minus 0.70 Hz",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Fade period",
+            "value": "57.6 s",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Carrier at the peak",
+            "value": "9 dB above the noise",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          },
+          {
+            "label": "Carrier at the null",
+            "value": "22 dB below the noise",
+            "align": "right",
+            "numeric": "tabular-nums",
+            "clipped": false
+          }
+        ]
+      },
+      "rule": "at least seven readings per station, each with a unit, right-aligned, tabular and unclipped"
+    },
+    "6": {
+      "pass": true,
+      "evidence": {
+        "chips": {
+          "one": "Hour length 3600.000 23 s",
+          "two": "Fade period 36.5 s",
+          "three": "Lean 0.09 Hz",
+          "four": "Fade period 57.6 s"
+        },
+        "log": [
+          "Hour length 3600.000 23 s",
+          "Fade period 36.5 s",
+          "Lean 0.09 Hz",
+          "Fade period 57.6 s"
+        ]
+      },
+      "rule": "the signature string is identical in chip, ledger and log row"
+    },
+    "7": {
+      "pass": true,
+      "evidence": {
+        "one": "Hour length is the interval from the 05:00:00 tick to the 06:00:00 tick, read against the reference. Offsets are measured at the carrier, not at the tick; both follow the same oscillator.",
+        "two": "Fade period is the time for the two arrivals to pass through one full turn of relative phase; the carrier is weakest once per turn. Path difference is the sky path minus the ground path at the hour's layer height.",
+        "three": "One row per second, oldest at the top, half a hertz across the width. Lean is the change in offset between the first row and the last.",
+        "four": "Arrival delay is the sky path minus the ground path, divided by the speed of light. The fade is the same arithmetic as Station 2, at a lower frequency and a slower rise."
+      },
+      "rule": "each footnote defines that station signature measurement"
+    },
+    "9": {
+      "pass": true,
+      "evidence": {
+        "contentGate": {
+          "c1": 0,
+          "c2": 0,
+          "c3": 0,
+          "c4": 0
+        },
+        "title": "Interval: a station log in four frequencies",
+        "meta": "A station log for four frequencies that no longer transmit: 5, 10, 15 and 20 MHz, one hour each, with the readings that make each hour different."
+      },
+      "rule": "no visible string or meta describes the picture, the sound mechanism, the browser or a reader need"
+    },
+    "10": {
+      "pass": true,
+      "evidence": {
+        "pressed": "false",
+        "word": "off",
+        "contexts": 0,
+        "status": "Interval / 02 of 04"
+      },
+      "rule": "the control shows off without colour on load, and no context exists before an interaction"
+    },
+    "11": {
+      "pass": true,
+      "evidence": {
+        "status": "Interval / 02 of 04"
+      },
+      "rule": "the strip reads the index and the hour, and never Ready or Skip"
+    },
+    "12": {
+      "pass": true,
+      "evidence": {
+        "id": "station-heading",
+        "tag": "H1",
+        "outline": "solid 2px rgb(242, 179, 76)"
+      },
+      "rule": "focus lands on the station heading after a route change and the ring is visible"
+    },
+    "13": {
+      "pass": true,
+      "evidence": {
+        "kickerStretch": "75%",
+        "deckStretch": "100%",
+        "valueFamily": "\"RobotoMono Interval\", \"Roboto Mono\", ui-monospace, \"Cascadia Mono\", Consolas, monospace"
+      },
+      "rule": "station names are condensed, body text is not, and every reading is in the mono face"
+    },
+    "14": {
+      "pass": true,
+      "evidence": {
+        "log": {
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "clipped": 0,
+          "values": 0
+        },
+        "one": {
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "clipped": 0,
+          "values": 0
+        },
+        "two": {
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "clipped": 0,
+          "values": 0
+        },
+        "three": {
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "clipped": 0,
+          "values": 0
+        },
+        "four": {
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "clipped": 0,
+          "values": 0
+        }
+      },
+      "files": [
+        ".rundown\\evidence\\interval\\screens\\phone\\log.png",
+        ".rundown\\evidence\\interval\\screens\\phone\\one.png",
+        ".rundown\\evidence\\interval\\screens\\phone\\two.png",
+        ".rundown\\evidence\\interval\\screens\\phone\\three.png",
+        ".rundown\\evidence\\interval\\screens\\phone\\four.png"
+      ],
+      "rule": "at 390 wide, no page scrolls horizontally and no reading is clipped or outside the viewport"
+    },
+    "15": {
+      "pass": true,
+      "evidence": "The service is invented. The arithmetic is not: every reading on these cards is computed from the distance, the layer height and the offset printed beside it.Archivo, Copyright 2020 The Archivo Project Authors, SIL Open Font License 1.1. Roboto Mono, Copyright 2015 The Roboto Mono Project Authors, SIL Open Font License 1.1.Counterform / Dry Lake",
+      "rule": "the colophon names both faces, both licences, and what is invented and what is not"
+    }
+  },
+  "judgments": {
+    "2": {
+      "pass": true,
+      "rule": "every settled field shows a figure describable in one sentence",
+      "note": "Station 1: sixty amber hairlines of uneven height rise from a baseline and brighten toward the leading edge. Station 2: a sheet of crossing swell carries a dark crescent lane where the two systems cancel. Station 3: a granular trace leans left down the full height, one row per second. Station 4: a field of cyan grain holds a vertical carrier line that fades to nothing at its middle. Each is the station signature reading drawn, not a gradient or a vignette."
+    },
+    "8": {
+      "pass": true,
+      "rule": "every note names something noticed or wrong at that hour, and no two notes share a sentence",
+      "note": "Station 1 records the oscillator seven parts in a hundred million fast at 05:41 and the fifth of a millimetre that follows. Station 2 records a fade twice as often as the arithmetic allows and leaves the disagreement in. Station 3 records that no two rows agree and that a carrier holding still for an hour is the hardest claim the service made. Station 4 records that nobody has heard it since the service closed and why the regular fade is still kept. The content gate finds no shared six-word run between any two notes (C3 0)."
+    }
+  },
+  "files": [
+    ".rundown/evidence/interval/screens/desktop/one-still-a.png",
+    ".rundown/evidence/interval/screens/desktop/one-still-b.png",
+    ".rundown/evidence/interval/screens/desktop/two-still-a.png",
+    ".rundown/evidence/interval/screens/desktop/two-still-b.png",
+    ".rundown/evidence/interval/screens/desktop/three-still-a.png",
+    ".rundown/evidence/interval/screens/desktop/three-still-b.png",
+    ".rundown/evidence/interval/screens/desktop/four-still-a.png",
+    ".rundown/evidence/interval/screens/desktop/four-still-b.png",
+    ".rundown/evidence/interval/screens/desktop/one-moment.png",
+    ".rundown/evidence/interval/screens/desktop/two-moment.png",
+    ".rundown/evidence/interval/screens/desktop/three-moment.png",
+    ".rundown/evidence/interval/screens/desktop/four-moment.png",
+    ".rundown/evidence/interval/screens/phone/log.png",
+    ".rundown/evidence/interval/screens/phone/one.png",
+    ".rundown/evidence/interval/screens/phone/two.png",
+    ".rundown/evidence/interval/screens/phone/three.png",
+    ".rundown/evidence/interval/screens/phone/four.png"
+  ]
+}
