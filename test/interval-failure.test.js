@@ -41,7 +41,7 @@ test('the failure card is real DOM with a heading, a retry and the log link, and
   assert.match(MAIN, /readings\.failure\.body/);
   assert.match(MAIN, /readings\.failure\.retry/);
   assert.match(MAIN, /readings\.failure\.log/);
-  assert.match(MAIN, /failureCard\.querySelector\('h2'\)\.focus/);
+  assert.match(MAIN, /handoff\(failureCard\.querySelector\('h2'\)\)/);
   assert.match(MAIN, /field\.onLost\(\(\) => showFailure\(\)\)/);
   assert.match(MAIN, /forceContextRestore/);
   assert.match(MAIN, /class: 'failure'/);

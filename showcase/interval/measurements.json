@@ -9,10 +9,11 @@
     "bundleSha256": "b310b2d3e68166a52bb2eb15644cf1cc9e2eb1e2459c562c99e15a70a17b7be3",
     "remeasured": {
       "rows": [
-        "memory"
+        "bundle",
+        "accessibility"
       ],
-      "at": "2026-12-26T06:40:43.742Z",
-      "bundleSha256": ""
+      "at": "2026-12-26T07:34:21.097Z",
+      "bundleSha256": "df4c326211a04d4bb5206f3fe10c65fe9f2b6853a99de86f1fabb7cbb98a9eae"
     }
   },
   "rows": {
@@ -126,17 +127,17 @@
       "method": "rAF deltas sampled through four first-arrival moments, 2.5 s each; counts are frames over 33 ms and over 50 ms"
     },
     "bundle": {
-      "bytes": 77037,
+      "bytes": 77220,
       "files": [
         {
           "file": "showcase/interval/index.html",
-          "raw": 1048,
-          "brotli": 363
+          "raw": 1068,
+          "brotli": 385
         },
         {
           "file": "showcase/interval/dist/interval.js",
-          "raw": 35612,
-          "brotli": 11930
+          "raw": 35945,
+          "brotli": 12091
         },
         {
           "file": "showcase/interval/assets/archivo-var-subset.woff2",
@@ -149,7 +150,7 @@
           "brotli": 19068
         }
       ],
-      "raw": 101396,
+      "raw": 101749,
       "routes": [
         "/interval/"
       ]

@@ -80,7 +80,8 @@ test('the document routes from one place and moves focus on settle', () => {
   assert.match(MAIN, /history\.pushState/);
   assert.match(MAIN, /history\.replaceState/);
   assert.match(MAIN, /addEventListener\('popstate'/);
-  assert.match(MAIN, /heading\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(MAIN, /function handoff\(node\) \{[^}]*node\.focus\(\{ preventScroll: true \}\)/s);
+  assert.match(MAIN, /handoff\(main\.querySelector\('h1'\)\)/);
   assert.match(MAIN, /live\.textContent = liveText/);
   assert.match(MAIN, /prefers-reduced-motion/);
   assert.match(MAIN, /sampleClock/);

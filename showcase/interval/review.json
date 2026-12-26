@@ -2,7 +2,7 @@
   "site": "interval",
   "environment": {
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T07:22:29.161Z",
+    "measuredAt": "2026-12-26T07:31:55.035Z",
     "viewports": [
       "1440x900",
       "390x844"
@@ -91,8 +91,8 @@
       "pass": true,
       "evidence": {
         "one": {
-          "a": "e7208591d94a8f9f142921e2bafcafaee3e84f9a6976b87275fdbd6c8b4b425d",
-          "b": "e7208591d94a8f9f142921e2bafcafaee3e84f9a6976b87275fdbd6c8b4b425d",
+          "a": "2e8137389b95d82fbfd8eb3689ccd3803ba7f7dd1b73527e67689183884e79bf",
+          "b": "2e8137389b95d82fbfd8eb3689ccd3803ba7f7dd1b73527e67689183884e79bf",
           "equal": true
         },
         "two": {
@@ -106,8 +106,8 @@
           "equal": true
         },
         "four": {
-          "a": "9c0716610deee3a58cd01da3151d19da37aa7973356cd7655af907a0b53591db",
-          "b": "9c0716610deee3a58cd01da3151d19da37aa7973356cd7655af907a0b53591db",
+          "a": "60ab79b62c2564642350504e930bd477f3f5d97607093501594c5c7e8a34a32c",
+          "b": "60ab79b62c2564642350504e930bd477f3f5d97607093501594c5c7e8a34a32c",
           "equal": true
         }
       },
