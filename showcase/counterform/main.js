@@ -23,6 +23,8 @@ import {
 import { layoutFor, readAtlas, screenRange, texelRatio } from './atlas.js';
 import { FOCAL_Z, apparentScale, fieldGlyphs } from './stroke.js';
 import { counterFan, counterPose, createCounter, occludes } from './counter.js';
+import { familyWall, weightShift } from './weight.js';
+import { RTL_LINE, joinForms, seamAt, seamLight, transliterationPlate } from './ligature.js';
 
 const root = document.documentElement;
 const stageBox = document.getElementById('stage-box');
@@ -123,14 +125,17 @@ function boot() {
     in vec3 a_position;
     in vec2 a_uv;
     in float a_fill;
+    in float a_weight;
     in vec4 a_color;
     uniform mat4 u_viewProj;
     out vec2 v_uv;
     out float v_fill;
+    out float v_weight;
     out vec4 v_color;
     void main() {
       v_uv = a_uv;
       v_fill = a_fill;
+      v_weight = a_weight;
       v_color = a_color;
       gl_Position = u_viewProj * vec4(a_position, 1.0);
     }
@@ -139,6 +144,7 @@ function boot() {
     precision mediump float;
     in vec2 v_uv;
     in float v_fill;
+    in float v_weight;
     in vec4 v_color;
     uniform sampler2D u_atlas;
     uniform float u_range;
@@ -147,7 +153,9 @@ function boot() {
       return max(min(v.r, v.g), min(max(v.r, v.g), v.b));
     }
     void main() {
-      float d = median(texture(u_atlas, v_uv).rgb);
+      // One continuous weight axis: the atlas is sampled once and the distance
+      // is shifted, so there is no second baked page to cross-fade.
+      float d = median(texture(u_atlas, v_uv).rgb) + v_weight;
       // Screen-pixel-range anti-aliasing: u_range is one device pixel in
       // distance-field units at this size and density.
       float fill = smoothstep(0.5 - u_range, 0.5 + u_range, d);
@@ -214,6 +222,7 @@ function boot() {
     position: gl.getAttribLocation(textProgram, 'a_position'),
     uv: gl.getAttribLocation(textProgram, 'a_uv'),
     fill: gl.getAttribLocation(textProgram, 'a_fill'),
+    weight: gl.getAttribLocation(textProgram, 'a_weight'),
     color: gl.getAttribLocation(textProgram, 'a_color'),
     viewProj: gl.getUniformLocation(textProgram, 'u_viewProj'),
     range: gl.getUniformLocation(textProgram, 'u_range'),
@@ -229,12 +238,11 @@ function boot() {
   let atlas = null;
   let texture = null;
   let field = [];
+  let chapterThree = null;
   const counter = createCounter();
   let counterStart = 0;
 
-  const asset = (name) => new URL(`assets/${name}`, document.baseURI).href;
-
-  fetch(asset('atlas.json'))
+  fetch(new URL('assets/atlas.json', document.baseURI).href)
     .then((response) => {
       if (!response.ok) throw new Error(`atlas.json ${response.status}`);
       return response.json();
@@ -243,7 +251,7 @@ function boot() {
       atlas = readAtlas(json);
       hooks.atlas = `${atlas.face.family} ${atlas.metrics.emSize}px, ${atlas.glyphs.length} glyphs, ${atlas.atlas.width}x${atlas.atlas.height}`;
       const image = new Image();
-      image.src = asset('atlas.png');
+      image.src = new URL('assets/atlas.png', document.baseURI).href;
       return image.decode().then(() => {
         texture = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -254,6 +262,7 @@ function boot() {
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         field = fieldGlyphs(atlas);
+        chapterThree = buildChapterThree(atlas);
         resolveTask(readiness, 'atlas');
       });
     })
@@ -329,10 +338,12 @@ function boot() {
     const near = (index) => Math.max(0, Math.min(1, 1 - Math.abs(state.progress - index) / 0.6));
 
     const weightAlpha = near(2);
-    if (weightAlpha > 0.01) {
-      for (let index = 0; index < 5; index += 1) {
-        const width = 26 + index * 26;
-        pushQuad(out, -720 + index * 290, -380, -3600, width, 760, index === 4 ? SIGNAL : PAPER, weightAlpha * (0.55 + index * 0.08));
+    if (weightAlpha > 0.01 && chapterThree) {
+      const { join } = chapterThree;
+      const seamT = Math.sin(performance.now() / 1700) * 0.5 + 0.5;
+      const light = seamLight(seamT);
+      if (light > 0.02) {
+        pushQuad(out, join.seam.x + seamAt(seamT) - join.seam.width / 2, join.seam.y - join.seam.height / 2 + 40, join.seam.z, join.seam.width, join.seam.height, SIGNAL, weightAlpha * light);
       }
     }
 
@@ -366,9 +377,28 @@ function boot() {
     return out;
   }
 
-  function textVertex(out, x, y, z, u, v, fill, color, alpha) {
+  function textVertex(out, x, y, z, u, v, fill, weight, color, alpha) {
     const [r, g, b] = color;
-    out.push(x, y, z, u, v, fill, r, g, b, alpha);
+    out.push(x, y, z, u, v, fill, weight, r, g, b, alpha);
+  }
+
+  function pushGlyph(out, glyph, fill, weight, color, alpha) {
+    textVertex(out, glyph.x, glyph.y, glyph.z, glyph.u0, glyph.v0, fill, weight, color, alpha);
+    textVertex(out, glyph.x + glyph.w, glyph.y, glyph.z, glyph.u1, glyph.v0, fill, weight, color, alpha);
+    textVertex(out, glyph.x + glyph.w, glyph.y + glyph.h, glyph.z, glyph.u1, glyph.v1, fill, weight, color, alpha);
+    textVertex(out, glyph.x, glyph.y, glyph.z, glyph.u0, glyph.v0, fill, weight, color, alpha);
+    textVertex(out, glyph.x + glyph.w, glyph.y + glyph.h, glyph.z, glyph.u1, glyph.v1, fill, weight, color, alpha);
+    textVertex(out, glyph.x, glyph.y + glyph.h, glyph.z, glyph.u0, glyph.v1, fill, weight, color, alpha);
+  }
+
+  function buildChapterThree(atlasRef) {
+    const wall = familyWall(atlasRef, { size: 300, z: -3700 });
+    const join = joinForms({ size: 420, z: -3750 });
+    const left = layoutFor(atlasRef, join.left.char, { size: join.left.size });
+    const right = layoutFor(atlasRef, join.right.char, { size: join.right.size });
+    const plate = transliterationPlate({ size: 46, z: -3600 });
+    const plateLayout = layoutFor(atlasRef, plate.text, { size: plate.size });
+    return { wall, join, left, right, plate, plateLayout };
   }
 
   /** The field wall's glyph quads, as the text program's packed vertices. */
@@ -380,12 +410,31 @@ function boot() {
     for (const quad of field) {
       const fade = alpha * (quad.resolve === 0 ? 0.5 : 0.24 + quad.resolve * 0.5);
       const [r, g, b] = quad.column % 5 === 0 ? SIGNAL : PAPER;
-      textVertex(out, quad.x, quad.y, quad.z, quad.u0, quad.v0, quad.resolve, [r, g, b], fade);
-      textVertex(out, quad.x + quad.w, quad.y, quad.z, quad.u1, quad.v0, quad.resolve, [r, g, b], fade);
-      textVertex(out, quad.x + quad.w, quad.y + quad.h, quad.z, quad.u1, quad.v1, quad.resolve, [r, g, b], fade);
-      textVertex(out, quad.x, quad.y, quad.z, quad.u0, quad.v0, quad.resolve, [r, g, b], fade);
-      textVertex(out, quad.x + quad.w, quad.y + quad.h, quad.z, quad.u1, quad.v1, quad.resolve, [r, g, b], fade);
-      textVertex(out, quad.x, quad.y + quad.h, quad.z, quad.u0, quad.v1, quad.resolve, [r, g, b], fade);
+      pushGlyph(out, quad, quad.resolve, 0, [r, g, b], fade);
+    }
+    return out;
+  }
+
+  /** Chapter 3: the five-weight wall, two forms and a seam, the transliteration. */
+  function weightVerts(state) {
+    const alpha = Math.max(0, Math.min(1, 1 - Math.abs(state.progress - 2) / 0.6));
+    if (alpha <= 0.01 || !chapterThree) return [];
+    const out = [];
+    const { wall, join, left, right, plate, plateLayout } = chapterThree;
+    for (const column of wall.columns) {
+      const color = column.index === wall.columns.length - 1 ? SIGNAL : PAPER;
+      for (const glyph of column.quads) {
+        pushGlyph(out, glyph, 1, column.shift, color, alpha * 0.9);
+      }
+    }
+    for (const glyph of left.glyphs) {
+      pushGlyph(out, { ...glyph, x: join.left.x + glyph.x, y: join.left.y + glyph.y, z: join.left.z }, 1, 0, PAPER, alpha);
+    }
+    for (const glyph of right.glyphs) {
+      pushGlyph(out, { ...glyph, x: join.right.x + glyph.x, y: join.right.y + glyph.y, z: join.right.z }, 1, 0, PAPER, alpha);
+    }
+    for (const glyph of plateLayout.glyphs) {
+      pushGlyph(out, { ...glyph, x: plate.x + glyph.x, y: plate.y + glyph.y, z: plate.z }, 1, 0, SIGNAL, alpha * 0.85);
     }
     return out;
   }
@@ -490,16 +539,18 @@ function boot() {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.uniform1i(text.atlas, 0);
-    const stride = 10 * 4;
+    const stride = 11 * 4;
     gl.vertexAttribPointer(text.position, 3, gl.FLOAT, false, stride, 0);
     gl.vertexAttribPointer(text.uv, 2, gl.FLOAT, false, stride, 3 * 4);
     gl.vertexAttribPointer(text.fill, 1, gl.FLOAT, false, stride, 5 * 4);
-    gl.vertexAttribPointer(text.color, 4, gl.FLOAT, false, stride, 6 * 4);
+    gl.vertexAttribPointer(text.weight, 1, gl.FLOAT, false, stride, 6 * 4);
+    gl.vertexAttribPointer(text.color, 4, gl.FLOAT, false, stride, 7 * 4);
     gl.enableVertexAttribArray(text.position);
     gl.enableVertexAttribArray(text.uv);
     gl.enableVertexAttribArray(text.fill);
+    gl.enableVertexAttribArray(text.weight);
     gl.enableVertexAttribArray(text.color);
-    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 10);
+    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 11);
   }
 
   function resize() {
@@ -531,6 +582,8 @@ function boot() {
     drawSolid(flat, viewProj);
     const glyphs = fieldVerts(state);
     drawText(glyphs, viewProj);
+    const weights = weightVerts(state);
+    drawText(weights, viewProj);
     const volume = counterVerts(state);
     drawSolid(volume, viewProj);
 
@@ -539,7 +592,7 @@ function boot() {
     drawSolid(overlayQuads(state), overlayMatrix);
     gl.enable(gl.DEPTH_TEST);
 
-    lastQuads = flat.length / 42 + volume.length / 42 + glyphs.length / 60;
+    lastQuads = flat.length / 42 + volume.length / 42 + (glyphs.length + weights.length) / 66;
     hooks.frames += 1;
   }
 

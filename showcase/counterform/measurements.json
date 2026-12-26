@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T02:40:36.738Z",
+    "measuredAt": "2026-12-26T02:43:08.613Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "3914cf820c0898860301cb8fd0bd2cc6e09fc54c35221c79c15afae1e07e007f"
+    "bundleSha256": "f0e40b54f0db566fa429379567e29383e5f8a68ff850e86bcd221fabd3baf86b"
   },
   "rows": {
     "first-frame": {
@@ -76,6 +76,77 @@
       "sampleSeconds": 5,
       "samples": 300,
       "max": 16.8
+    },
+    "bundle": {
+      "bytes": 209793,
+      "files": [
+        {
+          "file": "showcase/counterform/assets/atlas.json",
+          "raw": 16314,
+          "brotli": 1581
+        },
+        {
+          "file": "showcase/counterform/assets/atlas.LICENSE.txt",
+          "raw": 327,
+          "brotli": 184
+        },
+        {
+          "file": "showcase/counterform/assets/atlas.png",
+          "raw": 221280,
+          "brotli": 178234
+        },
+        {
+          "file": "showcase/counterform/atlas.js",
+          "raw": 3772,
+          "brotli": 1343
+        },
+        {
+          "file": "showcase/counterform/counter.js",
+          "raw": 3400,
+          "brotli": 1188
+        },
+        {
+          "file": "showcase/counterform/dist/counterform.js",
+          "raw": 31359,
+          "brotli": 10749
+        },
+        {
+          "file": "showcase/counterform/fonts.js",
+          "raw": 3775,
+          "brotli": 1208
+        },
+        {
+          "file": "showcase/counterform/index.html",
+          "raw": 9356,
+          "brotli": 2252
+        },
+        {
+          "file": "showcase/counterform/journey.js",
+          "raw": 9877,
+          "brotli": 2775
+        },
+        {
+          "file": "showcase/counterform/ligature.js",
+          "raw": 2191,
+          "brotli": 853
+        },
+        {
+          "file": "showcase/counterform/main.js",
+          "raw": 28572,
+          "brotli": 7006
+        },
+        {
+          "file": "showcase/counterform/stroke.js",
+          "raw": 3532,
+          "brotli": 1307
+        },
+        {
+          "file": "showcase/counterform/weight.js",
+          "raw": 2951,
+          "brotli": 1113
+        }
+      ],
+      "raw": 336706
     }
   }
 }
