@@ -112,6 +112,7 @@ function fixture(site, { rows = {}, environment = {}, visual = null, reviewEnvir
       'ink-structure': { pass: true, measured: 'ink 4.20-6.17%, edge 0 px', target: '1.5-14% ink, 0 edge' },
       'contrast-on-surface': { pass: true, measured: 'min 19.08:1', target: '>= 4.5:1' },
       'frame-pacing': { pass: true, measured: 'p95 17.1 ms, max 22.4 ms', target: '0 over 33 ms' },
+      'canvas-visibility': { pass: true, measured: 'min 2.15% of viewport (10 states)', target: '>= 1.5% of viewport at 3:1' },
     },
     states: {},
     files: [],
@@ -121,19 +122,20 @@ function fixture(site, { rows = {}, environment = {}, visual = null, reviewEnvir
 
 const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
-test('the parity page carries the twenty-one rows and both columns', () => {
+test('the parity page carries the twenty-two rows and both columns', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 21, 'twenty-one target rows');
+  assert.equal(rows.length, 22, 'twenty-two target rows');
   assert.equal(rows[0].target, 'First interactive frame, mid-tier laptop, cold cache');
   assert.equal(rows[6].target, 'Ink structure');
   assert.equal(rows[7].target, 'Contrast on surface');
-  assert.equal(rows[8].target, 'Frame pacing across transitions');
-  assert.equal(rows[10].target, 'Asset bytes before first frame');
-  assert.equal(rows[11].target, 'Chapter text fallback');
-  assert.equal(rows[17].target, 'Audio');
-  assert.equal(rows[18].target, 'Stage pinned');
-  assert.equal(rows[19].target, 'Wheel steps');
-  assert.equal(rows[20].target, 'Touch steps');
+  assert.equal(rows[8].target, 'Canvas visibility');
+  assert.equal(rows[9].target, 'Frame pacing across transitions');
+  assert.equal(rows[11].target, 'Asset bytes before first frame');
+  assert.equal(rows[12].target, 'Chapter text fallback');
+  assert.equal(rows[18].target, 'Audio');
+  assert.equal(rows[19].target, 'Stage pinned');
+  assert.equal(rows[20].target, 'Wheel steps');
+  assert.equal(rows[21].target, 'Touch steps');
   assert.deepEqual(rows.map((row) => row.id), ROW_IDS);
   assert.match(rows[0].hybrid, /1600 ms/);
   assert.match(rows[0].canvas, /2200 ms/);
@@ -141,7 +143,8 @@ test('the parity page carries the twenty-one rows and both columns', () => {
   assert.match(rows.find((row) => row.id === 'bundle').canvas, /260 KB total/);
   assert.match(rows[6].hybrid, /outer 1% band/);
   assert.match(rows[7].hybrid, /4\.5:1/);
-  assert.match(rows[8].hybrid, /over 33 ms/);
+  assert.match(rows[8].hybrid, /1\.5 percent/);
+  assert.match(rows[9].hybrid, /over 33 ms/);
   assert.match(rows.find((row) => row.id === 'stage-pinned').hybrid, /stage top constant/);
   assert.match(rows.find((row) => row.id === 'wheel-step').canvas, /at most 1/);
   assert.match(rows.find((row) => row.id === 'touch-step').canvas, /90 px or more/);
@@ -169,7 +172,7 @@ test('a counterform fixture at the bar exits 0 and prints values against targets
     assert.equal(result.code, 0, result.all);
     assert.match(result.stdout, /first-frame\s+2100 ms\s+<= 2200 ms\s+ok/);
     assert.match(result.stdout, /bundle\s+250000 B\s+<= 260000 B\s+ok/);
-    assert.match(result.stdout, /ok - verify-site --check counterform \(19 rows\)/);
+    assert.match(result.stdout, /ok - verify-site --check counterform \(20 rows\)/);
     assert.equal(ascii(result.all), result.all, 'the checker prints ASCII only');
   } finally {
     data.remove();
@@ -491,7 +494,7 @@ test('the pixel rows are carried by a page that ships a capture set', () => {
   // passing them by accident.
   const page = readFileSync(PARITY, 'utf8');
   assert.match(page, /Counterform carries all three today/);
-  assert.match(page, /Dry Lake and Interval owe a capture/);
+  assert.match(page, /Counterform carries canvas-visibility/);
   const lake = fixture('dry-lake', { rows: { 'first-frame': { value: 1500, unit: 'ms' }, 'idle-p95': { value: 3.5, unit: 'ms' }, 'reduced-motion': { pass: true, idleRaf: 0, staticFrames: 1, travel: false } } });
   try {
     const result = run(['--check', 'dry-lake', '--measurements', lake.file]);
