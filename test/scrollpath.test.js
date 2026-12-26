@@ -197,9 +197,9 @@ test('wheelInertia normalizes delta modes and decays to rest', () => {
   assert.equal(pixel.delta, 100);
   assert.equal(pixel.decay, 0.9);
   near(pixel.velocity, 0.1, 1e-12);
-  assert.equal(wheelInertia(3, 'line').delta, 48);
+  assert.equal(wheelInertia(3, 'line').delta, 120, 'three lines at 40 px each');
   assert.equal(wheelInertia(1, 'page').delta, 1000);
-  assert.equal(wheelInertia(100, 'line', { wheelMultiplier: 2 }).delta, 3200);
+  assert.equal(wheelInertia(100, 'line', { wheelMultiplier: 2 }).delta, 8000);
   assert.equal(wheelInertia(100, 'pixel', { wheelMultiplier: 9, tier: 'low' }).delta, 100);
   assert.equal(wheelInertia(-100).velocity, -0.1);
 

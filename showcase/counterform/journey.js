@@ -14,6 +14,20 @@ export const SUBSTEP_NS = SUBSTEP_MS * 1000000;
 export const TWEEN_MS = 520;
 export const DRIFT = Object.freeze({ amplitude: 0.045, periodMs: 24000 });
 
+// The wheel contract from
+// reports\2026-12-25-proscenium-research-16-scroll-wheel-input.md section 2: a full notch steps at
+// once, a stream accumulates to one step of 120 px, one gesture yields one step under a 500 ms
+// lock, and a 120 ms quiet ends a gesture. Time is the journey's own clock, so no wall clock is
+// read and the same sequence of deltas always lands on the same chapter.
+export const WHEEL = Object.freeze({
+  notchPx: 90,
+  notchGapMs: 60,
+  floorPx: 120,
+  settleMs: 120,
+  lockMs: 500,
+  clampPx: 200,
+});
+
 export const CHAPTERS = Object.freeze([
   Object.freeze({
     id: 'one-glyph',
@@ -82,6 +96,7 @@ export function createJourney(options = {}) {
     steps: 0,
     driftMs: 0,
     chapter: 0,
+    wheel: { acc: 0, lastAtMs: null, lockUntilMs: 0 },
   };
 }
 
@@ -122,16 +137,48 @@ export function end(state) {
 }
 
 /**
- * Wheel steps one chapter per notch, after a 40 px of travel so a trackpad's
- * small deltas do not skip a chapter. Returns the signed step taken.
+ * One wheel event of clamped CSS pixels, at the journey's own clock. A notch of 90 px or more
+ * after a 60 ms gap steps immediately; anything else accumulates and steps once at 120 px; the
+ * 500 ms lock covers the step, and the intent it banks is spent rather than saved, so one gesture
+ * yields one step and a held repeat steps no faster than the lock. Returns the signed step taken.
  */
 export function wheel(state, deltaY) {
-  const travel = Number(deltaY) || 0;
-  if (Math.abs(travel) < 4) return 0;
-  const direction = travel > 0 ? 1 : -1;
+  const raw = Number(deltaY) || 0;
+  const px = Math.min(WHEEL.clampPx, Math.max(-WHEEL.clampPx, raw));
+  const at = state.elapsedUs / 1000;
+  const w = state.wheel ?? (state.wheel = { acc: 0, lastAtMs: null, lockUntilMs: 0 });
+  const gap = w.lastAtMs === null ? Infinity : at - w.lastAtMs;
+  w.lastAtMs = at;
+
+  // A 120 ms quiet ends the gesture, and what it left behind is not carried into the next one.
+  if (gap >= WHEEL.settleMs) w.acc = 0;
+  // A lock that has run out takes its banked intent with it.
+  if (w.lockUntilMs > 0 && at >= w.lockUntilMs) {
+    w.acc = 0;
+    w.lockUntilMs = 0;
+  }
+  if (at < w.lockUntilMs) {
+    w.acc += px;
+    return 0;
+  }
+  if (Math.abs(px) >= WHEEL.notchPx && gap >= WHEEL.notchGapMs) {
+    return stepFromWheel(state, px > 0 ? 1 : -1, at);
+  }
+  if (w.acc !== 0 && Math.sign(px) !== Math.sign(w.acc)) w.acc = 0;
+  w.acc += px;
+  if (Math.abs(w.acc) >= WHEEL.floorPx) {
+    return stepFromWheel(state, w.acc > 0 ? 1 : -1, at);
+  }
+  return 0;
+}
+
+function stepFromWheel(state, direction, at) {
   const before = state.target;
   stepChapter(state, direction);
-  return state.target === before ? 0 : direction;
+  if (state.target === before) return 0;
+  state.wheel.acc = 0;
+  state.wheel.lockUntilMs = at + WHEEL.lockMs;
+  return direction;
 }
 
 /** Touch drag steps one chapter per 90 CSS px of horizontal travel. */

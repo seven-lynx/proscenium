@@ -200,3 +200,83 @@ test('main draws only through mayDrawFirstFrame and reports a renderer', () => {
   assert.equal(/canvas\.getContext\('webgl2'/.test(source), true);
   assert.equal(/requestAnimationFrame/.test(source), true);
 });
+
+test('a four-event 8 px burst moves no chapter', () => {
+  const state = createJourney({ reducedMotion: true });
+  const results = [];
+  for (let index = 0; index < 4; index += 1) {
+    results.push(wheel(state, 8));
+    advance(state, 33);
+  }
+  assert.deepEqual(results, [0, 0, 0, 0], 'no event of the burst steps');
+  assert.equal(state.target, 0, 'the chapter is still the first');
+  advance(state, 200);
+  assert.equal(state.target, 0, 'the gesture settled without stepping');
+});
+
+test('one 120 px notch moves exactly one chapter', () => {
+  const state = createJourney({ reducedMotion: true });
+  advance(state, 100);
+  assert.equal(wheel(state, 120), 1, 'the notch steps on arrival');
+  assert.equal(chapterAt(state.target), 1);
+  assert.equal(wheel(state, 120), 0, 'a second notch inside the lock does not step');
+  advance(state, TWEEN_MS);
+  assert.equal(state.progress, 1);
+});
+
+test('the recorded 31-event 400 px flick moves at most one chapter', () => {
+  const state = createJourney({ reducedMotion: true });
+  const shape = [6, 20, 10, 16, 8, 18, 12, 14];
+  const raw = Array.from({ length: 31 }, (_, index) => shape[index % shape.length]);
+  const sum = raw.reduce((left, right) => left + right, 0);
+  const flick = raw.map((value) => Math.round((value * 400) / sum));
+  let drift = 400 - flick.reduce((left, right) => left + right, 0);
+  for (let index = 0; drift !== 0; index = (index + 1) % flick.length) {
+    const move = drift > 0 ? 1 : -1;
+    flick[index] += move;
+    drift -= move;
+  }
+  assert.equal(flick.reduce((left, right) => left + right, 0), 400);
+  let steps = 0;
+  for (const delta of flick) {
+    if (wheel(state, delta) !== 0) steps += 1;
+    advance(state, 16);
+  }
+  assert.equal(steps, 1, 'the whole flick is one step, not one per event');
+  advance(state, 200);
+  assert.equal(state.target, 1, 'the flick lands one chapter on');
+});
+
+test('a direction change resets the travel instead of stepping', () => {
+  const state = createJourney({ reducedMotion: true });
+  setChapter(state, 1);
+  assert.equal(wheel(state, 80), 0, '80 px is under the floor');
+  advance(state, 16);
+  assert.equal(wheel(state, -30), 0, 'the flip discards the 80 px and starts again');
+  advance(state, 16);
+  assert.equal(wheel(state, -30), 0, '-60 px from the flip is still under the floor');
+  advance(state, 16);
+  assert.equal(state.target, 1, 'nothing stepped through the flip');
+  assert.equal(wheel(state, -60), -1, 'the reverse gesture reaches the floor from its own start');
+  advance(state, TWEEN_MS);
+  assert.equal(state.target, 0);
+});
+
+test('a held repeat steps once per lock, never once per event', () => {
+  const state = createJourney({ reducedMotion: true });
+  const changes = [];
+  let last = state.target;
+  for (let index = 0; index < 24; index += 1) {
+    wheel(state, 30);
+    advance(state, 50);
+    if (state.target !== last) {
+      changes.push(state.elapsedUs / 1000);
+      last = state.target;
+    }
+  }
+  assert.ok(changes.length >= 1, 'a held repeat does move the journey');
+  assert.ok(changes.length <= Math.ceil((50 * 24) / 500) + 1, `steps ${changes.length} stay under the lock ceiling`);
+  for (let index = 1; index < changes.length; index += 1) {
+    assert.ok(changes[index] - changes[index - 1] >= 500, `step at ${changes[index]} ms is a lock after ${changes[index - 1]} ms`);
+  }
+});

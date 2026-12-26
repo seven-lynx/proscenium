@@ -355,29 +355,70 @@ export async function probeShowcase(cdp, base) {
 // ---- counterform: wheel-step ------------------------------------------------------------
 
 const WHEEL = { lockMs: 500, quietMs: 120 };
+// Read a shape only after its tween has landed: chapter follows progress, and progress needs the full
+// 520 ms tween before it rounds onto the next whole chapter.
+const SETTLE_READ_MS = 700;
 
 async function counterformState(cdp) {
-  return evaluate(cdp, '(() => { const s = window.__CF__.state(); return { chapter: s.chapter, progress: s.progress }; })()', 'counterform state');
+  return evaluate(cdp, '(() => { const s = window.__CF__.state(); return { chapter: s.chapter, progress: s.progress, steps: s.steps }; })()', 'counterform state');
 }
 
-async function resetJourney(cdp) {
+async function resetJourney(cdp, from = 0) {
   // A quiet longer than the settle window and the lock, so the next shape starts a new gesture.
-  await evaluate(cdp, 'window.__CF__.setChapter(0)', 'reset chapter');
+  await evaluate(cdp, `window.__CF__.setChapter(${from})`, 'reset chapter');
   await sleep(WHEEL.lockMs + WHEEL.quietMs + 80);
-  await waitFor(cdp, 'Math.abs(window.__CF__.state().progress) < 1e-6', 5000, 'chapter zero settled');
+  await waitFor(cdp, `window.__CF__.state().chapter === ${from}`, 5000, 'chapter settled');
+  await evaluate(cdp, 'window.__WHEEL_LOG__ = []; true', 'clear wheel log');
+}
+
+/**
+ * What the page's own listener saw, so a shape that did not move the journey says whether the
+ * input arrived at all: a run whose events never reached the page is a broken probe, not a pass.
+ */
+async function wheelLog(cdp) {
+  const log = await evaluate(cdp, 'window.__WHEEL_LOG__ || []', 'wheel log');
+  const gaps = [];
+  for (let index = 1; index < log.length; index += 1) gaps.push(log[index].t - log[index - 1].t);
+  gaps.sort((left, right) => left - right);
+  return {
+    events: log.length,
+    px: Number(log.reduce((sum, entry) => sum + (Number(entry.y) || 0), 0).toFixed(2)),
+    modes: [...new Set(log.map((entry) => entry.mode))],
+    medianGapMs: gaps.length === 0 ? 0 : Number(gaps[Math.floor(gaps.length / 2)].toFixed(2)),
+  };
 }
 
 async function wheel(cdp, deltaY, { x = 720, y = 450, wait = 0 } = {}) {
+  // CDP carries a wheel delta in device pixels and the page sees it divided by the device scale
+  // factor: at DPR 1.75 a dispatched 120 arrives as 68.57 without this, and as 120 with it. The
+  // probe scales up so the page sees the CSS pixels a real wheel reports.
   await cdp.send('Input.dispatchMouseEvent', {
     type: 'mouseWheel',
     x,
     y,
     deltaX: 0,
-    deltaY,
+    deltaY: Math.round(deltaY * VIEWPORT.dpr),
     modifiers: 0,
     pointerType: 'mouse',
   });
   if (wait > 0) await sleep(wait);
+}
+
+/**
+ * Send a sequence at a fixed cadence without waiting for each acknowledgement: the CDP round
+ * trip is 10 to 20 ms, and awaiting it would stretch a 16 ms flick to 40 ms an event and make the
+ * recorded shape a fiction. Messages are ordered on the socket, so the page sees the cadence.
+ */
+async function dispatchSequence(cdp, deltas, gapMs) {
+  const started = Date.now();
+  const sent = [];
+  for (let index = 0; index < deltas.length; index += 1) {
+    const due = started + index * gapMs;
+    const pause = due - Date.now();
+    if (pause > 0) await sleep(pause);
+    sent.push(wheel(cdp, deltas[index]));
+  }
+  await Promise.all(sent);
 }
 
 export async function probeCounterform(cdp, base) {
@@ -386,50 +427,70 @@ export async function probeCounterform(cdp, base) {
   await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 25000, 'counterform first frame');
   await waitFor(cdp, 'window.__CF__.ready && window.__CF__.ready()', 20000, 'counterform ready registry');
   const renderer = await assertGpu(cdp, 'window.__CF__.renderer');
+  // The journey's own clock, so a step count can be read against the time the page had.
+  const clockBefore = await counterformState(cdp);
+  const wallBefore = Date.now();
+  await sleep(1000);
+  const clockAfter = await counterformState(cdp);
+  const clockMs = (clockAfter.steps - clockBefore.steps) * 4;
+  const wallMs = Date.now() - wallBefore;
+  const clockRate = Number((clockMs / wallMs).toFixed(3));
+  await evaluate(cdp, `(() => {
+    window.__WHEEL_LOG__ = [];
+    window.addEventListener('wheel', (event) => {
+      window.__WHEEL_LOG__.push({ t: event.timeStamp, y: event.deltaY, x: event.deltaX, mode: event.deltaMode, ctrl: event.ctrlKey });
+    }, { passive: true, capture: true });
+    return true;
+  })()`, 'wheel log listener');
 
   const shapes = [];
 
   // Four 8 px events: below the floor, so nothing moves.
   await resetJourney(cdp);
-  for (let index = 0; index < 4; index += 1) await wheel(cdp, 8, { wait: 33 });
-  await sleep(WHEEL.lockMs);
+  await dispatchSequence(cdp, [8, 8, 8, 8], 33);
+  await sleep(SETTLE_READ_MS);
   const burst = await counterformState(cdp);
-  shapes.push({ name: 'burst', events: 4, detail: '4 x 8 px, 33 ms apart', steps: burst.chapter, expected: '0' });
+  shapes.push({ name: 'burst', events: 4, detail: '4 x 8 px, 33 ms apart', steps: burst.chapter, progress: burst.progress, saw: await wheelLog(cdp), expected: '0' });
 
   // One 120 px notch: one chapter, immediately.
   await resetJourney(cdp);
   await wheel(cdp, 120);
-  await sleep(80);
+  await sleep(SETTLE_READ_MS);
   const notch = await counterformState(cdp);
-  shapes.push({ name: 'notch', events: 1, detail: '1 x 120 px', steps: notch.chapter, expected: '1' });
+  shapes.push({ name: 'notch', events: 1, detail: '1 x 120 px', steps: notch.chapter, progress: notch.progress, saw: await wheelLog(cdp), expected: '1' });
 
-  // The recorded flick: 31 events, 6 to 20 px, about 16 ms apart, 400 px in total.
+  // The recorded flick: 31 events, 5 to 20 px, about 16 ms apart, 400 px in total.
   await resetJourney(cdp);
-  for (const delta of FLICK) await wheel(cdp, delta, { wait: 16 });
-  await sleep(WHEEL.lockMs);
+  await dispatchSequence(cdp, FLICK, 16);
+  await sleep(SETTLE_READ_MS);
   const flick = await counterformState(cdp);
   shapes.push({
     name: 'flick',
     events: FLICK.length,
-    detail: `${FLICK.length} events, ${Math.min(...FLICK)} to ${Math.max(...FLICK)} px, 16 ms apart, ${FLICK.reduce((l, r) => l + r, 0)} px`,
+    detail: `${FLICK.length} events, ${Math.min(...FLICK)} to ${Math.max(...FLICK)} px, 16 ms apart`,
     steps: flick.chapter,
-    expected: '<= 1',
+    progress: flick.progress,
+    saw: await wheelLog(cdp),
+    expected: '1',
   });
 
-  // A direction change resets: 60 px down then 60 px up is no intent.
-  await resetJourney(cdp);
-  for (const delta of [60, 60, 60, -60, -60, -60]) await wheel(cdp, delta, { wait: 33 });
-  await sleep(WHEEL.lockMs);
+  // A direction change resets the travel: 80 px down, then 30, 30 and 80 px up. The signed sum is
+  // -60 px and would move nothing; the reset makes the reverse gesture start at zero, reach the
+  // 120 px floor and take exactly one chapter back. The sizes leave a margin over the floor,
+  // because a CDP delta at DPR 1.75 loses up to half a pixel to rounding.
+  await resetJourney(cdp, 2);
+  await dispatchSequence(cdp, [80, -30, -30, -80], 33);
+  await sleep(SETTLE_READ_MS);
   const reverse = await counterformState(cdp);
-  shapes.push({ name: 'reverse', events: 6, detail: '3 x 60 px down, 3 x 60 px up, 33 ms apart', steps: reverse.chapter, expected: '0' });
+  shapes.push({ name: 'reverse', events: 4, detail: '80 px down, then 30, 30, 80 px up from chapter 3', steps: 2 - reverse.chapter, progress: reverse.progress, saw: await wheelLog(cdp), expected: '1 back' });
 
   // A held repeat: 30 px every 50 ms for 24 events. One step per lock at most, so at least one
   // and never more than the lock allows.
   await resetJourney(cdp);
   const heldEvents = 24;
   const heldSpan = 50 * (heldEvents - 1);
-  for (let index = 0; index < heldEvents; index += 1) await wheel(cdp, 30, { wait: 50 });
-  await sleep(WHEEL.quietMs + 60);
+  await dispatchSequence(cdp, Array.from({ length: heldEvents }, () => 30), 50);
+  await sleep(SETTLE_READ_MS);
   const held = await counterformState(cdp);
   const heldCeiling = Math.ceil(heldSpan / WHEEL.lockMs) + 1;
   shapes.push({
@@ -437,20 +498,23 @@ export async function probeCounterform(cdp, base) {
     events: heldEvents,
     detail: `${heldEvents} x 30 px, 50 ms apart, ${heldSpan} ms`,
     steps: held.chapter,
+    progress: held.progress,
+    saw: await wheelLog(cdp),
     expected: `1..${heldCeiling}`,
   });
 
   const byName = Object.fromEntries(shapes.map((shape) => [shape.name, shape.steps]));
   const pass = byName.burst === 0
     && byName.notch === 1
-    && byName.flick <= 1
-    && byName.reverse === 0
+    && byName.flick === 1
+    && byName.reverse === 1
     && byName.repeat >= 1
     && byName.repeat <= heldCeiling;
   return {
     row: 'wheel-step',
     renderer,
     pass,
+    clockRate,
     burst: byName.burst,
     notch: byName.notch,
     flick: byName.flick,
@@ -499,9 +563,10 @@ function print(site, result) {
     lines.push(`stage-pinned  spread ${result.stageTopSpread} px over ${result.samples.length} offsets, range ${result.start} + ${result.length}, progress first ${result.progressFirst} last ${result.progressEnd}  ${result.pass ? 'ok' : 'FAIL'}`);
   } else {
     for (const shape of result.shapes) {
-      lines.push(`  ${shape.name.padEnd(10)}${shape.detail.padEnd(46)}${String(shape.steps).padStart(2)} steps  expected ${shape.expected}`);
+      lines.push(`  ${shape.name.padEnd(10)}${shape.detail.padEnd(46)}${String(shape.steps).padStart(2)} chapter(s)  saw ${shape.saw.events} events / ${shape.saw.px} px / ${shape.saw.medianGapMs} ms median  progress ${Number(shape.progress).toFixed(3)}`);
     }
     lines.push(`wheel-step  burst ${result.burst} notch ${result.notch} flick ${result.flick} reverse ${result.reverse} repeat ${result.repeat.steps} of ${result.repeat.ceiling}  ${result.pass ? 'ok' : 'FAIL'}`);
+    lines.push(`journey clock ${result.clockRate} ms per wall ms (1.000 is a clock that tracks the wall)`);
   }
   lines.push(`${''.padEnd(width)}exit ${result.pass ? 0 : 1}`);
   return lines.join('\n');

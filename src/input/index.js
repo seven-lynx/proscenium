@@ -2,9 +2,11 @@
 // Pointer state tracks position, drag, velocity, wheel and two-pointer pinch. The DOM stays
 // the accessible control surface: wheel and pointer listeners are passive and never prevent default.
 
+import { WHEEL_LINE_PX, WHEEL_PAGE_PX } from "./wheel.js";
+
 const DRAG_THRESHOLD = 3;
-const LINE_PIXELS = 16;
-const PAGE_FALLBACK = 800;
+const LINE_PIXELS = WHEEL_LINE_PX;
+const PAGE_FALLBACK = WHEEL_PAGE_PX;
 
 const finite = (value, fallback) => {
   const number = Number(value);

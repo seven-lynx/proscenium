@@ -38,6 +38,7 @@ import {
 } from './controls.js';
 import { createAnnouncer, mirrorState } from './shell.js';
 import { chapterFromState, commitChapter, initialChapter } from './links.js';
+import { normalizeWheel } from '../../src/input/wheel.js';
 import { planFor, startTier } from './tiers.js';
 import { attemptFromStorage, cardFor, createBoundary, handleError, retry as retryBoundary } from './restore.js';
 
@@ -756,7 +757,9 @@ function boot() {
 
   window.addEventListener('wheel', (event) => {
     if (!canDraw()) return;
-    if (wheel(journey, event.deltaY) !== 0) event.preventDefault();
+    const delta = normalizeWheel(event, { viewport: window.innerHeight });
+    if (!delta) return;
+    if (wheel(journey, delta.y) !== 0) event.preventDefault();
   }, { passive: false });
 
   let dragX = null;

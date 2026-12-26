@@ -103,7 +103,7 @@ test('wheel normalizes delta modes to pixels on a passive listener without preve
 
   const line = { deltaMode: 1, deltaX: 0, deltaY: 3, deltaZ: 0 };
   target.dispatch('wheel', line);
-  assert.deepEqual({ ...pointer.wheel }, { deltaX: 0, deltaY: 48, deltaZ: 0 });
+  assert.deepEqual({ ...pointer.wheel }, { deltaX: 0, deltaY: 120, deltaZ: 0 }, 'three lines at 40 px each');
 
   const page = { deltaMode: 2, deltaX: 0, deltaY: 2, deltaZ: 0 };
   target.dispatch('wheel', page);
