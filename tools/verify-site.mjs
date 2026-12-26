@@ -45,10 +45,22 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 
+// Each site's shape decides which rows it carries, and the page says what each shape owes:
+// `stage` names a pinned stage (only a page that pins one owes the stage row), `wheel` names a
+// stepped journey (only a page with no document scroll owes the wheel row), and `rows` narrows a
+// bench page to the rows it declares. A shape that owes nothing states it on the page.
 export const SITES = {
-  counterform: { column: 'canvas', shape: 'full-canvas', audio: false },
-  'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false },
-  interval: { column: 'hybrid', shape: 'hybrid', audio: true },
+  showcase: {
+    column: 'hybrid',
+    shape: 'hybrid',
+    audio: false,
+    stage: 'pinned',
+    rows: ['stage-pinned'],
+    record: 'showcase/measurements.json',
+  },
+  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step' },
+  'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false, stage: 'fixed' },
+  interval: { column: 'hybrid', shape: 'hybrid', audio: true, stage: 'stations' },
 };
 
 const ID_RULES = [
@@ -65,11 +77,16 @@ const ID_RULES = [
   ['tier-fallback', /^Tier fallback/],
   ['memory', /^Memory/],
   ['audio', /^Audio/],
+  ['stage-pinned', /^Stage pinned/],
+  ['wheel-step', /^Wheel steps/],
 ];
 
 export const ROW_IDS = ID_RULES.map(([id]) => id);
 
 const PERFORMANCE = new Set(['first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames', 'memory']);
+// Two rows are behavior measured in a real engine rather than time, and a software renderer is
+// no more a measurement of a gesture than it is of a frame.
+const MEASURED = new Set([...PERFORMANCE, 'stage-pinned', 'wheel-step']);
 
 function idOf(target) {
   const rule = ID_RULES.find(([, pattern]) => pattern.test(target.trim()));
@@ -136,6 +153,9 @@ function applicable(site, row) {
   const cell = cellFor(row, site);
   if (row.id === 'audio' && !SITES[site].audio) return false;
   if (row.id === 'shell-twin' && SITES[site].column === 'hybrid') return false;
+  if (row.id === 'stage-pinned' && SITES[site].stage !== 'pinned') return false;
+  if (row.id === 'wheel-step' && SITES[site].wheel !== 'step') return false;
+  if (SITES[site].rows && !SITES[site].rows.includes(row.id)) return false;
   if (/^not applicable\b/i.test(cell) && !/at or under/.test(cell)) return false;
   return true;
 }
@@ -162,6 +182,8 @@ function targetText(id, target, site) {
     case 'tier-fallback': return 'downgrade, never eject';
     case 'memory': return 'flat over 10 minutes';
     case 'audio': return 'no AudioContext before a gesture';
+    case 'stage-pinned': return 'top constant, progress 0 -> 1 over its own range';
+    case 'wheel-step': return '0 / 1 / <= 1 / one back / under the lock';
     default: return 'evidence';
   }
 }
@@ -191,6 +213,12 @@ function measuredText(id, record, site) {
   }
   if (id === 'memory') return `growth ${record.growthMb ?? '?'} MB / ${record.minutes ?? '?'} min`;
   if (id === 'audio') return `pre-gesture ${record.audioContextBeforeGesture === true}, aria-pressed ${record.muteAriaPressed === true}`;
+  if (id === 'stage-pinned') {
+    return `spread ${record.stageTopSpread} px, first ${record.progressFirst}, end ${record.progressEnd}`;
+  }
+  if (id === 'wheel-step') {
+    return `burst ${record.burst}, notch ${record.notch}, flick ${record.flick}, reverse ${record.reverse}, repeat ${record.repeat?.steps ?? '?'}`;
+  }
   return 'recorded';
 }
 
@@ -221,6 +249,22 @@ function evidencePass(id, site, record) {
     ok = record.pass === true;
   } else if (id === 'audio') {
     ok = record.audioContextBeforeGesture === false && record.muteAriaPressed === true;
+  } else if (id === 'stage-pinned') {
+    ok = record.pass === true
+      && Number(record.stageTopSpread) <= 0.5
+      && Math.abs(Number(record.progressFirst)) <= 1e-6
+      && Number(record.progressEnd) >= 0.999
+      && String(record.renderer ?? '') !== '';
+  } else if (id === 'wheel-step') {
+    const repeat = record.repeat ?? {};
+    ok = record.pass === true
+      && Number(record.burst) === 0
+      && Number(record.notch) === 1
+      && Number(record.flick) <= 1
+      && Number(record.reverse) === 1
+      && Number(repeat.steps) >= 1
+      && Number(repeat.steps) <= Number(repeat.ceiling)
+      && String(record.renderer ?? '') !== '';
   }
   return { ok, detail: ok ? '' : 'evidence record does not meet the row' };
 }
@@ -229,7 +273,7 @@ function evaluate(site, row, measurements) {
   const target = targetFor(row, site);
   const record = measurements?.rows?.[row.id];
   const env = measurements?.environment ?? {};
-  if (PERFORMANCE.has(row.id) && record) {
+  if (MEASURED.has(row.id) && record) {
     if (env.kind === 'software-gl') {
       return { state: 'fail', detail: 'software GL is not a performance number', target };
     }
@@ -323,7 +367,8 @@ export function runCli(argv, { root = ROOT } = {}) {
     if (!row) return usage(`${rowId} is not applicable to ${site}`);
     rows = [row];
   }
-  const measurementFile = measurementsPath || path.join(root, 'showcase', site, 'measurements.json');
+  const measurementFile = measurementsPath
+    || path.join(root, ...(SITES[site].record ?? path.join('showcase', site, 'measurements.json')).split('/'));
   let measurements = null;
   if (existsSync(measurementFile)) {
     try {

@@ -6,6 +6,8 @@
 // progress and wheel inertia into a camera framing. Pure numbers only: no three import and no
 // DOM access.
 
+import { WHEEL_LINE_PX } from "../input/wheel.js";
+
 const T = (m) => { throw new TypeError(m); };
 const O = (v) => { if (v === null || typeof v !== 'object' || Array.isArray(v)) T('object'); return v; };
 const N = (v) => { if (typeof v !== 'number' || !Number.isFinite(v)) T('number'); return v; };
@@ -21,8 +23,9 @@ const TIERS = {
 };
 
 // Pixel travel per wheel notch mode, and the travel one path crosses: a pixel delta is 1,
-// a line is 16 px, a page is the whole path, and 1000 px is the span that maps to progress 1.
-const MODES = { pixel: 1, line: 16, page: 1000 };
+// a line is 40 px (the shared convention in ../input/wheel.js), a page is the whole path, and
+// 1000 px is the span that maps to progress 1.
+const MODES = { pixel: 1, line: WHEEL_LINE_PX, page: 1000 };
 const SPAN = 1000;
 const LERP_MIN = 0.01;
 const LERP_MAX = 240;

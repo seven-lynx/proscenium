@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T03:09:21.334Z",
+    "measuredAt": "2026-12-26T04:44:59.711Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "4c991097c589deae0d392fa98dde24c879603a39889f5acf274d87cc44a1ff3a"
+    "bundleSha256": "7f33f48b29f2dd361679e059701f07edd907464f7c64e4041aee30f5d9b37828"
   },
   "rows": {
     "first-frame": {
@@ -78,27 +78,27 @@
       "max": 20.7
     },
     "bundle": {
-      "bytes": 197051,
+      "bytes": 197423,
       "files": [
         {
           "file": "showcase/counterform/index.html",
-          "raw": 11213,
-          "brotli": 2597
+          "raw": 11480,
+          "brotli": 2604
         },
         {
           "file": "showcase/counterform/dist/counterform.js",
-          "raw": 43160,
-          "brotli": 14448
+          "raw": 44194,
+          "brotli": 14809
         },
         {
           "file": "showcase/counterform/assets/atlas.json",
-          "raw": 16346,
-          "brotli": 1588
+          "raw": 16347,
+          "brotli": 1586
         },
         {
           "file": "showcase/counterform/assets/atlas.LICENSE.txt",
-          "raw": 327,
-          "brotli": 184
+          "raw": 331,
+          "brotli": 190
         },
         {
           "file": "showcase/counterform/assets/atlas.png",
@@ -106,7 +106,7 @@
           "brotli": 178234
         }
       ],
-      "raw": 292326
+      "raw": 293632
     },
     "accessibility": {
       "pass": true,
@@ -498,6 +498,106 @@
         }
       ],
       "method": "usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak"
+    },
+    "wheel-step": {
+      "row": "wheel-step",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "pass": true,
+      "clockRate": 0.993,
+      "burst": 0,
+      "notch": 1,
+      "flick": 1,
+      "reverse": 1,
+      "repeat": {
+        "steps": 2,
+        "events": 24,
+        "spanMs": 1150,
+        "ceiling": 4
+      },
+      "shapes": [
+        {
+          "name": "burst",
+          "events": 4,
+          "detail": "4 x 8 px, 33 ms apart",
+          "steps": 0,
+          "progress": 0,
+          "saw": {
+            "events": 4,
+            "px": 32,
+            "modes": [
+              0
+            ],
+            "medianGapMs": 33
+          },
+          "expected": "0"
+        },
+        {
+          "name": "notch",
+          "events": 1,
+          "detail": "1 x 120 px",
+          "steps": 1,
+          "progress": 1,
+          "saw": {
+            "events": 1,
+            "px": 120,
+            "modes": [
+              0
+            ],
+            "medianGapMs": 0
+          },
+          "expected": "1"
+        },
+        {
+          "name": "flick",
+          "events": 31,
+          "detail": "31 events, 5 to 20 px, 16 ms apart",
+          "steps": 1,
+          "progress": 1,
+          "saw": {
+            "events": 30,
+            "px": 404,
+            "modes": [
+              0
+            ],
+            "medianGapMs": 16.3
+          },
+          "expected": "1"
+        },
+        {
+          "name": "reverse",
+          "events": 4,
+          "detail": "80 px down, then 30, 30, 80 px up from chapter 3",
+          "steps": 1,
+          "progress": 1,
+          "saw": {
+            "events": 4,
+            "px": -59.43,
+            "modes": [
+              0
+            ],
+            "medianGapMs": 32.4
+          },
+          "expected": "1 back"
+        },
+        {
+          "name": "repeat",
+          "events": 24,
+          "detail": "24 x 30 px, 50 ms apart, 1150 ms",
+          "steps": 2,
+          "progress": 2,
+          "saw": {
+            "events": 24,
+            "px": 726.86,
+            "modes": [
+              0
+            ],
+            "medianGapMs": 48.2
+          },
+          "expected": "1..4"
+        }
+      ],
+      "measuredAt": "2026-12-26T04:44:59.711Z",
+      "method": "CDP Input.dispatchMouseEvent mouseWheel at the viewport center, one fresh gesture per shape after a 700 ms quiet, chapter read from the page journey"
     }
   }
 }

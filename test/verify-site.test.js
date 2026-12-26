@@ -49,6 +49,22 @@ function measured(overrides = {}) {
     'tier-fallback': { pass: true, redirect: false, twin: true, explained: true },
     memory: { pass: true, minutes: 10, growthMb: 2 },
     audio: { audioContextBeforeGesture: false, muteAriaPressed: true },
+    'stage-pinned': {
+      pass: true,
+      stageTopSpread: 0,
+      progressFirst: 0,
+      progressEnd: 1,
+      renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    },
+    'wheel-step': {
+      pass: true,
+      burst: 0,
+      notch: 1,
+      flick: 1,
+      reverse: 1,
+      repeat: { steps: 2, ceiling: 4 },
+      renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+    },
     ...overrides,
   };
 }
@@ -72,16 +88,20 @@ function fixture(site, { rows = {}, environment = {} } = {}) {
 
 const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
-test('the parity page carries the thirteen rows and both columns', () => {
+test('the parity page carries the fifteen rows and both columns', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 13, 'thirteen target rows');
+  assert.equal(rows.length, 15, 'fifteen target rows');
   assert.equal(rows[0].target, 'First interactive frame, mid-tier laptop, cold cache');
   assert.equal(rows[12].target, 'Audio');
+  assert.equal(rows[13].target, 'Stage pinned');
+  assert.equal(rows[14].target, 'Wheel steps');
   assert.deepEqual(rows.map((row) => row.id), ROW_IDS);
   assert.match(rows[0].hybrid, /1600 ms/);
   assert.match(rows[0].canvas, /2200 ms/);
   assert.match(rows[6].hybrid, /250 KB total/);
   assert.match(rows[6].canvas, /260 KB total/);
+  assert.match(rows[13].hybrid, /stage top constant/);
+  assert.match(rows[14].canvas, /at most 1/);
 });
 
 test('the checker reads a target from the page instead of a constant', () => {
@@ -104,7 +124,7 @@ test('a counterform fixture at the bar exits 0 and prints values against targets
     assert.equal(result.code, 0, result.all);
     assert.match(result.stdout, /first-frame\s+2100 ms\s+<= 2200 ms\s+ok/);
     assert.match(result.stdout, /bundle\s+250000 B\s+<= 260000 B\s+ok/);
-    assert.match(result.stdout, /ok - verify-site --check counterform \(12 rows\)/);
+    assert.match(result.stdout, /ok - verify-site --check counterform \(13 rows\)/);
     assert.equal(ascii(result.all), result.all, 'the checker prints ASCII only');
   } finally {
     data.remove();
@@ -185,6 +205,81 @@ test('the one checker serves dry-lake and interval with their own columns', () =
   } finally {
     interval.remove();
     dryLake.remove();
+  }
+});
+
+test('the showcase carries the stage row alone, and a sliding stage fails it', () => {
+  const bench = fixture('showcase');
+  try {
+    const result = run(['--check', 'showcase', '--measurements', bench.file]);
+    assert.equal(result.code, 0, result.all);
+    assert.match(result.stdout, /stage-pinned\s+spread 0 px, first 0, end 1/);
+    assert.match(result.stdout, /ok - verify-site --check showcase \(1 rows\)/);
+    assert.equal(result.stdout.includes('first-frame'), false, 'a bench page is not on the bar for timing');
+  } finally {
+    bench.remove();
+  }
+
+  const sliding = fixture('showcase', {
+    rows: { 'stage-pinned': { pass: true, stageTopSpread: 262, progressFirst: 0, progressEnd: 1, renderer: 'NVIDIA' } },
+  });
+  try {
+    const result = run(['--check', 'showcase', '--measurements', sliding.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /first unmet row: stage-pinned/);
+    assert.match(result.all, /evidence record does not meet the row/);
+  } finally {
+    sliding.remove();
+  }
+});
+
+test('a wheel row fails on a flick of two chapters and on a software renderer', () => {
+  const twoChapters = fixture('counterform', {
+    rows: { 'wheel-step': { pass: true, burst: 0, notch: 1, flick: 2, reverse: 1, repeat: { steps: 2, ceiling: 4 }, renderer: 'NVIDIA' } },
+  });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'wheel-step', '--measurements', twoChapters.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /first unmet row: wheel-step/);
+  } finally {
+    twoChapters.remove();
+  }
+
+  const software = fixture('counterform', {
+    environment: { kind: 'software-gl', renderer: 'Google SwiftShader' },
+  });
+  try {
+    const result = run(['--check', 'counterform', '--row', 'wheel-step', '--measurements', software.file]);
+    assert.equal(result.code, 1, result.all);
+    assert.match(result.all, /software GL is not a performance number/);
+  } finally {
+    software.remove();
+  }
+});
+
+test('the scroll rows are not owed by a fixed canvas or by routed stations', () => {
+  const hybrid = {
+    'first-frame': { value: 1500, unit: 'ms' },
+    lcp: { value: 2.2, unit: 's' },
+    'idle-p95': { value: 3.5, unit: 'ms' },
+    'reduced-motion': { pass: true, idleRaf: 0, staticFrames: 1, travel: false },
+  };
+  const lake = fixture('dry-lake', { rows: hybrid });
+  const interval = fixture('interval', { rows: hybrid });
+  try {
+    const lakeResult = run(['--check', 'dry-lake', '--measurements', lake.file]);
+    assert.equal(lakeResult.code, 0, lakeResult.all);
+    assert.match(lakeResult.stdout, /\(11 rows\)/);
+    assert.equal(lakeResult.stdout.includes('stage-pinned'), false, 'a fixed canvas owes no stage row');
+    const intervalResult = run(['--check', 'interval', '--measurements', interval.file]);
+    assert.equal(intervalResult.code, 0, intervalResult.all);
+    assert.equal(intervalResult.stdout.includes('wheel-step'), false, 'a routed site owes no wheel row');
+    const stage = run(['--check', 'dry-lake', '--row', 'stage-pinned', '--measurements', lake.file]);
+    assert.equal(stage.code, 2, stage.all);
+    assert.match(stage.all, /stage-pinned is not applicable to dry-lake/);
+  } finally {
+    lake.remove();
+    interval.remove();
   }
 });
 

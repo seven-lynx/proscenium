@@ -47,6 +47,27 @@ function scrollProgress(root) {
 }
 
 /**
+ * A pinned region's own scroll range, as `{ start, length }` or a function returning one.
+ * `start` is the document offset at which the region begins to travel and `length` the pixels
+ * it travels before it ends, so a stage pinned at the first pixel reports 0 there and 1 when
+ * its track has passed. Returns null for anything unusable, and the document range then stands.
+ */
+function readRange(range) {
+  const value = typeof range === 'function' ? range() : range;
+  if (!value || typeof value !== 'object') return null;
+  const start = Number(value.start);
+  const length = Number(value.length);
+  if (!Number.isFinite(start) || !Number.isFinite(length) || length <= 0) return null;
+  return { start, length };
+}
+
+function topOf(root) {
+  if (!root) return 0;
+  const doc = root.documentElement ?? root.ownerDocument?.documentElement ?? null;
+  return finite(root.scrollTop ?? root.pageYOffset ?? root.scrollY ?? doc?.scrollTop ?? 0, 0);
+}
+
+/**
  * Drive `timeline` from frames (`mode: "time"`) or root scroll progress (`mode: "scroll"`).
  * `update(delta)` returns the fresh sampled params; an optional `director` receives them via
  * `select`, and `onMarker(marker)` observes each marker at most once.
@@ -62,6 +83,7 @@ export function createTimelineDriver(timeline, options = {}) {
     director = null,
     onMarker = null,
     onTarget = null,
+    scrollRange = null,
     smoothing = 0.18,
   } = options;
   const duration = finite(timeline.duration, 1);
@@ -80,6 +102,15 @@ export function createTimelineDriver(timeline, options = {}) {
   const fired = new Set();
 
   const markerList = () => (typeof timeline.markers === "function" ? timeline.markers() : []);
+
+  // Progress over the pinned region's own range when one is given, and over the document
+  // otherwise. The range is read per scroll event but measured by the caller on load and
+  // resize, so no frame calls getBoundingClientRect.
+  function progressNow() {
+    const range = readRange(scrollRange);
+    if (!range) return scrollProgress(root);
+    return Math.min(1, Math.max(0, (topOf(root) - range.start) / range.length));
+  }
 
   function fire(from, to) {
     const low = Math.min(from, to);
@@ -155,7 +186,7 @@ export function createTimelineDriver(timeline, options = {}) {
   }
 
   function followScroll(delta) {
-    if (!onScroll) targetProgress = scrollProgress(root);
+    if (!onScroll) targetProgress = progressNow();
     const alpha = lerpAlpha(delta, smoothing);
     const next = progress + (targetProgress - progress) * alpha;
     progress = Math.abs(next - targetProgress) < 1e-6 ? targetProgress : next;
@@ -177,12 +208,12 @@ export function createTimelineDriver(timeline, options = {}) {
   }
 
   if (mode === "scroll") {
-    progress = scrollProgress(root);
+    progress = progressNow();
     targetProgress = progress;
     timeline.seek(progress * duration);
     if (root && typeof root.addEventListener === "function") {
       onScroll = () => {
-        targetProgress = scrollProgress(root);
+        targetProgress = progressNow();
       };
       root.addEventListener("scroll", onScroll, { passive: true });
     }
