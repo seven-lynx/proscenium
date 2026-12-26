@@ -3,10 +3,10 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T02:43:08.613Z",
+    "measuredAt": "2026-12-26T02:47:51.156Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "f0e40b54f0db566fa429379567e29383e5f8a68ff850e86bcd221fabd3baf86b"
+    "bundleSha256": "6095b00d56eb2f2185574721cfb07f7c2801ef6b6895058713888d1709331d1a"
   },
   "rows": {
     "first-frame": {
@@ -147,6 +147,86 @@
         }
       ],
       "raw": 336706
+    },
+    "accessibility": {
+      "pass": true,
+      "audit": {
+        "pass": true,
+        "keyboardParity": true,
+        "targets44": true,
+        "mirrorInSync": true,
+        "twinReachable": true,
+        "reducedPath": true
+      },
+      "axe": {
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "keyboardParity": true,
+      "targets44": true,
+      "mirrorInSync": true,
+      "twinReachable": true,
+      "reducedPath": true,
+      "keyboard": {
+        "order": [
+          "chapter-link-1",
+          "chapter-link-2",
+          "chapter-link-3",
+          "chapter-link-4",
+          "chapter-link-5"
+        ],
+        "orderOk": true,
+        "focusedRing": 4,
+        "afterEnter": {
+          "chapter": 1,
+          "hash": "#chapter-2"
+        },
+        "afterSpace": {
+          "chapter": 3,
+          "hash": "#chapter-4"
+        }
+      },
+      "mirror": {
+        "chapter": 3,
+        "focus": 3,
+        "shellChapter": 3,
+        "shellFocus": "",
+        "ariaCurrent": 3,
+        "label": "Counterform, chapter 4 of 5: Margin"
+      },
+      "targets": [
+        {
+          "index": 0,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 1,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 2,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 3,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": 4,
+          "w": 152,
+          "h": 44,
+          "ok": true
+        }
+      ]
     }
   }
 }

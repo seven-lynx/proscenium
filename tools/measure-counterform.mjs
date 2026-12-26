@@ -416,6 +416,105 @@ async function measureBundle() {
   return { bytes, files, raw: files.reduce((sum, entry) => sum + entry.raw, 0) };
 }
 
+async function pressKey(cdp, key, code, virtualKeyCode) {
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyDown', key, code, windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode,
+  });
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyUp', key, code, windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode,
+  });
+  await sleep(60);
+}
+
+async function runAxe(cdp, axeSource) {
+  await evaluate(cdp, axeSource, 'inject axe');
+  return evaluate(cdp, `axe.run(document, {
+    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+    resultTypes: ['violations']
+  }).then((result) => result.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    nodes: violation.nodes.length
+  })))`, 'axe run');
+}
+
+async function measureAccessibility(cdp, base) {
+  const axePath = path.join(ROOT, 'node_modules', 'axe-core', 'axe.min.js');
+  if (!existsSync(axePath)) throw new Error('axe-core is not installed; run npm install');
+  const axeSource = readFileSync(axePath, 'utf8');
+
+  await openPage(cdp, base, { query: `?measure=a11y&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
+  await evaluate(cdp, 'window.__CF__.settle()', 'settle');
+  await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  const canvasViolations = await runAxe(cdp, axeSource);
+
+  await evaluate(cdp, 'window.__CF__.focusLabel(0)', 'focus first label');
+  const order = [];
+  for (let index = 0; index < 5; index += 1) {
+    order.push(await evaluate(cdp, 'document.activeElement && document.activeElement.id', 'focus id'));
+    if (index < 4) await pressKey(cdp, 'Tab', 'Tab', 9);
+  }
+  const orderOk = order.join(',') === 'chapter-link-1,chapter-link-2,chapter-link-3,chapter-link-4,chapter-link-5';
+  const focusedRing = await evaluate(cdp, 'window.__CF__.mirror().focus', 'ring focus');
+
+  await evaluate(cdp, 'window.__CF__.focusLabel(1)', 'focus second label');
+  await pressKey(cdp, 'Enter', 'Enter', 13);
+  const afterEnter = await evaluate(cdp, '({ chapter: window.__CF__.mirror().chapter, hash: location.hash })', 'after enter');
+
+  await evaluate(cdp, 'window.__CF__.focusLabel(3)', 'focus fourth label');
+  await pressKey(cdp, ' ', 'Space', 32);
+  const afterSpace = await evaluate(cdp, '({ chapter: window.__CF__.mirror().chapter, hash: location.hash })', 'after space');
+
+  const keyboardParity = orderOk
+    && focusedRing === 4
+    && afterEnter.chapter === 1 && afterEnter.hash === '#chapter-2'
+    && afterSpace.chapter === 3 && afterSpace.hash === '#chapter-4';
+
+  const mirror = await evaluate(cdp, 'window.__CF__.mirror()', 'mirror');
+  const targets = await evaluate(cdp, 'window.__CF__.targets()', 'targets');
+  const targets44 = targets.every((target) => target.ok === true);
+  const mirrorInSync = mirror.chapter === mirror.shellChapter
+    && mirror.ariaCurrent === mirror.chapter
+    && mirror.focus === 3
+    && mirror.label.includes(`chapter ${mirror.chapter + 1}`);
+
+  await openPage(cdp, base, { reducedMotion: true, query: `?measure=a11y-reduced&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.fallback === "reduced-motion"', 15000, 'reduced boot');
+  const reducedState = await evaluate(cdp, `(() => {
+    const twin = document.getElementById('twin');
+    const rect = twin ? twin.getBoundingClientRect() : null;
+    return {
+      canvasCreated: window.__CF__.canvasCreated === true,
+      canvases: document.querySelectorAll('canvas').length,
+      twinVisible: !!(rect && rect.width > 0 && rect.height > 0),
+      text: twin ? twin.textContent.replace(/\\s+/g, ' ').trim().length : 0,
+      href: location.href,
+    };
+  })()`, 'reduced state');
+  const reducedViolations = await runAxe(cdp, axeSource);
+  const twinReachable = reducedState.twinVisible && reducedState.text > 300 && reducedState.href.includes('index.html');
+  const reducedPath = reducedState.canvasCreated === false && reducedState.canvases === 0;
+
+  const violations = [...canvasViolations, ...reducedViolations];
+  const critical = violations.filter((violation) => violation.impact === 'critical').length;
+  const serious = violations.filter((violation) => violation.impact === 'serious').length;
+  const pass = critical === 0 && serious === 0 && keyboardParity && targets44 && mirrorInSync && twinReachable && reducedPath;
+  return {
+    pass,
+    audit: { pass, keyboardParity, targets44, mirrorInSync, twinReachable, reducedPath },
+    axe: { critical, serious, violations },
+    keyboardParity,
+    targets44,
+    mirrorInSync,
+    twinReachable,
+    reducedPath,
+    keyboard: { order, orderOk, focusedRing, afterEnter, afterSpace },
+    mirror,
+    targets,
+  };
+}
+
 async function runRow(row, cdp, base) {
   switch (row) {
     case 'first-frame': throw new Error('first-frame is measured in its own fresh browser');
@@ -425,9 +524,9 @@ async function runRow(row, cdp, base) {
     case 'reduced-motion': return measureReducedMotion(cdp, base);
     case 'tier-fallback': return measureTierFallback(cdp, base);
     case 'bundle': return measureBundle();
+    case 'accessibility': return measureAccessibility(cdp, base);
     case 'cls':
     case 'inp':
-    case 'accessibility':
     case 'memory':
       throw new Error(`row ${row} is not implemented in this run`);
     default:

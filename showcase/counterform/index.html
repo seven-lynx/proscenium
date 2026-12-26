@@ -114,6 +114,20 @@
       text-transform: uppercase;
     }
     html:not(.gl) .status { display: none; }
+    .text-layer {
+      position: fixed;
+      left: 10%;
+      top: 30%;
+      z-index: 2;
+      color: transparent;
+      background: transparent;
+      white-space: pre-wrap;
+      overflow: hidden;
+      pointer-events: auto;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .text-layer::selection { background: rgba(255, 90, 60, .35); color: transparent; }
     .sr {
       position: absolute;
       width: 1px;
@@ -130,7 +144,7 @@
 </head>
 <body>
   <button type="button" id="skip-intro" class="skip">Skip intro</button>
-  <div id="stage-box" role="img" aria-label="Counterform specimen, drawn on one canvas"></div>
+  <div id="stage-box" role="img" tabindex="0" aria-label="Counterform specimen, drawn on one canvas"></div>
   <p id="status" class="status" aria-hidden="true">Loading</p>
 
   <main class="shell sr" data-shell-text>
@@ -138,11 +152,11 @@
     <p>A specimen in five chapters on one canvas. There is no page to scroll; the camera is the page.</p>
     <nav aria-label="Chapters">
       <ol>
-        <li><a href="#chapter-1">One glyph</a></li>
-        <li><a href="#chapter-2">The field</a></li>
-        <li><a href="#chapter-3">Weight</a></li>
-        <li><a href="#chapter-4">Margin</a></li>
-        <li><a href="#chapter-5">Context</a></li>
+        <li><a href="#chapter-1" id="chapter-link-1">One glyph</a></li>
+        <li><a href="#chapter-2" id="chapter-link-2">The field</a></li>
+        <li><a href="#chapter-3" id="chapter-link-3">Weight</a></li>
+        <li><a href="#chapter-4" id="chapter-link-4">Margin</a></li>
+        <li><a href="#chapter-5" id="chapter-link-5">Context</a></li>
       </ol>
     </nav>
     <section id="chapter-1">

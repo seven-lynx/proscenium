@@ -25,6 +25,17 @@ import { FOCAL_Z, apparentScale, fieldGlyphs } from './stroke.js';
 import { counterFan, counterPose, createCounter, occludes } from './counter.js';
 import { familyWall, weightShift } from './weight.js';
 import { RTL_LINE, joinForms, seamAt, seamLight, transliterationPlate } from './ligature.js';
+import { PROSE, caretAt, layerStyle, proseLayout } from './margin.js';
+import {
+  LABELS,
+  PAPER as LABEL_PAPER,
+  SIGNAL as RING,
+  activation,
+  controlsLayout,
+  focusRing,
+  focusStep,
+  pick,
+} from './controls.js';
 
 const root = document.documentElement;
 const stageBox = document.getElementById('stage-box');
@@ -239,6 +250,11 @@ function boot() {
   let texture = null;
   let field = [];
   let chapterThree = null;
+  let chapterFour = null;
+  let selectionLayer = null;
+  let focusIndex = -1;
+  let boxes = controlsLayout();
+  let selectionRects = [];
   const counter = createCounter();
   let counterStart = 0;
 
@@ -263,6 +279,8 @@ function boot() {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
         field = fieldGlyphs(atlas);
         chapterThree = buildChapterThree(atlas);
+        chapterFour = buildChapterFour(atlas);
+        buildSelectionLayer(chapterFour);
         resolveTask(readiness, 'atlas');
       });
     })
@@ -348,12 +366,12 @@ function boot() {
     }
 
     const marginAlpha = near(3);
-    if (marginAlpha > 0.01) {
-      for (let index = 0; index < 12; index += 1) {
-        const alpha = 0.18 + (index % 4) * 0.1;
-        pushQuad(out, -460, 330 - index * 58, -5000, 920 - (index % 5) * 120, 4, PAPER, marginAlpha * alpha);
+    if (marginAlpha > 0.01 && chapterFour) {
+      const t = Math.max(0, Math.min(1, state.progress - 3));
+      const caret = caretAt(t, chapterFour.prose, { reducedMotion: state.reducedMotion });
+      if (caret.alpha > 0.01) {
+        pushQuad(out, PROSE.x + caret.x, caret.y, PROSE.z + 2, caret.width, caret.height, SIGNAL, marginAlpha * caret.alpha);
       }
-      pushQuad(out, -470, 330 - 11 * 58, -5000, 4, 640, SIGNAL, marginAlpha * 0.9);
     }
 
     const contextAlpha = near(4);
@@ -373,6 +391,13 @@ function boot() {
     for (const tick of ticks) {
       const x = centerX + tick.x - tick.width / 2;
       pushQuad(out, x, baseY, 0, tick.width, tick.active ? 18 : 8, tick.active ? SIGNAL : DIM, tick.reached ? 0.95 : 0.4);
+    }
+    if (focusIndex >= 0 && focusIndex < boxes.length) {
+      const ring = focusRing(boxes[focusIndex]);
+      outline(out, ring.x, ring.y, 0, ring.w, ring.h, ring.width, ring.color, 0.95);
+    }
+    for (const rect of selectionRects) {
+      pushQuad(out, rect.x, rect.y, 0, rect.w, rect.h, SIGNAL, 0.22);
     }
     return out;
   }
@@ -399,6 +424,27 @@ function boot() {
     const plate = transliterationPlate({ size: 46, z: -3600 });
     const plateLayout = layoutFor(atlasRef, plate.text, { size: plate.size });
     return { wall, join, left, right, plate, plateLayout };
+  }
+
+  function buildChapterFour(atlasRef) {
+    const shell = document.querySelector('[data-shell-text]');
+    const paragraphs = [...shell.querySelectorAll('#chapter-4 p')].map((node) => node.textContent.trim());
+    const prose = proseLayout(atlasRef, paragraphs);
+    return { prose, paragraphs };
+  }
+
+  /** The transparent selectable copy of the GL column, with the same text. */
+  function buildSelectionLayer(chapterFourState) {
+    const style = layerStyle(chapterFourState.prose);
+    selectionLayer = document.createElement('div');
+    selectionLayer.className = 'text-layer';
+    selectionLayer.setAttribute('aria-hidden', 'true');
+    selectionLayer.textContent = style.text;
+    selectionLayer.style.width = `${style.width}px`;
+    selectionLayer.style.fontFamily = style.fontFamily;
+    selectionLayer.style.fontSize = `${style.fontSize}px`;
+    selectionLayer.style.lineHeight = `${style.lineHeight}px`;
+    document.body.appendChild(selectionLayer);
   }
 
   /** The field wall's glyph quads, as the text program's packed vertices. */
@@ -435,6 +481,41 @@ function boot() {
     }
     for (const glyph of plateLayout.glyphs) {
       pushGlyph(out, { ...glyph, x: plate.x + glyph.x, y: plate.y + glyph.y, z: plate.z }, 1, 0, SIGNAL, alpha * 0.85);
+    }
+    return out;
+  }
+
+  function proseVerts(state) {
+    const alpha = Math.max(0, Math.min(1, 1 - Math.abs(state.progress - 3) / 0.6));
+    if (alpha <= 0.01 || !chapterFour) return [];
+    const out = [];
+    for (const quad of chapterFour.prose.quads) {
+      pushGlyph(out, quad, 1, 0, PAPER, alpha * 0.94);
+    }
+    return out;
+  }
+
+  /** The five labels in the overlay, y down, the active one bright. */
+  function labelVerts(state) {
+    if (!atlas) return [];
+    const out = [];
+    const size = 15;
+    for (const box of boxes) {
+      const layout = layoutFor(atlas, box.title, { size });
+      const active = box.index === state.chapter;
+      const color = active ? LABEL_PAPER : DIM;
+      const alpha = active ? 0.98 : 0.62;
+      const baseline = box.y + 28;
+      for (const glyph of layout.glyphs) {
+        const x = box.x + glyph.x;
+        const top = baseline - (glyph.y + glyph.h);
+        textVertex(out, x, top, 0, glyph.u0, glyph.v1, 1, 0, color, alpha);
+        textVertex(out, x + glyph.w, top, 0, glyph.u1, glyph.v1, 1, 0, color, alpha);
+        textVertex(out, x + glyph.w, top + glyph.h, 0, glyph.u1, glyph.v0, 1, 0, color, alpha);
+        textVertex(out, x, top, 0, glyph.u0, glyph.v1, 1, 0, color, alpha);
+        textVertex(out, x + glyph.w, top + glyph.h, 0, glyph.u1, glyph.v0, 1, 0, color, alpha);
+        textVertex(out, x, top + glyph.h, 0, glyph.u0, glyph.v0, 1, 0, color, alpha);
+      }
     }
     return out;
   }
@@ -530,12 +611,12 @@ function boot() {
     gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 7);
   }
 
-  function drawText(vertices, matrix) {
+  function drawText(vertices, matrix, size = 40) {
     if (vertices.length === 0 || !texture) return;
     gl.useProgram(text.program);
     upload(textBuffer, vertices);
     gl.uniformMatrix4fv(text.viewProj, false, matrix);
-    gl.uniform1f(text.range, screenRange(atlas, 40, dpr));
+    gl.uniform1f(text.range, screenRange(atlas, size, dpr));
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.uniform1i(text.atlas, 0);
@@ -581,18 +662,22 @@ function boot() {
     const flat = sceneQuads(state);
     drawSolid(flat, viewProj);
     const glyphs = fieldVerts(state);
-    drawText(glyphs, viewProj);
+    drawText(glyphs, viewProj, 40);
     const weights = weightVerts(state);
-    drawText(weights, viewProj);
+    drawText(weights, viewProj, 200);
+    const prose = proseVerts(state);
+    drawText(prose, viewProj, 15);
     const volume = counterVerts(state);
     drawSolid(volume, viewProj);
 
     const overlayMatrix = ortho(cssWidth, cssHeight);
     gl.disable(gl.DEPTH_TEST);
     drawSolid(overlayQuads(state), overlayMatrix);
+    const labels = labelVerts(state);
+    drawText(labels, overlayMatrix, 15);
     gl.enable(gl.DEPTH_TEST);
 
-    lastQuads = flat.length / 42 + volume.length / 42 + (glyphs.length + weights.length) / 66;
+    lastQuads = flat.length / 42 + volume.length / 42 + (glyphs.length + weights.length + prose.length + labels.length) / 66;
     hooks.frames += 1;
   }
 
@@ -611,19 +696,32 @@ function boot() {
   }, { passive: false });
 
   let dragX = null;
+  let press = null;
   window.addEventListener('pointerdown', (event) => {
     if (!canDraw() || event.target === skip) return;
     dragX = event.clientX;
+    press = { x: event.clientX, y: event.clientY };
   });
   window.addEventListener('pointerup', (event) => {
     if (dragX === null) return;
+    const travel = Math.hypot(event.clientX - (press?.x ?? event.clientX), event.clientY - (press?.y ?? event.clientY));
     drag(journey, event.clientX - dragX);
     dragX = null;
+    if (press && travel < 6) {
+      const index = pick(boxes, event.clientX, event.clientY);
+      if (index >= 0) {
+        focusIndex = index;
+        if (links[index]) links[index].focus({ preventScroll: true });
+        activateLabel(index);
+      }
+    }
+    press = null;
   });
-  window.addEventListener('pointercancel', () => { dragX = null; });
+  window.addEventListener('pointercancel', () => { dragX = null; press = null; });
 
   window.addEventListener('keydown', (event) => {
     if (!canDraw() || event.target === skip) return;
+    if (event.target === stageBox || (typeof links !== 'undefined' && links.includes(event.target))) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const handled = journeyKey(journey, event.key);
     if (handled !== 0) event.preventDefault();
@@ -631,6 +729,77 @@ function boot() {
 
   window.addEventListener('hashchange', () => setChapter(journey, hashChapter()));
   window.addEventListener('resize', resize);
+  document.addEventListener('selectionchange', () => {
+    const selection = window.getSelection();
+    selectionRects = [];
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    for (const rect of range.getClientRects()) {
+      selectionRects.push({ x: rect.left, y: rect.top, w: rect.width, h: rect.height });
+    }
+  });
+
+  // ---- focus model and mirror --------------------------------------------
+  const shell = document.querySelector('[data-shell-text]');
+  const links = [1, 2, 3, 4, 5].map((index) => document.getElementById(`chapter-link-${index}`));
+
+  function syncMirror() {
+    links.forEach((link, index) => {
+      if (link) link.setAttribute('aria-current', index === journey.chapter ? 'page' : 'false');
+    });
+    if (shell) shell.setAttribute('data-chapter', String(journey.chapter + 1));
+    stageBox.setAttribute(
+      'aria-label',
+      `Counterform, chapter ${journey.chapter + 1} of ${CHAPTERS.length}: ${CHAPTERS[journey.chapter].title}`,
+    );
+  }
+
+  function activateLabel(index) {
+    const act = activation(index);
+    setChapter(journey, act.chapter);
+    if (window.location.hash !== act.hash) window.location.hash = act.hash;
+    syncMirror();
+  }
+
+  links.forEach((link, index) => {
+    if (!link) return;
+    link.addEventListener('focus', () => {
+      focusIndex = index;
+      syncMirror();
+    });
+    link.addEventListener('click', () => {
+      setChapter(journey, index);
+      syncMirror();
+    });
+    link.addEventListener('keydown', (event) => {
+      if (event.key === ' ') {
+        event.preventDefault();
+        link.click();
+      }
+    });
+  });
+
+  stageBox.addEventListener('focus', () => {
+    if (focusIndex < 0) focusIndex = journey.chapter;
+    syncMirror();
+  });
+  stageBox.addEventListener('keydown', (event) => {
+    const base = focusIndex < 0 ? journey.chapter : focusIndex;
+    if (event.key === 'Enter' || event.key === ' ') {
+      activateLabel(base);
+      event.preventDefault();
+      return;
+    }
+    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1
+      : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0;
+    if (step !== 0) {
+      focusIndex = focusStep(base, step);
+      if (links[focusIndex]) links[focusIndex].focus({ preventScroll: true });
+      event.preventDefault();
+    }
+  });
+  syncMirror();
+  let lastChapter = journey.chapter;
 
   // ---- loop ---------------------------------------------------------------
   resize();
@@ -639,6 +808,10 @@ function boot() {
     const delta = Math.min(100, Math.max(0, now - lastFrame));
     lastFrame = now;
     advance(journey, delta);
+    if (journey.chapter !== lastChapter) {
+      lastChapter = journey.chapter;
+      syncMirror();
+    }
     if (status && !status.hidden) {
       status.textContent = readiness.ready ? 'Ready' : `Loading ${Math.round(readiness.progress * 100)}%`;
     }
@@ -784,4 +957,33 @@ function boot() {
   hooks.layout = (text, size = 40) => (atlas ? layoutFor(atlas, text, { size }).count : 0);
   hooks.fieldCount = () => field.length;
   hooks.apparent = (z) => apparentScale(z, FOCAL_Z);
+  hooks.mirror = () => ({
+    chapter: journey.chapter,
+    focus: focusIndex,
+    shellChapter: shell ? Number(shell.getAttribute('data-chapter')) - 1 : -1,
+    shellFocus: document.activeElement && document.activeElement.id ? document.activeElement.id : '',
+    ariaCurrent: links.reduce((found, link, index) => (link && link.getAttribute('aria-current') === 'page' ? index : found), -1),
+    label: stageBox.getAttribute('aria-label'),
+  });
+  hooks.labels = () => boxes.map((box) => ({ ...box, focused: box.index === focusIndex }));
+  hooks.activateLabel = (index) => { activateLabel(index); return journey.chapter; };
+  hooks.focusLabel = (index) => {
+    focusIndex = focusStep(index, 0);
+    if (links[focusIndex]) links[focusIndex].focus({ preventScroll: true });
+    return focusIndex;
+  };
+  hooks.prose = () => (chapterFour ? {
+    lines: chapterFour.prose.lineCount,
+    quads: chapterFour.prose.quads.length,
+    height: chapterFour.prose.height,
+    width: chapterFour.prose.width,
+    layerText: selectionLayer ? selectionLayer.textContent.length : 0,
+    selectable: selectionLayer ? getComputedStyle(selectionLayer).userSelect : '',
+    caret: caretAt(Math.max(0, Math.min(1, journey.progress - 3)), chapterFour.prose, { reducedMotion }),
+  } : null);
+  hooks.selection = () => ({
+    text: window.getSelection() ? window.getSelection().toString() : '',
+    rects: selectionRects.length,
+  });
+  hooks.targets = () => boxes.map((box) => ({ index: box.index, w: box.w, h: box.h, ok: box.w >= 44 && box.h >= 44 }));
 }

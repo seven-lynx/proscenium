@@ -45,24 +45,26 @@ const lineHeight = bmfont.common.lineHeight;
 const width = bmfont.common.scaleW;
 const height = bmfont.common.scaleH;
 
-const glyphs = bmfont.chars
-  .filter((glyph) => glyph.width > 0 && glyph.height > 0)
-  .map((glyph) => ({
-    unicode: glyph.id,
-    advance: glyph.xadvance,
-    planeBounds: {
+const glyphs = bmfont.chars.map((glyph) => {
+  const entry = { unicode: glyph.id, advance: glyph.xadvance };
+  // Whitespace carries an advance and no bitmap; parseAtlas expects exactly
+  // that shape, and the layout needs the advance or words run together.
+  if (glyph.width > 0 && glyph.height > 0) {
+    entry.planeBounds = {
       left: glyph.xoffset,
       bottom: base - glyph.yoffset - glyph.height,
       right: glyph.xoffset + glyph.width,
       top: base - glyph.yoffset,
-    },
-    atlasBounds: {
+    };
+    entry.atlasBounds = {
       left: glyph.x,
       top: glyph.y,
       right: glyph.x + glyph.width,
       bottom: glyph.y + glyph.height,
-    },
-  }));
+    };
+  }
+  return entry;
+});
 
 const atlas = {
   atlas: {
