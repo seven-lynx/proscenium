@@ -1,0 +1,612 @@
+{
+  "site": "dry-lake",
+  "environment": {
+    "kind": "pinned-gpu",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "measuredAt": "2026-12-26T04:10:55.416Z",
+    "viewport": "1440x900 @ DPR 1.75",
+    "browser": "Chrome headless=new, ANGLE D3D11",
+    "bundleSha256": "9730045a1bf586aa9b798f1adb569e324d5e089728066b0c7de43b3621d96e4b"
+  },
+  "rows": {
+    "cls": {
+      "value": 0,
+      "page": "document",
+      "method": "layout-shift sum without recent input, cold load, canvas box reserved before paint"
+    },
+    "lcp": {
+      "value": 0.092,
+      "unit": "s",
+      "page": "document",
+      "element": "p \"A field record of a lake that is not there. Five\"",
+      "method": "largest-contentful-paint startTime on a cold load, the DOM hero text is the element"
+    },
+    "idle-p95": {
+      "value": 0.02,
+      "unit": "ms",
+      "p50": 0,
+      "max": 0.04,
+      "frames": 300,
+      "drawP95": 0.02,
+      "drawMax": 0.3,
+      "canvas": [
+        2520,
+        1575
+      ],
+      "dpr": 1.75,
+      "chapters": [
+        {
+          "chapter": 0,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.03999999761581421,
+          "drawP95": 0.02,
+          "drawMax": 0.020000004768371583
+        },
+        {
+          "chapter": 1,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.020000004768371583
+        },
+        {
+          "chapter": 2,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.020000004768371583
+        },
+        {
+          "chapter": 3,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.3
+        },
+        {
+          "chapter": 4,
+          "p50": 0,
+          "p95": 0.02,
+          "max": 0.020000004768371583,
+          "drawP95": 0.02,
+          "drawMax": 0.03999999761581421
+        }
+      ],
+      "method": "60 at-rest frame-body samples per chapter after 10 warm-up draws, five bodies per timed sample and gl.finish() inside the region; drawP95 forces a full draw in the same sample"
+    },
+    "accessibility": {
+      "pass": true,
+      "audit": {
+        "pass": true,
+        "keyboardParity": true,
+        "targets44": true,
+        "tableWithoutCanvas": true,
+        "forcedColors": true,
+        "reducedPath": true
+      },
+      "axe": {
+        "critical": 0,
+        "serious": 0,
+        "violations": []
+      },
+      "keyboardParity": true,
+      "targets44": true,
+      "keyboard": {
+        "order": [
+          "Skip to the notebook",
+          "Horizon",
+          "Crust",
+          "Pan",
+          "Mirage",
+          "Survey end",
+          "pause",
+          "1 Horizon",
+          "2 Crust",
+          "3 Pan",
+          "4 Mirage",
+          "5 Survey end"
+        ],
+        "orderOk": true,
+        "markerLifts": true,
+        "disclosurePass": true,
+        "railPass": true,
+        "tableRow": {
+          "row": "elevation",
+          "focus": true,
+          "active": "elevation",
+          "label": "Surface elevation: 1184.2 m",
+          "value": "1184.2",
+          "unit": "m"
+        },
+        "disclosure": {
+          "openNow": true,
+          "mirrorNow": "true",
+          "expandedNow": "true",
+          "label": "Method"
+        },
+        "disclosureAfter": {
+          "open": true,
+          "mirror": "true",
+          "expanded": "true",
+          "height": 1
+        }
+      },
+      "tableWithoutCanvas": true,
+      "forcedColors": true,
+      "forced": {
+        "color": "rgb(255, 255, 255)",
+        "background": "rgb(0, 0, 0)",
+        "border": "rgb(255, 255, 255)"
+      },
+      "contrast": {
+        "chalk": "#F7F5EF",
+        "ink": "#1B1D1E",
+        "muted": "#565F63",
+        "rust": "#B4602F",
+        "link": "#964B22",
+        "water": "#C8D6D8"
+      },
+      "reducedPath": true,
+      "targets": [
+        {
+          "name": "Skip to the notebook",
+          "w": 204,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Horizon",
+          "w": 133,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Crust",
+          "w": 133,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Pan",
+          "w": 133,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Mirage",
+          "w": 133,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Survey end",
+          "w": 133,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "pause",
+          "w": 125,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "1 Horizon",
+          "w": 81,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "2 Crust",
+          "w": 61,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "3 Pan",
+          "w": 48,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "4 Mirage",
+          "w": 72,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "5 Survey end",
+          "w": 102,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Surface elevation1184.2mAgainst ",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Crust thickness3.6cmPlate lifted",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Surface temperature41.8CAt 09:40",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Wind, ten minute mean2.4m/sAt 0.",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Evaporation, 24 hours1.9mmFrom t",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Horizon visibility11.2kmAt 06:20",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Water present0mmIn every reading",
+          "w": 518,
+          "h": 45,
+          "ok": true
+        },
+        {
+          "name": "Method",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Instrument",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Datum",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "name": "Access",
+          "w": 518,
+          "h": 44,
+          "ok": true
+        }
+      ],
+      "reduced": {
+        "canvasCreated": true,
+        "reduced": true,
+        "posters": 1,
+        "text": 4885,
+        "href": "http://127.0.0.1:64287/showcase/dry-lake/index.html?measure=a11y-reduced&cb=1798258248141"
+      }
+    },
+    "reduced-motion": {
+      "pass": true,
+      "canvasCreated": true,
+      "idleRaf": 0,
+      "staticFrames": 5,
+      "posters": 5,
+      "travel": false,
+      "tilt": 0,
+      "shimmer": 0,
+      "reduced": true
+    },
+    "first-frame": {
+      "value": 1420.2,
+      "unit": "ms",
+      "runs": [
+        1411.7,
+        1420.2,
+        1537.2
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "compileMs": 206.6,
+      "lcpElement": "",
+      "method": "navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3"
+    },
+    "bundle": {
+      "bytes": 16453,
+      "files": [
+        {
+          "file": "showcase/dry-lake/index.html",
+          "raw": 27332,
+          "brotli": 6061
+        },
+        {
+          "file": "showcase/dry-lake/dist/dry-lake.js",
+          "raw": 30527,
+          "brotli": 10392
+        }
+      ],
+      "raw": 57859,
+      "routes": [
+        "/showcase/dry-lake/index.html"
+      ]
+    },
+    "tier-fallback": {
+      "pass": true,
+      "redirect": false,
+      "canvas": 0,
+      "backdrop": 3,
+      "textLength": 4885,
+      "href": "http://127.0.0.1:64287/showcase/dry-lake/index.html?measure=fallback&cb=1798258249367",
+      "requested": "http://127.0.0.1:64287/showcase/dry-lake/index.html?measure=fallback&cb=1798258249367"
+    },
+    "inp": {
+      "value": 32,
+      "unit": "ms",
+      "samples": 31,
+      "events": [
+        {
+          "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        },
+        {
+          "name": "keydown",
+          "duration": 32
+        },
+        {
+          "name": "click",
+          "duration": 32
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        },
+        {
+          "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 16
+        },
+        {
+          "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 32
+        },
+        {
+          "name": "keydown",
+          "duration": 32
+        },
+        {
+          "name": "keyup",
+          "duration": 16
+        },
+        {
+          "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
+          "duration": 24
+        },
+        {
+          "name": "pointerover",
+          "duration": 32
+        },
+        {
+          "name": "pointerenter",
+          "duration": 32
+        },
+        {
+          "name": "pointerenter",
+          "duration": 32
+        },
+        {
+          "name": "pointerenter",
+          "duration": 32
+        },
+        {
+          "name": "pointerenter",
+          "duration": 32
+        },
+        {
+          "name": "pointerenter",
+          "duration": 32
+        },
+        {
+          "name": "mouseover",
+          "duration": 32
+        },
+        {
+          "name": "pointerdown",
+          "duration": 24
+        },
+        {
+          "name": "mousedown",
+          "duration": 24
+        },
+        {
+          "name": "pointerup",
+          "duration": 24
+        },
+        {
+          "name": "mouseup",
+          "duration": 24
+        },
+        {
+          "name": "click",
+          "duration": 24
+        },
+        {
+          "name": "pointerover",
+          "duration": 24
+        },
+        {
+          "name": "pointerup",
+          "duration": 32
+        },
+        {
+          "name": "mouseup",
+          "duration": 32
+        },
+        {
+          "name": "click",
+          "duration": 32
+        },
+        {
+          "name": "pointerover",
+          "duration": 32
+        }
+      ],
+      "method": "Event Timing durations for real CDP keys and one click on the document; max is the recorded INP"
+    },
+    "long-frames": {
+      "over33": 0,
+      "over50": 0,
+      "sampleSeconds": 5,
+      "samples": 300,
+      "max": 17.1,
+      "p95": 16.8
+    },
+    "memory": {
+      "pass": true,
+      "minutes": 10,
+      "growthMb": -0.27,
+      "peakMb": 1.99,
+      "floorMb": 0.97,
+      "slopeMbPerMinute": -0.027,
+      "firstHalfPeakMb": 1.99,
+      "secondHalfPeakMb": 1.74,
+      "samples": [
+        {
+          "minute": 0,
+          "bytes": 1751806
+        },
+        {
+          "minute": 0.5,
+          "bytes": 1266375
+        },
+        {
+          "minute": 1,
+          "bytes": 1661157
+        },
+        {
+          "minute": 1.5,
+          "bytes": 2089437
+        },
+        {
+          "minute": 2,
+          "bytes": 1705801
+        },
+        {
+          "minute": 2.5,
+          "bytes": 2038397
+        },
+        {
+          "minute": 3,
+          "bytes": 1594477
+        },
+        {
+          "minute": 3.5,
+          "bytes": 1016337
+        },
+        {
+          "minute": 4,
+          "bytes": 1233285
+        },
+        {
+          "minute": 4.5,
+          "bytes": 1524837
+        },
+        {
+          "minute": 5,
+          "bytes": 1819317
+        },
+        {
+          "minute": 5.5,
+          "bytes": 1383633
+        },
+        {
+          "minute": 6,
+          "bytes": 1660153
+        },
+        {
+          "minute": 6.5,
+          "bytes": 1125809
+        },
+        {
+          "minute": 7,
+          "bytes": 1402129
+        },
+        {
+          "minute": 7.5,
+          "bytes": 1677845
+        },
+        {
+          "minute": 8,
+          "bytes": 1204017
+        },
+        {
+          "minute": 8.5,
+          "bytes": 1479793
+        },
+        {
+          "minute": 9,
+          "bytes": 1749609
+        },
+        {
+          "minute": 9.5,
+          "bytes": 1220049
+        },
+        {
+          "minute": 10,
+          "bytes": 1497025
+        }
+      ],
+      "method": "usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak"
+    }
+  },
+  "samples": {
+    "lowTier": {
+      "dpr": 1,
+      "idleP95": 0.02,
+      "drawP95": 0.02,
+      "drawMax": 0.02,
+      "canvas": [
+        1440,
+        900
+      ],
+      "frames": 300,
+      "method": "the same 60 at-rest frame bodies per chapter at DPR 1, the low rung of the DPR ladder"
+    },
+    "hitch": {
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "compileMs": 206.6,
+      "firstFrameMs": 1420.2,
+      "attributed": "compile"
+    }
+  }
+}

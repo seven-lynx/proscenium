@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Dry Lake</title>
+  <meta name="description" content="Dry Lake: a field record in five chapters. Real text over a decorative canvas, one long native scroll.">
+  <script>
+    // Decide the mode before the first paint. The stage height is fixed here, in
+    // pixels, so the negative margin that pulls the document over the sticky
+    // stage never changes when a mobile address bar shows or hides.
+    (function () {
+      var root = document.documentElement;
+      var h = Math.round((window.visualViewport ? window.visualViewport.height : window.innerHeight) || 0);
+      if (h > 0) root.style.setProperty('--stage-h', h + 'px');
+      root.style.setProperty('--stage-dpr', String(Math.min(window.devicePixelRatio || 1, 1.75)));
+      var reduced = false;
+      try {
+        reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (error) {
+        reduced = false;
+      }
+      root.setAttribute('data-reduced-motion', reduced ? 'true' : 'false');
+      var gl = false;
+      try {
+        var probe = document.createElement('canvas');
+        gl = !!(window.WebGL2RenderingContext && probe.getContext('webgl2'));
+      } catch (error) {
+        gl = false;
+      }
+      root.classList.add(gl ? 'gl' : 'no-gl');
+    }());
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --chalk: #F7F5EF;
+      --salt: #8E9BA0;
+      --water: #C8D6D8;
+      --ink: #1B1D1E;
+      --rust: #B4602F;
+      --rust-link: #964B22;
+      --muted: #565F63;
+      --rule: rgba(27, 29, 30, .16);
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      --mono: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+      --measure: 58ch;
+      --gutter: clamp(20px, 7vw, 96px);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { background: var(--chalk); }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font: 18px/1.62 var(--serif);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+    a { color: var(--rust-link); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+    a:hover { color: var(--ink); }
+    :focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+    .skip {
+      position: fixed;
+      left: 16px;
+      top: -80px;
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 18px;
+      background: var(--ink);
+      color: var(--chalk);
+      font: 13px/1 var(--mono);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+    .skip:focus { top: 12px; }
+    .track { position: relative; }
+    .stage {
+      position: sticky;
+      top: 0;
+      z-index: 0;
+      width: 100%;
+      height: var(--stage-h, 100vh);
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--chalk);
+    }
+    .stage canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 600ms cubic-bezier(.22, .61, .36, 1);
+    }
+    .stage canvas.on { opacity: 1; }
+    .backdrop { position: absolute; inset: 0; display: none; }
+    html.no-gl .stage { background: var(--chalk); }
+    html.no-gl .backdrop { display: block; }
+    html.no-gl .stage canvas { display: none; }
+    @media (forced-colors: active) {
+      .stage canvas, .marker-layer { display: none !important; }
+      .stage, .backdrop {
+        display: block !important;
+        background: Canvas !important;
+        background-image: none !important;
+      }
+      .sheet, .controls button, .marker-label {
+        background: Canvas !important;
+        color: CanvasText !important;
+        border-color: CanvasText !important;
+      }
+      body, h1, h2, p, li, td, th, summary, .rail-value, .rail-chapter { color: CanvasText !important; }
+      a, .rail a[aria-current="true"], .notes a { color: LinkText !important; }
+      .rail a, .rail a[aria-current="true"] { border-color: LinkText !important; }
+      .scale, .scale span { border-color: CanvasText !important; }
+      :focus-visible { outline-color: Highlight !important; }
+    }
+    .document {
+      position: relative;
+      z-index: 1;
+      margin-top: calc(-1 * var(--stage-h, 100vh));
+      padding: 24vh var(--gutter) 12vh;
+    }
+    .sheet {
+      width: 100%;
+      max-width: calc(var(--measure) + 8ch);
+      background: rgba(247, 245, 239, .94);
+      border-top: 1px solid var(--ink);
+      padding: clamp(18px, 3vw, 38px);
+    }
+    .kicker, .label, .meta, .rail, figcaption, .notes, .scale-labels {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .kicker {
+      margin: 0 0 1.1em;
+      font-size: 12.5px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    h1 {
+      margin: 0 0 .28em;
+      font-size: clamp(46px, 8vw, 84px);
+      line-height: .96;
+      letter-spacing: -.025em;
+      font-weight: 600;
+    }
+    .standfirst {
+      margin: 0 0 1.4em;
+      max-width: 44ch;
+      font-size: clamp(19px, 2.2vw, 23px);
+      line-height: 1.45;
+    }
+    .meta { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .contents {
+      max-width: calc(var(--measure) + 8ch);
+      margin: 14vh 0 16vh;
+      padding-left: clamp(18px, 3vw, 38px);
+    }
+    .contents .label { margin: 0 0 .6em; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .contents ol { margin: 0; padding: 0; list-style: none; }
+    .contents li { margin: 0 0 .45em; }
+    .contents a {
+      display: inline-flex;
+      align-items: baseline;
+      min-height: 44px;
+      gap: .9em;
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 1px solid var(--rule);
+      font-size: 16px;
+    }
+    .contents a:hover { border-color: var(--rust); color: var(--rust-link); }
+    .contents .num { font: 12.5px var(--mono); color: var(--muted); }
+    .chapter {
+      position: relative;
+      max-width: calc(var(--measure) + 8ch);
+      margin: 0 0 22vh;
+      scroll-margin-top: 6vh;
+    }
+    .chapter .sheet { padding-bottom: clamp(18px, 3vw, 38px); }
+    .chapter-head {
+      display: flex;
+      align-items: baseline;
+      gap: 1ch;
+      margin: 0 0 .8em;
+    }
+    .chapter-num { font: 12.5px/1 var(--mono); color: var(--muted); letter-spacing: .08em; }
+    h2 {
+      margin: 0;
+      font-size: clamp(27px, 3.4vw, 38px);
+      line-height: 1.08;
+      letter-spacing: -.015em;
+      font-weight: 600;
+      outline: none;
+    }
+    h2:focus-visible { outline: 3px solid var(--rust); outline-offset: 6px; }
+    .chapter p { margin: 0 0 .9em; }
+    .chapter p:last-child { margin-bottom: 0; }
+    .small { font-size: 15.5px; color: var(--muted); }
+    .reading-line {
+      margin: 1.5em 0 0;
+      padding-top: .8em;
+      border-top: 1px solid var(--rule);
+      font: 13px/1.7 var(--mono);
+      letter-spacing: .01em;
+      color: var(--muted);
+    }
+    .narrow { max-width: 34ch; }
+    .readings { margin-top: 1.8em; }
+    .readings table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 13px/1.5 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .readings caption {
+      text-align: left;
+      margin: 0 0 .7em;
+      font: 12.5px/1.5 var(--mono);
+      color: var(--muted);
+    }
+    .readings th, .readings td {
+      text-align: left;
+      padding: .9em .7em .9em 0;
+      line-height: 1.6;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: baseline;
+    }
+    .readings thead th {
+      padding-top: .2em;
+      padding-bottom: .4em;
+      font-size: 11.5px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .readings tbody th { font-weight: 400; color: var(--ink); }
+    .readings td:nth-child(2) { text-align: right; white-space: nowrap; }
+    .readings td:nth-child(3) { white-space: nowrap; color: var(--muted); }
+    .readings tbody tr:focus-visible { outline: 3px solid var(--rust); outline-offset: -3px; }
+    .readings tbody tr:hover { background: rgba(180, 96, 47, .05); }
+    details { border-top: 1px solid var(--rule); margin-top: 1.6em; }
+    summary {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      cursor: pointer;
+      font: 13px/1.4 var(--mono);
+      letter-spacing: .04em;
+      color: var(--ink);
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before {
+      content: "+";
+      display: inline-block;
+      width: 1.6em;
+      color: var(--rust-link);
+      font-size: 15px;
+    }
+    details[open] summary::before { content: "\2212"; }
+    summary:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+    details .panel { padding: .1em 0 1.1em; font-size: 16px; max-width: 52ch; }
+    details .panel p { margin: 0 0 .7em; }
+    details .panel p:last-child { margin-bottom: 0; }
+    .marker-layer { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+    .rail {
+      position: fixed;
+      right: clamp(12px, 2.4vw, 36px);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 4;
+      width: 148px;
+      padding: 10px 0 12px 14px;
+      background: rgba(247, 245, 239, .93);
+      border-left: 1px solid var(--rule);
+      font: 11.5px/1.5 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    .rail ol { margin: 0 0 1em; padding: 0; list-style: none; }
+    .rail a {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 44px;
+      padding-right: 10px;
+      border-right: 2px solid var(--rule);
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: .04em;
+    }
+    .rail a:hover { color: var(--ink); border-right-color: var(--salt); }
+    .rail a[aria-current="true"] { color: var(--ink); border-right-color: var(--rust); }
+    .rail-value { margin: 0; color: var(--ink); }
+    .rail-chapter { margin: .2em 0 0; }
+    .controls { position: fixed; right: 24px; bottom: 20px; z-index: 5; }
+    .controls button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--rule);
+      background: rgba(247, 245, 239, .94);
+      color: var(--ink);
+      font: 11.5px/1 var(--mono);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .controls button:hover { border-color: var(--rust); }
+    .controls button[aria-pressed="true"] { border-color: var(--rust); color: var(--rust-link); }
+    @media (max-width: 980px) {
+      .marker-layer { display: none; }
+      .rail { display: none; }
+    }
+    .marker {
+      position: absolute;
+      left: calc(var(--mx, 0.6) * 100%);
+      top: calc(var(--my, 0.52) * 100%);
+      display: none;
+    }
+    .marker[data-active="true"] { display: block; }
+    .marker-tick {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 2px;
+      height: 16px;
+      background: var(--rust);
+    }
+    .marker-label {
+      position: absolute;
+      left: 9px;
+      bottom: 16px;
+      padding: 3px 7px;
+      background: rgba(247, 245, 239, .94);
+      border: 1px solid var(--rust);
+      font: 11.5px/1.3 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .marker[data-side="left"] .marker-label { left: auto; right: 9px; }
+    @media (max-width: 980px) {
+      .marker-layer { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .stage canvas { transition: none; }
+    }
+    figure { margin: 1.6em 0 0; }
+    figcaption { margin: .7em 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 46ch; }
+    .scale {
+      display: flex;
+      width: min(100%, 280px);
+      height: 12px;
+      border-bottom: 2px solid var(--rust);
+    }
+    .scale span { flex: 1; border-left: 1px solid var(--rust); }
+    .scale span:first-child { border-left-width: 2px; }
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      width: min(100%, 280px);
+      margin: .35em 0 0;
+      font-size: 11.5px;
+      color: var(--rust-link);
+    }
+    sup { font-size: .68em; line-height: 0; }
+    sup a { text-decoration: none; padding: 0 .1em; }
+    .notes {
+      max-width: var(--measure);
+      margin: 10vh 0 0;
+      padding: 0;
+      list-style: none;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .notes li { margin: 0 0 1em; }
+    .notes a { color: var(--rust-link); }
+    .colophon {
+      max-width: var(--measure);
+      margin: 14vh 0 0;
+      padding: 0;
+      background: none;
+      border-top: 1px solid var(--rule);
+      padding-top: 1.2em;
+      font: 12.5px/1.7 var(--mono);
+      color: var(--muted);
+    }
+    .colophon p { margin: 0 0 .7em; }
+    .colophon .out { color: var(--ink); }
+    .out { font-size: 15px; }
+    .out a { text-decoration-thickness: 1px; }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#notebook">Skip to the notebook</a>
+
+  <nav class="rail" aria-label="Chapter progress">
+    <ol>
+      <li><a class="rail-link" href="#horizon" aria-current="false">Horizon</a></li>
+      <li><a class="rail-link" href="#crust" aria-current="false">Crust</a></li>
+      <li><a class="rail-link" href="#pan" aria-current="false">Pan</a></li>
+      <li><a class="rail-link" href="#mirage" aria-current="false">Mirage</a></li>
+      <li><a class="rail-link" href="#survey" aria-current="false">Survey end</a></li>
+    </ol>
+    <p class="rail-value"><span id="rail-percent">0%</span> read</p>
+    <p class="rail-chapter" id="rail-chapter">Chapter 1 of 5: Horizon</p>
+  </nav>
+
+  <div class="controls">
+    <button type="button" id="pause" aria-pressed="false">Pause drawing</button>
+  </div>
+
+  <div class="track" id="track">
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="backdrop" id="backdrop"></div>
+    </div>
+
+    <main class="document" id="notebook">
+      <header class="masthead sheet">
+        <p class="kicker">Survey 41-B &middot; 12 December</p>
+        <h1>Dry Lake</h1>
+        <p class="standfirst">A field record of a lake that is not there. Five chapters, measured at the basin&rsquo;s south arm. The notes are the record; the canvas behind them is a witness.</p>
+        <p class="meta">Latitude 37.24 N &middot; Longitude 117.19 W &middot; Elevation 1184.2 m</p>
+      </header>
+
+      <nav class="contents" aria-label="Contents">
+        <p class="label">Contents</p>
+        <ol>
+          <li><a href="#horizon"><span class="num">1</span> Horizon</a></li>
+          <li><a href="#crust"><span class="num">2</span> Crust</a></li>
+          <li><a href="#pan"><span class="num">3</span> Pan</a></li>
+          <li><a href="#mirage"><span class="num">4</span> Mirage</a></li>
+          <li><a href="#survey"><span class="num">5</span> Survey end</a></li>
+        </ol>
+      </nav>
+
+      <section class="chapter" id="horizon" aria-labelledby="horizon-title">
+        <div class="sheet">
+          <div class="chapter-head">
+            <span class="chapter-num">1</span>
+            <h2 id="horizon-title" tabindex="-1">Horizon</h2>
+          </div>
+          <p>The lakebed is flat to the eye and level to the instrument. At 06:20 the horizon held at mid-height and did not move for the length of the reading. A line is not a landscape; it is a record of where the level was.</p>
+          <p class="small">The level is given against the basin datum, a brass pin at the south arm set in 1978.<sup id="ref-1"><a href="#note-1" aria-label="Footnote 1">1</a></sup></p>
+          <p class="reading-line">Level 1184.2 m &middot; Visibility 11.2 km &middot; Wind 2.4 m/s</p>
+          <figure class="readings">
+            <table>
+              <caption>Table 1. The seven readings, south arm, 12 December.</caption>
+              <thead>
+                <tr><th scope="col">Reading</th><th scope="col">Value</th><th scope="col">Unit</th><th scope="col">Note</th></tr>
+              </thead>
+              <tbody>
+                <tr tabindex="0" data-reading="elevation" data-value="1184.2" data-unit="m" data-note="Against the basin datum"><th scope="row">Surface elevation</th><td>1184.2</td><td>m</td><td>Against the basin datum</td></tr>
+                <tr tabindex="0" data-reading="crust" data-value="3.6" data-unit="cm" data-note="Plate lifted by a blade"><th scope="row">Crust thickness</th><td>3.6</td><td>cm</td><td>Plate lifted by a blade</td></tr>
+                <tr tabindex="0" data-reading="pan" data-value="41.8" data-unit="C" data-note="At 09:40"><th scope="row">Surface temperature</th><td>41.8</td><td>C</td><td>At 09:40</td></tr>
+                <tr tabindex="0" data-reading="wind" data-value="2.4" data-unit="m/s" data-note="At 0.5 m"><th scope="row">Wind, ten minute mean</th><td>2.4</td><td>m/s</td><td>At 0.5 m</td></tr>
+                <tr tabindex="0" data-reading="evaporation" data-value="1.9" data-unit="mm" data-note="From the marked pan"><th scope="row">Evaporation, 24 hours</th><td>1.9</td><td>mm</td><td>From the marked pan</td></tr>
+                <tr tabindex="0" data-reading="visibility" data-value="11.2" data-unit="km" data-note="At 06:20"><th scope="row">Horizon visibility</th><td>11.2</td><td>km</td><td>At 06:20</td></tr>
+                <tr tabindex="0" data-reading="water" data-value="0" data-unit="mm" data-note="In every reading"><th scope="row">Water present</th><td>0</td><td>mm</td><td>In every reading</td></tr>
+              </tbody>
+            </table>
+            <figcaption>Focus a row to lift its marker on the horizon. The table reads the same with the canvas off.</figcaption>
+          </figure>
+          <figure>
+            <figcaption>Figure 1. The level at first light. No water was present.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="chapter" id="crust" aria-labelledby="crust-title">
+        <div class="sheet">
+          <div class="chapter-head">
+            <span class="chapter-num">2</span>
+            <h2 id="crust-title" tabindex="-1">Crust</h2>
+          </div>
+          <p>The surface is a crust of plates, not a sheet of mud. Each plate is a polygon with a raised rim, and the rims meet in a network that repeats at no fixed scale. A blade lifts a plate 3.6 cm before it breaks.<sup id="ref-2"><a href="#note-2" aria-label="Footnote 2">2</a></sup></p>
+          <p>Low sun rakes across the rims. Focus is shallow here: the near plates are soft, the middle band is sharp, the far plates are soft again. The scale bar is the only measured color on the page.</p>
+          <figure>
+            <div class="scale" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            <p class="scale-labels" aria-hidden="true"><span>0 cm</span><span>5</span><span>10</span></p>
+            <figcaption>Figure 2. Crust plates at the south arm, 07:05. Raking light from the east. Scale bar, 0 to 10 cm.</figcaption>
+          </figure>
+          <details>
+            <summary>Method</summary>
+            <div class="panel">
+              <p>The crust was photographed at 07:05 with the sun eight degrees above the east rim. Each plate was measured across its longest chord; the blade lift is the mean of nine attempts at three plates.</p>
+              <p>The network is generated, not photographed. Its cells are polygons with raised rims, and no two cells share a size or a tone.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="chapter" id="pan" aria-labelledby="pan-title">
+        <div class="sheet">
+          <div class="chapter-head">
+            <span class="chapter-num">3</span>
+            <h2 id="pan-title" tabindex="-1">Pan</h2>
+          </div>
+          <div class="narrow">
+            <p>At 09:40 the wind rose to 2.4 m/s and the air above the ground began to move. The shimmer is not a haze; it is refraction in a layer a few centimeters deep.<sup id="ref-3"><a href="#note-3" aria-label="Footnote 3">3</a></sup></p>
+            <p class="small">The column narrows here so the field can be read. Nothing in the notes is placed over the moving air.</p>
+          </div>
+          <p class="reading-line">Surface 41.8 C &middot; Air at 0.5 m 39.1 C &middot; Wind 10 min mean 2.4 m/s</p>
+          <figure>
+            <figcaption>Figure 3. Ground field looking north, 09:40. Air temperature 41.8 C at the surface.</figcaption>
+          </figure>
+          <details>
+            <summary>Instrument</summary>
+            <div class="panel">
+              <p>A gradient probe at 0.02, 0.1 and 0.5 m above the surface. The surface reading is the probe's lowest element, shielded and shaded.</p>
+              <p>The wind is a ten minute mean at 0.5 m. The shimmer begins at 1.8 m/s and stops when the wind stops.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="chapter" id="mirage" aria-labelledby="mirage-title">
+        <div class="sheet">
+          <div class="chapter-head">
+            <span class="chapter-num">4</span>
+            <h2 id="mirage-title" tabindex="-1">Mirage</h2>
+          </div>
+          <p>At 11:10 the horizon doubled. The upper copy was inverted and carried the water grey that the basin does not have. The effect held for four minutes, then the air cooled by a degree and it was gone.</p>
+          <p>The grey is used once on this page, in this chapter, for this reading. It is not a color the site owns; it is a measurement of the air.<sup id="ref-4"><a href="#note-4" aria-label="Footnote 4">4</a></sup></p>
+          <p class="reading-line">Inversion held 11:10 to 11:14 &middot; Surface 41.8 C &middot; Water present 0 mm</p>
+          <figure>
+            <figcaption>Figure 4. Inverted horizon, 11:10. The water grey is reflected sky, not water.</figcaption>
+          </figure>
+          <details>
+            <summary>Datum</summary>
+            <div class="panel">
+              <p>Every elevation is given against the basin datum, a brass pin at the south arm set in 1978. The pin was re-read at 06:10 and again at 14:00; it did not move.</p>
+              <p>The water grey in this chapter is a reading of the air, not a color the page owns. It appears once and is gone by the next chapter.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="chapter" id="survey" aria-labelledby="survey-title">
+        <div class="sheet">
+          <div class="chapter-head">
+            <span class="chapter-num">5</span>
+            <h2 id="survey-title" tabindex="-1">Survey end</h2>
+          </div>
+          <p>The instrument was packed at 14:00. The basin read 41.8 C at the surface, 1.9 mm of evaporation in the last day, and no water in any of the seven readings. The survey closed on the same level it opened with.</p>
+          <p>The record is complete. Two other records from this programme are linked below; each proves a different claim about what a page can be.</p>
+          <p class="out"><a href="../counterform/index.html">Counterform: the canvas as the document</a><br>
+          <a href="../interval/index.html">Interval: four stations, one route</a></p>
+          <details>
+            <summary>Access</summary>
+            <div class="panel">
+              <p>This page uses the browser's own scrollbar, find-in-page and focus order. The canvas is decorative, hidden from assistive technology, and never a hit target.</p>
+              <p>Reduced motion draws one still frame per chapter and stops. The drawing can also be paused by hand; the control reports its state.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <footer class="colophon">
+        <p>Dry Lake. Survey 41-B, invented for this demonstration. Set in the browser&rsquo;s serif; readings in tabular figures. No water was present. No network was used.</p>
+        <p>All five chapters are real text. The canvas is decorative, hidden from assistive technology, and never a hit target.</p>
+      </footer>
+
+      <ol class="notes">
+        <li id="note-1">All elevations are given against the basin datum, not sea level. The datum is a brass pin at the south arm, set in 1978. <a href="#ref-1">Back to text</a></li>
+        <li id="note-2">Plate is the surveyor&rsquo;s word. The crust is a crackle network; each cell is a closed rim. <a href="#ref-2">Back to text</a></li>
+        <li id="note-3">Measured with a gradient probe at 0.02, 0.1 and 0.5 m above the surface. <a href="#ref-3">Back to text</a></li>
+        <li id="note-4">The grey was sampled from the inverted band and matched to the sky, not to any water in the basin. <a href="#ref-4">Back to text</a></li>
+      </ol>
+    </main>
+  </div>
+
+  <p id="live" class="sr" aria-live="polite" aria-atomic="true"></p>
+
+  <div id="markers" class="marker-layer" aria-hidden="true">
+    <span class="marker" data-marker="elevation"><span class="marker-tick"></span><span class="marker-label">Surface elevation: 1184.2 m</span></span>
+    <span class="marker" data-marker="crust"><span class="marker-tick"></span><span class="marker-label">Crust thickness: 3.6 cm</span></span>
+    <span class="marker" data-marker="pan"><span class="marker-tick"></span><span class="marker-label">Surface temperature: 41.8 C</span></span>
+    <span class="marker" data-marker="wind"><span class="marker-tick"></span><span class="marker-label">Wind, ten minute mean: 2.4 m/s</span></span>
+    <span class="marker" data-marker="evaporation"><span class="marker-tick"></span><span class="marker-label">Evaporation, 24 hours: 1.9 mm</span></span>
+    <span class="marker" data-marker="visibility"><span class="marker-tick"></span><span class="marker-label">Horizon visibility: 11.2 km</span></span>
+    <span class="marker" data-marker="water"><span class="marker-tick"></span><span class="marker-label">Water present: 0 mm</span></span>
+  </div>
+
+  <script type="module" src="dist/dry-lake.js"></script>
+</body>
+</html>
+
