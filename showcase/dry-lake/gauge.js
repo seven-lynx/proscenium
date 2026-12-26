@@ -39,7 +39,7 @@ export const VIEWS = Object.freeze({
   rear: Object.freeze({ yaw: 180, pitch: 8, distance: 1.35, target: [0, 0, 0] }),
   // Lying on its back: the object is turned a quarter about X, so the front face is the view. A
   // camera at 89 degrees of pitch would look down the object's 34 mm edge and count almost nothing.
-  top: Object.freeze({ yaw: 0, pitch: 89, distance: 1.55, target: [0, 0, 0], rotX: -Math.PI / 2 }),
+  top: Object.freeze({ yaw: 0, pitch: 89, distance: 1.55, target: [0, 0, 0], rotX: Math.PI / 2 }),
 });
 
 /** The examination's six keys, from the direction's 7.3 table. `p` runs 0 to 1 with the scroll. */
@@ -156,6 +156,11 @@ vec2 map(vec3 p) {
   // Two lugs with M8 threads, and the brass pin that held the gauge.
   res = opU(res, vec2(sdBox(p - vec3(-0.080, halfHeight - 0.030, halfDepth + 0.006), vec3(0.030, 0.017, 0.006)), 1.0));
   res = opU(res, vec2(sdBox(p - vec3(0.080, halfHeight - 0.030, halfDepth + 0.006), vec3(0.030, 0.017, 0.006)), 1.0));
+  // The lugs are through-fittings: the rear view shows the same two blocks and the M8 thread.
+  res = opU(res, vec2(sdBox(p - vec3(-0.080, halfHeight - 0.030, -halfDepth - 0.006), vec3(0.030, 0.017, 0.006)), 1.0));
+  res = opU(res, vec2(sdBox(p - vec3(0.080, halfHeight - 0.030, -halfDepth - 0.006), vec3(0.030, 0.017, 0.006)), 1.0));
+  res = opU(res, vec2(sdCylZ(p - vec3(-0.080, halfHeight - 0.030, -halfDepth - 0.012), 0.004, 0.008), 5.0));
+  res = opU(res, vec2(sdCylZ(p - vec3(0.080, halfHeight - 0.030, -halfDepth - 0.012), 0.004, 0.008), 5.0));
   res = opU(res, vec2(sdCylY(p - vec3(0.145, -0.160, 0.004), 0.120, 0.004), 5.0));
 
   // Three patches where the coat has lifted, at the sizes the condition table prints.

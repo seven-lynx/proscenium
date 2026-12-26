@@ -100,7 +100,7 @@
       position: relative; overflow: hidden;
     }
     .plate svg { display: block; width: 100%; height: 100%; }
-    .caption {
+    .section .caption {
       margin: .7em 0 0; max-width: 46ch;
       font: 12.5px/1.55 var(--mono); color: var(--muted);
     }
@@ -209,7 +209,17 @@
       .plate-box { width: 100%; padding: 0; }
       .plate { width: 100%; height: 300px; }
       .sheet { width: calc(100% - 40px); margin: 0 20px; padding: 28px; }
-      .caption { margin-left: 20px; max-width: calc(100% - 40px); }
+      .section .caption { margin: .7em 20px 0; max-width: calc(100% - 40px); }
+      .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap tr, .table-wrap th, .table-wrap td {
+        display: block; width: auto;
+      }
+      .table-wrap thead { display: none; }
+      .table-wrap caption { display: block; width: 100%; }
+      .table-wrap tr { padding: .55em 0; border-bottom: 1px solid var(--rule); }
+      .table-wrap th, .table-wrap td { border: 0; padding: .12em 0; white-space: normal; }
+      .table-wrap td.value { display: inline; text-align: left; font-weight: 600; padding-right: .35em; }
+      .table-wrap td.unit { display: inline; padding-left: .35em; }
+      .table-wrap td.instrument { display: block; font-size: 11.5px; }
       .moment { height: 200svh; }
       .plate-number { left: 20px; top: 20px; }
       .chip { min-height: 44px; line-height: 44px; }

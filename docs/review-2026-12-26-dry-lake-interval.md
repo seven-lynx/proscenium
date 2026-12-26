@@ -22,9 +22,9 @@ named below.
 
 ## Numbers the rows printed
 
-Dry Lake v2, ink 1.84 to 13.46 percent, edge 0 px, nav band within 1.35x, run inside 3x; contrast min
-6.00:1 on every state, 0 line boxes under; canvas visibility 2.38 to 8.16 percent (desktop min 2.38,
-phone min 2.71); pacing p95 18.1 ms, max 18.6 ms, 0 over 33 ms; shimmer 0 px; visual regression 10 of
+Dry Lake v2, ink 1.85 to 13.32 percent, edge 0 px, nav band within 1.35x, run inside 3x; contrast min
+6.00:1 on every state, 0 line boxes under; canvas visibility 2.44 to 8.17 percent (desktop min 2.38,
+phone min 2.77); pacing p95 18.1 ms, max 18.5 ms, 0 over 33 ms; shimmer 0 px; visual regression 10 of
 10; gesture burst 0, notch 0, flick 0, reverse 0. The v1 numbers this paragraph used to carry (canvas
 0.00 to 0.06 percent, contrast 4.06 to 4.09 on 12 px lines) are in the 2026-12-26 v1 record and are
 superseded, not deleted: `showcase/dry-lake/review.json` is the v2 capture.
@@ -44,8 +44,8 @@ the route transition; shimmer 0 px; visual regression 10 of 10; gesture 0 wheel,
 | 2 | The margin column belongs to the margin | pass | nav band ratio 1.27-1.35x in every state (row A, `bandRatio`) |
 | 3 | Text meets contrast on its surface | pass | min 6.00:1 on every line box in all ten states; the sheet is opaque and the scale bar is gone (row B) |
 | 4 | Letterforms do not fuse | pass | row A names no run past 3x in any state; Counterform's row H (the cell pairwise check) is the cross-site instrument and is green on its own record |
-| 5 | No screen is mostly empty | pass | ink 1.84 to 13.46 percent, inside 1.5 to 14 |
-| 6 | The sequence holds one weight | pass | 13.46 / 1.84 = 7.32 across the two viewports; within a viewport the desktop spread is 1.84 to 2.12 (1.15x), the phone 7.70 to 13.46 (1.75x) |
+| 5 | No screen is mostly empty | pass | ink 1.85 to 13.32 percent, inside 1.5 to 14 |
+| 6 | The sequence holds one weight | pass | 13.32 / 1.85 = 7.20 across the two viewports; within a viewport the desktop spread is 1.85 to 2.12 (1.15x), the phone 7.86 to 13.32 (1.70x) |
 | 7 | Body text sits on a stated axis | pass | every sheet's left edge is the same 96 px in all ten captures; body blocks share it |
 | 8 | The chrome does not move | pass | the rail and the pause control hold their boxes in all ten captures |
 | 9 | The active state is not color-only | pass | the rail's active chapter carries a rust right border and a marker, not brightness alone |
@@ -66,8 +66,8 @@ research 19 Pattern 2). The visibility row is answered by the layout before the 
   row G read **18.15 percent** on desktop (floor 15) and **35.48 to 35.55 percent** on the phone
   (floor 30), on the pinned RTX 3060 Ti. The boxes alone reserve 18.15 and 35.51 percent; the block
   was deleted before the object was drawn (evidence: `.rundown/evidence/dl-122-flat-proof.txt`).
-- **The object then measured, not asserted.** Ten states at both viewports: min **2.38 percent**
-  desktop, **2.71 percent** phone, max **8.16 percent**. Every state clears 1.5 percent; the worst
+- **The object then measured, not asserted.** Ten states at both viewports: min **2.44 percent**
+  desktop, **2.77 percent** phone, max **8.17 percent**. Every state clears 1.5 percent; the worst
   is the side view, where a 34 mm depth is the smallest face the object has.
 - **The record is the print source.** `showcase/dry-lake/content/record.json` holds every numeral;
   the gate reads the shipped HTML against it (C1 0, C2 0, C3 0, C4 0). The tables render from the
