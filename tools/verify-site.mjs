@@ -58,7 +58,7 @@ export const SITES = {
     rows: ['stage-pinned'],
     record: 'showcase/measurements.json',
   },
-  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step' },
+  counterform: { column: 'canvas', shape: 'full-canvas', audio: false, wheel: 'step', touch: 'step', pixels: true, assets: true },
   'dry-lake': { column: 'hybrid', shape: 'hybrid', audio: false, stage: 'fixed' },
   interval: { column: 'hybrid', shape: 'hybrid', audio: true, stage: 'stations' },
 };
@@ -70,7 +70,12 @@ const ID_RULES = [
   ['inp', /^INP/],
   ['idle-p95', /^Idle frame work p95/],
   ['long-frames', /^Long frames/],
+  ['ink-structure', /^Ink structure/],
+  ['contrast-on-surface', /^Contrast on surface/],
+  ['frame-pacing', /^Frame pacing/],
   ['bundle', /^Bundle, brotli/],
+  ['asset-bytes', /^Asset bytes before first frame/],
+  ['chapter-text-fallback', /^Chapter text fallback/],
   ['accessibility', /^Accessibility/],
   ['shell-twin', /^Shell and twin text/],
   ['reduced-motion', /^Reduced motion/],
@@ -84,10 +89,13 @@ const ID_RULES = [
 
 export const ROW_IDS = ID_RULES.map(([id]) => id);
 
-const PERFORMANCE = new Set(['first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames', 'memory']);
+const PERFORMANCE = new Set(['first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames', 'memory', 'frame-pacing', 'asset-bytes']);
 // Two rows are behavior measured in a real engine rather than time, and a software renderer is
 // no more a measurement of a gesture than it is of a frame.
-const MEASURED = new Set([...PERFORMANCE, 'stage-pinned', 'wheel-step', 'touch-step']);
+const MEASURED = new Set([...PERFORMANCE, 'stage-pinned', 'wheel-step', 'touch-step', 'chapter-text-fallback']);
+// The pixel rows read `showcase/<site>/review.json`, the record `tools/review-site.mjs` writes,
+// and not `measurements.json`: a row computed from a capture has to name the capture.
+const VISUAL = new Set(['ink-structure', 'contrast-on-surface', 'frame-pacing']);
 
 function idOf(target) {
   const rule = ID_RULES.find(([, pattern]) => pattern.test(target.trim()));
@@ -123,24 +131,39 @@ function numbersIn(text, pattern) {
 /** The target one site reads from one parity row, in the units the row states. */
 export function targetFor(row, site) {
   const cell = cellFor(row, site);
+  // same is how one column says it reads the other; the checker resolves it once here.
+  const own = /^same\b/i.test(cell) ? row.hybrid : cell;
+  if (VISUAL.has(row.id)) {
+    if (!/at or under|at or above/.test(own)) {
+      throw new Error(`row ${row.id} has no target in the ${site} column`);
+    }
+    return { kind: 'visual', id: row.id };
+  }
   if (row.id === 'first-frame' || row.id === 'lcp' || row.id === 'inp' || row.id === 'idle-p95') {
-    const match = cell.match(/at or under ([\d.]+)\s*(ms|s)\b/);
+    const match = own.match(/at or under ([\d.]+)\s*(ms|s)\b/);
     if (!match) throw new Error(`row ${row.id} has no time target in the ${site} column`);
     const value = Number(match[1]) * (match[2] === 's' ? 1000 : 1);
     return { kind: 'time', value, unit: 'ms' };
   }
   if (row.id === 'cls') {
-    const match = cell.match(/at or under ([\d.]+)/);
+    const match = own.match(/at or under ([\d.]+)/);
     if (!match) throw new Error(`row cls has no target in the ${site} column`);
     return { kind: 'number', value: Number(match[1]) };
   }
+  if (row.id === 'asset-bytes') {
+    // Two ceilings in one row: before the first interactive frame, and fully paged. Both are a
+    // count from the resource list, never an estimate.
+    const limits = numbersIn(own, /at or under ([0-9]+) B/g);
+    if (limits.length === 0) throw new Error(`row asset-bytes has no byte target in the ${site} column`);
+    return { kind: 'assets', before: limits[0], fully: limits[1] ?? limits[0] };
+  }
   if (row.id === 'bundle') {
-    const kb = numbersIn(cell, /([\d.]+)\s*KB/g);
+    const kb = numbersIn(own, /([\d.]+)\s*KB/g);
     if (kb.length === 0) throw new Error(`row bundle has no byte target in the ${site} column`);
-    return { kind: 'bytes', bytes: (cell.includes('total') ? kb[kb.length - 1] : kb[0]) * 1000 };
+    return { kind: 'bytes', bytes: (own.includes('total') ? kb[kb.length - 1] : kb[0]) * 1000 };
   }
   if (row.id === 'long-frames') {
-    let limits = numbersIn(cell, /over ([\d.]+) ms/g);
+    let limits = numbersIn(own, /over ([\d.]+) ms/g);
     if (limits.length === 0 && /^same\b/i.test(cell)) {
       limits = numbersIn(row.hybrid, /over ([\d.]+) ms/g);
     }
@@ -157,9 +180,40 @@ function applicable(site, row) {
   if (row.id === 'stage-pinned' && SITES[site].stage !== 'pinned') return false;
   if (row.id === 'wheel-step' && SITES[site].wheel !== 'step') return false;
   if (row.id === 'touch-step' && SITES[site].touch !== 'step') return false;
+  if (VISUAL.has(row.id) && SITES[site].pixels !== true) return false;
+  // The asset rows are owed by a page that ships a texture set; a hybrid site carries its text in
+  // the DOM and ships no atlas, and the page says so.
+  if ((row.id === 'asset-bytes' || row.id === 'chapter-text-fallback') && SITES[site].assets !== true) return false;
   if (SITES[site].rows && !SITES[site].rows.includes(row.id)) return false;
   if (/^not applicable\b/i.test(cell) && !/at or under/.test(cell)) return false;
   return true;
+}
+
+/**
+ * Research 18 section 8 item 2: a record whose only LCP or CLS sample is the twin describes the
+ * page a minority of readers sees. Both surfaces must be on the record and named.
+ */
+function surfacesFailure(id, record, target, site) {
+  if (id !== 'lcp' && id !== 'cls') return '';
+  // Only a full-canvas site has a twin to blind the row with: a hybrid site's document is the page
+  // and its LCP element is the DOM hero, so `page: document` is already the whole story.
+  if (SITES[site]?.column !== 'canvas') return '';
+  const surfaces = record.surfaces;
+  if (!surfaces || !surfaces.twin || !surfaces.experience) {
+    return record.page === 'twin'
+      ? `${id} is sampled on the twin only; the experience page is not on the record`
+      : `${id} carries no surface split`;
+  }
+  if (id === 'lcp') {
+    const experience = surfaces.experience;
+    if (experience.element === 'none') return '';
+    const value = Number(experience.value) * (experience.unit === 's' ? 1000 : 1);
+    if (!Number.isFinite(value)) return 'the experience page carries neither an LCP candidate nor the fact that it has none';
+    return value <= target.value ? '' : `experience LCP ${value} ms > ${target.value} ms`;
+  }
+  const value = Number(surfaces.experience.value);
+  if (!Number.isFinite(value)) return 'the experience page records no CLS';
+  return value <= target.value ? '' : `experience CLS ${value} > ${target.value}`;
 }
 
 function ascii(text) {
@@ -168,7 +222,9 @@ function ascii(text) {
 
 function targetText(id, target, site) {
   if (target.kind === 'time') return `<= ${target.value} ms`;
+  if (target.kind === 'visual') return VISUAL_TARGETS[id] ?? 'within the capture thresholds';
   if (target.kind === 'bytes') return `<= ${target.bytes} B`;
+  if (target.kind === 'assets') return `<= ${target.before} B before frame, <= ${target.fully} B paged`;
   if (target.kind === 'number') return `<= ${target.value}`;
   if (target.kind === 'long') return `0 over ${target.over33} ms, 0 over ${target.over50} ms`;
   switch (id) {
@@ -193,12 +249,19 @@ function targetText(id, target, site) {
 
 function measuredText(id, record, site) {
   if (!record) return 'missing';
+  if (id === 'ink-structure' || id === 'contrast-on-surface' || id === 'frame-pacing') {
+    return String(record.measured ?? 'recorded');
+  }
   if (id === 'first-frame' || id === 'lcp' || id === 'inp' || id === 'idle-p95') {
     const value = Number(record.value) * (record.unit === 's' ? 1000 : 1);
     return `${value} ms`;
   }
   if (id === 'cls') return String(record.value);
   if (id === 'bundle') return `${record.bytes} B`;
+  if (id === 'asset-bytes') return `${record.beforeFirstFrame} B before frame, ${record.fullyPaged} B paged`;
+  if (id === 'chapter-text-fallback') {
+    return `pages ${record.firstFramePages}, resident ${record.residentMaxBytes} B, missing glyphs ${record.missingGlyphBoxes}, text ${record.fallbackShown === true}`;
+  }
   if (id === 'long-frames') return `over33 ${record.over33}, over50 ${record.over50}`;
   if (id === 'accessibility') {
     return `audit ${record.audit?.pass === true ? 'pass' : 'fail'}, axe ${record.axe?.critical}/${record.axe?.serious}`;
@@ -255,6 +318,15 @@ function evidencePass(id, site, record) {
     if (ok && SITES[site].column === 'canvas') ok = record.twin === true && record.explained === true;
   } else if (id === 'memory') {
     ok = record.pass === true;
+  } else if (id === 'chapter-text-fallback') {
+    // The four-guarantee paging rule, as the two rows it became. Guarantee 1 is a page count and
+    // guarantee 2 a resident byte count; guarantees 3 and 4 are the fallback the run watched and
+    // the rate it assumed, and a missing one is a row that cannot be checked.
+    ok = record.pass === true
+      && Number(record.firstFramePages) <= 1
+      && Number(record.residentMaxBytes) <= 2000000
+      && Number(record.missingGlyphBoxes) === 0
+      && record.fallbackShown === true;
   } else if (id === 'audio') {
     ok = record.audioContextBeforeGesture === false && record.muteAriaPressed === true;
   } else if (id === 'stage-pinned') {
@@ -297,10 +369,29 @@ function evidencePass(id, site, record) {
   return { ok, detail: ok ? '' : 'evidence record does not meet the row' };
 }
 
-function evaluate(site, row, measurements) {
+const VISUAL_TARGETS = {
+  'ink-structure': '0 edge px, 1.5-14% ink, 1.35x band, 3x run',
+  'contrast-on-surface': '>= 4.5:1 text, >= 3:1 large',
+  'frame-pacing': '0 over 33 ms, blocking <= 100 ms',
+};
+
+function evaluate(site, row, measurements, review) {
   const target = targetFor(row, site);
   const record = measurements?.rows?.[row.id];
   const env = measurements?.environment ?? {};
+  if (target.kind === 'visual') {
+    const visual = review?.rows?.[row.id];
+    if (!visual) {
+      return { state: 'missing', detail: `missing (no ${row.id} row in the review record)`, target };
+    }
+    const kind = review?.environment?.kind ?? 'unknown';
+    if (kind !== 'pinned-gpu') {
+      return { state: 'fail', detail: `the review record was taken on ${kind}, and a software renderer is never a measurement`, target };
+    }
+    return visual.pass === true
+      ? { state: 'ok', target }
+      : { state: 'fail', detail: `${visual.measured ?? 'not met'}${visual.detail ? ` - ${visual.detail}` : ''}`, target };
+  }
   if (MEASURED.has(row.id) && record) {
     if (env.kind === 'software-gl') {
       return { state: 'fail', detail: 'software GL is not a performance number', target };
@@ -313,6 +404,8 @@ function evaluate(site, row, measurements) {
   if (target.kind === 'time') {
     const value = Number(record.value) * (record.unit === 's' ? 1000 : 1);
     if (!Number.isFinite(value)) return { state: 'fail', detail: `${row.id} has no numeric value`, target };
+    const surfaces = surfacesFailure(row.id, record, target, site);
+    if (surfaces) return { state: 'fail', detail: surfaces, target };
     return value <= target.value
       ? { state: 'ok', target }
       : { state: 'fail', detail: `${value} ms > ${target.value} ms`, target };
@@ -320,6 +413,8 @@ function evaluate(site, row, measurements) {
   if (target.kind === 'number') {
     const value = Number(record.value);
     if (!Number.isFinite(value)) return { state: 'fail', detail: `${row.id} has no numeric value`, target };
+    const surfaces = surfacesFailure(row.id, record, target, site);
+    if (surfaces) return { state: 'fail', detail: surfaces, target };
     return value <= target.value
       ? { state: 'ok', target }
       : { state: 'fail', detail: `${value} > ${target.value}`, target };
@@ -330,6 +425,16 @@ function evaluate(site, row, measurements) {
     return bytes <= target.bytes
       ? { state: 'ok', target }
       : { state: 'fail', detail: `${bytes} B > ${target.bytes} B`, target };
+  }
+  if (target.kind === 'assets') {
+    const before = Number(record.beforeFirstFrame);
+    const fully = Number(record.fullyPaged);
+    if (!Number.isFinite(before) || !Number.isFinite(fully)) {
+      return { state: 'fail', detail: 'asset-bytes has no resource-list count', target };
+    }
+    if (before > target.before) return { state: 'fail', detail: `${before} B before first frame > ${target.before} B`, target };
+    if (fully > target.fully) return { state: 'fail', detail: `${fully} B fully paged > ${target.fully} B`, target };
+    return { state: 'ok', target };
   }
   if (target.kind === 'long') {
     const over33 = Number(record.over33);
@@ -348,7 +453,7 @@ function evaluate(site, row, measurements) {
 }
 
 function usage(message) {
-  return { code: 2, text: `${message}\nusage: node tools/verify-site.mjs --check <counterform|dry-lake|interval> [--row <id>] [--measurements FILE] [--parity FILE]` };
+  return { code: 2, text: `${message}\nusage: node tools/verify-site.mjs --check <counterform|dry-lake|interval> [--row <id>] [--measurements FILE] [--review FILE] [--parity FILE]` };
 }
 
 /**
@@ -360,6 +465,7 @@ export function runCli(argv, { root = ROOT } = {}) {
   let site = '';
   let rowId = '';
   let measurementsPath = '';
+  let reviewPath = '';
   let parityPath = path.join(root, 'docs', 'site-parity.md');
   for (let index = 0; index < args.length; index += 1) {
     const name = args[index];
@@ -372,6 +478,9 @@ export function runCli(argv, { root = ROOT } = {}) {
       index += 1;
     } else if (name === '--measurements') {
       measurementsPath = value ?? '';
+      index += 1;
+    } else if (name === '--review') {
+      reviewPath = value ?? '';
       index += 1;
     } else if (name === '--parity') {
       parityPath = value ?? '';
@@ -395,6 +504,13 @@ export function runCli(argv, { root = ROOT } = {}) {
     if (!row) return usage(`${rowId} is not applicable to ${site}`);
     rows = [row];
   }
+  // A row whose column carries no target is a page error, reported as a usage error before any
+  // row is printed, rather than an exception in the middle of the table.
+  try {
+    for (const row of rows) targetFor(row, site);
+  } catch (error) {
+    return usage(String(error.message));
+  }
   const measurementFile = measurementsPath
     || path.join(root, ...(SITES[site].record ?? path.join('showcase', site, 'measurements.json')).split('/'));
   let measurements = null;
@@ -408,6 +524,17 @@ export function runCli(argv, { root = ROOT } = {}) {
       return usage(`${measurementFile} measures ${measurements.site}, not ${site}`);
     }
   }
+  // The pixel rows name the capture they judged, so they read the review record and not the
+  // measurement record. A site with no review record fails those rows by name.
+  const reviewFile = reviewPath || path.join(root, 'showcase', site, 'review.json');
+  let review = null;
+  if (existsSync(reviewFile)) {
+    try {
+      review = JSON.parse(readFileSync(reviewFile, 'utf8'));
+    } catch (error) {
+      return usage(`cannot read ${reviewFile}: ${error.message}`);
+    }
+  }
   const env = measurements?.environment ?? {};
   const header = `verify-site  ${site}  ${SITES[site].shape}  ${env.kind ?? 'unmeasured'}  ${env.renderer ?? 'no renderer'}`;
   const lines = [ascii(header)];
@@ -415,8 +542,9 @@ export function runCli(argv, { root = ROOT } = {}) {
   lines.push(`${'row'.padEnd(width)}  ${'measured'.padEnd(34)}  ${'target'.padEnd(38)}  state`);
   let firstUnmet = null;
   for (const row of rows) {
-    const result = evaluate(site, row, measurements);
-    const measured = measuredText(row.id, measurements?.rows?.[row.id], site);
+    const result = evaluate(site, row, measurements, review);
+    const source = result.target.kind === 'visual' ? review?.rows?.[row.id] : measurements?.rows?.[row.id];
+    const measured = measuredText(row.id, source, site);
     lines.push([
       row.id.padEnd(width),
       measured.padEnd(34),

@@ -16,7 +16,7 @@ const clampIndex = (index) => {
 /** The one sentence a chapter change says. */
 export function announcementFor(index, title = CHAPTERS[clampIndex(index)].title) {
   const chapter = clampIndex(index);
-  return `Chapter ${chapter + 1} of ${CHAPTERS.length}: ${title}`;
+  return `Chapter ${chapter + 1} of ${CHAPTERS.length}, ${title}.`;
 }
 
 /**
@@ -50,7 +50,7 @@ export function mirrorState({ chapter, focus = chapter }) {
     focus: focused,
     ariaCurrent: index,
     title: CHAPTERS[index].title,
-    label: `Counterform, chapter ${index + 1} of ${CHAPTERS.length}: ${CHAPTERS[index].title}`,
+    label: `Counterform, specimen 01: the counter of Newsreader, in five chapters. Chapter ${index + 1} of ${CHAPTERS.length}, ${CHAPTERS[index].title}.`,
   };
 }
 

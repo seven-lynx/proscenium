@@ -3,28 +3,28 @@
   "environment": {
     "kind": "pinned-gpu",
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "measuredAt": "2026-12-26T05:06:49.602Z",
+    "measuredAt": "2026-12-26T09:49:32.424Z",
     "viewport": "1440x900 @ DPR 1.75",
     "browser": "Chrome headless=new, ANGLE D3D11",
-    "bundleSha256": "9a7ad1037108cf4d921dce696ea2355f7c2a14714d0ac92619a6614304a77862"
+    "bundleSha256": "77a4dc1e04d0f1b815be6b708a303c80c70d8d197028f37cec8edab1a48a7ec3"
   },
   "rows": {
     "first-frame": {
-      "value": 1336.199999988079,
+      "value": 1477.699999988079,
       "unit": "ms",
       "runs": [
-        1273.2999999523163,
-        1336.199999988079,
-        1390.1000000238419
+        1390.300000011921,
+        1477.699999988079,
+        1517.5999999642372
       ],
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "method": "navigationStart to end of first drawn frame, fresh browser profile per run, HTTP cache disabled, median of 3"
     },
     "idle-p95": {
-      "value": 0.9,
+      "value": 0.5,
       "unit": "ms",
-      "p50": 0.4,
-      "max": 1.4,
+      "p50": 0.3,
+      "max": 1.3,
       "frames": 300,
       "canvas": [
         2520,
@@ -34,38 +34,38 @@
       "chapters": [
         {
           "chapter": 0,
-          "p50": 0.3,
-          "p95": 0.6,
-          "max": 0.7,
-          "quads": 44
-        },
-        {
-          "chapter": 1,
-          "p50": 0.7,
-          "p95": 1.2,
-          "max": 1.4,
-          "quads": 419
-        },
-        {
-          "chapter": 2,
-          "p50": 0.3,
-          "p95": 0.5,
-          "max": 0.7,
-          "quads": 49
-        },
-        {
-          "chapter": 3,
-          "p50": 0.5,
-          "p95": 0.9,
-          "max": 1,
-          "quads": 333
-        },
-        {
-          "chapter": 4,
           "p50": 0.2,
           "p95": 0.4,
           "max": 0.4,
-          "quads": 41
+          "quads": 560
+        },
+        {
+          "chapter": 1,
+          "p50": 0.4,
+          "p95": 0.7,
+          "max": 1.3,
+          "quads": 1464
+        },
+        {
+          "chapter": 2,
+          "p50": 0.2,
+          "p95": 0.4,
+          "max": 0.5,
+          "quads": 741
+        },
+        {
+          "chapter": 3,
+          "p50": 0.3,
+          "p95": 0.5,
+          "max": 0.6,
+          "quads": 1024
+        },
+        {
+          "chapter": 4,
+          "p50": 0.3,
+          "p95": 0.5,
+          "max": 0.6,
+          "quads": 1043
         }
       ],
       "method": "60 measured frames per chapter after 10 warm-up frames each, gl.finish() inside the timed region, p95 over all 300"
@@ -73,40 +73,41 @@
     "long-frames": {
       "over33": 0,
       "over50": 0,
-      "sampleSeconds": 5,
-      "samples": 300,
-      "max": 20.7
+      "sampleSeconds": 2,
+      "samples": 6554,
+      "max": 19.8,
+      "acrossTransition": true
     },
     "bundle": {
-      "bytes": 197423,
+      "bytes": 29260,
       "files": [
         {
           "file": "showcase/counterform/index.html",
-          "raw": 11480,
-          "brotli": 2604
+          "raw": 22686,
+          "brotli": 3993
         },
         {
           "file": "showcase/counterform/dist/counterform.js",
-          "raw": 44194,
-          "brotli": 14809
+          "raw": 67253,
+          "brotli": 20146
         },
         {
-          "file": "showcase/counterform/assets/atlas.json",
-          "raw": 16347,
-          "brotli": 1586
+          "file": "showcase/counterform/assets/a-200.contour.json",
+          "raw": 10949,
+          "brotli": 2891
         },
         {
-          "file": "showcase/counterform/assets/atlas.LICENSE.txt",
-          "raw": 331,
-          "brotli": 190
+          "file": "showcase/counterform/assets/atlas-cut-200.json",
+          "raw": 1343,
+          "brotli": 440
         },
         {
-          "file": "showcase/counterform/assets/atlas.png",
-          "raw": 221280,
-          "brotli": 178234
+          "file": "showcase/counterform/assets/atlas-cut-200.LICENSE.txt",
+          "raw": 5264,
+          "brotli": 1790
         }
       ],
-      "raw": 293632
+      "raw": 107495
     },
     "accessibility": {
       "pass": true,
@@ -153,7 +154,7 @@
         "deep": {
           "chapter": 3,
           "hash": "#chapter-4",
-          "live": "Chapter 4 of 5: Margin"
+          "live": "Chapter 4 of 5, Measure."
         },
         "atFive": {
           "chapter": 4,
@@ -162,7 +163,7 @@
         "afterBack": {
           "chapter": 3,
           "hash": "#chapter-4",
-          "live": "Chapter 4 of 5: Margin"
+          "live": "Chapter 4 of 5, Measure."
         },
         "afterForward": {
           "chapter": 4,
@@ -172,39 +173,57 @@
       "mirror": {
         "chapter": 3,
         "focus": 3,
+        "focusId": "rail.3",
         "shellChapter": 3,
-        "shellFocus": "",
         "ariaCurrent": 3,
-        "label": "Counterform, chapter 4 of 5: Margin"
+        "label": "Counterform, specimen 01: the counter of Newsreader, in five chapters. Chapter 4 of 5, Measure."
       },
       "targets": [
         {
-          "index": 0,
-          "w": 152,
+          "index": "rail.0",
+          "w": 216,
           "h": 44,
           "ok": true
         },
         {
-          "index": 1,
-          "w": 152,
+          "index": "rail.1",
+          "w": 216,
           "h": 44,
           "ok": true
         },
         {
-          "index": 2,
-          "w": 152,
+          "index": "rail.2",
+          "w": 216,
           "h": 44,
           "ok": true
         },
         {
-          "index": 3,
-          "w": 152,
+          "index": "rail.3",
+          "w": 216,
           "h": 44,
           "ok": true
         },
         {
-          "index": 4,
-          "w": 152,
+          "index": "rail.4",
+          "w": 216,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": "measure.control.0",
+          "w": 88,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": "measure.control.1",
+          "w": 88,
+          "h": 44,
+          "ok": true
+        },
+        {
+          "index": "measure.control.2",
+          "w": 88,
           "h": 44,
           "ok": true
         }
@@ -276,37 +295,51 @@
     },
     "cls": {
       "value": 0,
-      "page": "twin"
+      "page": "twin",
+      "surfaces": {
+        "twin": {
+          "value": 0,
+          "page": "twin"
+        },
+        "experience": {
+          "value": 0,
+          "page": "experience"
+        }
+      }
     },
     "lcp": {
-      "value": 0.064,
+      "value": 0.052,
       "unit": "s",
-      "page": "twin"
+      "page": "twin",
+      "surfaces": {
+        "twin": {
+          "value": 0.052,
+          "unit": "s",
+          "page": "twin"
+        },
+        "experience": {
+          "value": 0.048,
+          "unit": "s",
+          "element": "reported"
+        }
+      }
     },
     "inp": {
       "value": 48,
       "unit": "ms",
-      "samples": 26,
+      "samples": 38,
       "canvas": [
         {
           "name": "keydown",
           "duration": 40
         },
         {
-          "name": "keydown",
+          "name": "keyup",
           "duration": 40
         },
         {
-          "name": "keyup",
-          "duration": 48
-        },
-        {
-          "name": "keyup",
-          "duration": 48
-        },
-        {
           "name": "keydown",
-          "duration": 48
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -314,6 +347,38 @@
         },
         {
           "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 40
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
           "duration": 48
         },
         {
@@ -326,7 +391,7 @@
         },
         {
           "name": "keyup",
-          "duration": 32
+          "duration": 40
         },
         {
           "name": "keydown",
@@ -334,7 +399,7 @@
         },
         {
           "name": "keyup",
-          "duration": 32
+          "duration": 40
         },
         {
           "name": "keydown",
@@ -342,11 +407,27 @@
         },
         {
           "name": "keyup",
-          "duration": 32
+          "duration": 40
         },
         {
           "name": "keydown",
           "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 48
+        },
+        {
+          "name": "keyup",
+          "duration": 40
+        },
+        {
+          "name": "keydown",
+          "duration": 40
         },
         {
           "name": "keyup",
@@ -372,27 +453,35 @@
       "twin": [
         {
           "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
           "duration": 16
         },
         {
           "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
           "duration": 16
         },
         {
           "name": "keydown",
+          "duration": 24
+        },
+        {
+          "name": "keyup",
           "duration": 16
         },
         {
-          "name": "keyup",
+          "name": "keydown",
           "duration": 24
         },
         {
           "name": "keyup",
-          "duration": 24
-        },
-        {
-          "name": "keyup",
-          "duration": 24
+          "duration": 16
         }
       ],
       "method": "Event Timing durations for real CDP key presses on the canvas page and the twin; max is the recorded INP"
@@ -405,96 +494,96 @@
     "memory": {
       "pass": true,
       "minutes": 10,
-      "growthMb": 0.98,
-      "peakMb": 24.78,
-      "floorMb": 1.84,
-      "slopeMbPerMinute": 0.098,
-      "firstHalfPeakMb": 22.7,
-      "secondHalfPeakMb": 24.78,
+      "growthMb": 5.32,
+      "peakMb": 27.68,
+      "floorMb": 4.2,
+      "slopeMbPerMinute": 0.532,
+      "firstHalfPeakMb": 27.68,
+      "secondHalfPeakMb": 27.18,
       "samples": [
         {
           "minute": 0,
-          "bytes": 1924675
+          "bytes": 4401079
         },
         {
           "minute": 0.5,
-          "bytes": 23802051
+          "bytes": 5446114
         },
         {
           "minute": 1,
-          "bytes": 6942491
+          "bytes": 5674182
         },
         {
           "minute": 1.5,
-          "bytes": 13933195
+          "bytes": 18820287
         },
         {
           "minute": 2,
-          "bytes": 16278791
+          "bytes": 7054819
         },
         {
           "minute": 2.5,
-          "bytes": 10506263
+          "bytes": 15829451
         },
         {
           "minute": 3,
-          "bytes": 11247931
+          "bytes": 22749279
         },
         {
           "minute": 3.5,
-          "bytes": 16573943
+          "bytes": 19537647
         },
         {
           "minute": 4,
-          "bytes": 10631259
+          "bytes": 29020398
         },
         {
           "minute": 4.5,
-          "bytes": 2668879
+          "bytes": 8127214
         },
         {
           "minute": 5,
-          "bytes": 7115079
+          "bytes": 10142558
         },
         {
           "minute": 5.5,
-          "bytes": 14824507
+          "bytes": 14598374
         },
         {
           "minute": 6,
-          "bytes": 25984075
+          "bytes": 10339938
         },
         {
           "minute": 6.5,
-          "bytes": 12695391
+          "bytes": 21209322
         },
         {
           "minute": 7,
-          "bytes": 24349207
+          "bytes": 26427310
         },
         {
           "minute": 7.5,
-          "bytes": 10571651
+          "bytes": 7351226
         },
         {
           "minute": 8,
-          "bytes": 15495463
+          "bytes": 28497694
         },
         {
           "minute": 8.5,
-          "bytes": 19463095
+          "bytes": 8862154
         },
         {
           "minute": 9,
-          "bytes": 5050351
+          "bytes": 25040446
         },
         {
           "minute": 9.5,
-          "bytes": 7348003
+          "bytes": 9345026
         },
         {
           "minute": 10,
-          "bytes": 10423471
+          "bytes": 6332602
         }
       ],
       "method": "usedJSHeapSize every 30 s for ten minutes while cycling all five chapters; growth is the least-squares trend over 10 minutes, flatness also requires the second half peak within 25 percent of the first half peak"
@@ -503,7 +592,7 @@
       "row": "wheel-step",
       "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "pass": true,
-      "clockRate": 1.009,
+      "clockRate": 1.002,
       "cancelable": false,
       "pageScrollY": 0,
       "burst": 0,
@@ -530,7 +619,7 @@
               0
             ],
             "cancelable": false,
-            "medianGapMs": 30.4
+            "medianGapMs": 32.7
           },
           "expected": "0"
         },
@@ -564,7 +653,7 @@
               0
             ],
             "cancelable": false,
-            "medianGapMs": 16.1
+            "medianGapMs": 15.9
           },
           "expected": "1"
         },
@@ -581,7 +670,7 @@
               0
             ],
             "cancelable": false,
-            "medianGapMs": 33.3
+            "medianGapMs": 31.8
           },
           "expected": "1 back"
         },
@@ -598,7 +687,7 @@
               0
             ],
             "cancelable": false,
-            "medianGapMs": 47.2
+            "medianGapMs": 48.2
           },
           "expected": "1..4"
         }
@@ -660,7 +749,7 @@
           }
         ]
       },
-      "measuredAt": "2026-12-26T05:06:49.602Z",
+      "measuredAt": "2026-12-26T09:24:16.585Z",
       "method": "CDP Input.dispatchMouseEvent mouseWheel at the viewport center, one fresh gesture per shape after a 700 ms quiet, chapter read from the page journey; every event checked for a cancelable flag and the page scroll offset read after the notch"
     },
     "touch-step": {
@@ -722,8 +811,36 @@
           "expected": "0"
         }
       ],
-      "measuredAt": "2026-12-26T05:06:49.602Z",
+      "measuredAt": "2026-12-26T09:24:16.585Z",
       "method": "CDP Input.dispatchTouchEvent touchStart/touchMove/touchEnd at the viewport center with touch emulation on; 160 px left, 40 px left and 240 px up; chapter read from the page journey and page scroll read after the vertical drag. A synthesized finger has no OS fling, palm rejection or contact geometry."
+    },
+    "asset-bytes": {
+      "beforeFirstFrame": 401054,
+      "fullyPaged": 828891,
+      "files": 21,
+      "atlasPagesBeforeFrame": 1,
+      "before": [
+        "counterform.js 66667",
+        "specimen.json 12996",
+        "counters.json 12434",
+        "manifest.json 10530",
+        "atlas.json 14602",
+        "atlas.png 283825"
+      ],
+      "method": "sum of encodedBodySize over performance resource entries, split at the first drawn frame"
+    },
+    "chapter-text-fallback": {
+      "pass": true,
+      "fallback": "asset-error",
+      "fallbackShown": true,
+      "missingGlyphBoxes": 0,
+      "firstFramePages": 1,
+      "residentMaxBytes": 675009,
+      "textCharacters": 11580,
+      "blocked": [
+        "*/assets/atlas.png"
+      ],
+      "linkAssumptionMbps": 1.5
     }
   }
 }

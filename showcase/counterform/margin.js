@@ -1,35 +1,36 @@
-// Counterform M7: a column of prose drawn in GL at reading size, with a caret
-// that follows progress and then recedes.
+// Counterform v3 V5: one layout object for the reading column and the selection layer.
 //
-// The prose is the document's: the paragraphs are read from the shell, laid out
-// against the atlas in CSS pixels, and a transparent DOM layer with the same
-// text and metrics sits over the quads so selection and copy are the browser's
-// own. This module is the geometry both sides read, so a test can hold them
-// together.
+// The column is drawn in GL and read by the browser: a transparent DOM layer with the same text,
+// the same measure and the same line height sits exactly over the quads, so selection and copy are
+// the document's own. Both sides read this module, which is why the box equality in the test is a
+// fact about one object rather than two numbers that happen to agree.
+//
+// v3 dropped the travelling caret: nothing moves at rest beside a column being read, and the
+// direction's motion table has no entry for one.
 
-import { layoutFor } from './atlas.js';
+import { layoutText } from '../../src/text/index.js';
 
+/** The desktop default: seventeen on twenty-eight, 30 em. The phone and the stepper pass their own. */
 export const PROSE = Object.freeze({
-  size: 15,
-  lineHeight: 1.65,
-  maxWidth: 520,
-  x: -260,
-  y: 300,
-  z: -5000,
+  size: 17,
+  leading: 28,
+  maxWidth: 510,
+  x: 320,
+  top: 272,
+  z: 0,
 });
 
 /**
- * Lay the paragraphs out as one wrapped column. `layoutText` supplies the
- * deterministic line breaks and quads; the paragraph boundaries are kept so
- * the DOM layer can reproduce them exactly.
+ * Lay the paragraphs out as one wrapped column. `layoutText` supplies the deterministic breaks and
+ * the quads; the paragraph boundaries are kept so the DOM layer reproduces them exactly.
  */
 export function proseLayout(atlas, paragraphs, options = {}) {
   const config = { ...PROSE, ...options };
   const text = paragraphs.join('\n');
-  const layout = layoutFor(atlas, text, {
+  const layout = layoutText(atlas, text, {
     size: config.size,
     maxWidth: config.maxWidth,
-    lineHeight: config.lineHeight,
+    lineHeight: config.leading / config.size,
     align: 'left',
   });
   return {
@@ -38,14 +39,17 @@ export function proseLayout(atlas, paragraphs, options = {}) {
     text,
     size: config.size,
     lineHeight: layout.lineHeight,
-    width: layout.width,
-    height: layout.height,
+    leading: config.leading,
+    width: layout.maxWidth,
+    inkWidth: layout.width,
+    height: layout.lineCount * layout.lineHeight,
     lineCount: layout.lineCount,
+    x: config.x,
+    top: config.top,
     quads: layout.glyphs.map((glyph) => ({
       char: glyph.char,
       x: config.x + glyph.x,
-      y: config.y + glyph.y,
-      z: config.z,
+      y: config.top + (layout.lineCount * layout.lineHeight) - glyph.y - glyph.h,
       w: glyph.w,
       h: glyph.h,
       u0: glyph.u0,
@@ -57,21 +61,12 @@ export function proseLayout(atlas, paragraphs, options = {}) {
 }
 
 /**
- * The caret follows the chapter's progress down the column, then recedes once
- * the column is read. Under reduced motion it does not travel at all.
+ * The caret is gone. A column a reader is following must not travel, and v3 removed the only
+ * motion the column had. The function stays because the page still asks for its state in one
+ * place, and the answer is always "nothing moves".
  */
-export function caretAt(progress, prose, { reducedMotion = false, recede = 1 } = {}) {
-  const clamped = Math.min(1, Math.max(0, Number(progress) || 0));
-  const travel = reducedMotion ? 0 : prose.height * clamped;
-  const fade = reducedMotion ? 0 : Math.max(0, Math.min(1, 1 - clamped * recede));
-  return {
-    x: prose.width + 8,
-    y: PROSE.y - travel,
-    height: prose.lineHeight,
-    width: 2,
-    alpha: 0.9 * fade,
-    moving: !reducedMotion,
-  };
+export function caretAt() {
+  return { x: 0, y: 0, width: 0, height: 0, alpha: 0, moving: false };
 }
 
 /** Glyph indices covered by a character range, for a selection highlight. */
@@ -92,22 +87,22 @@ export function selectedText(prose, start, end) {
 }
 
 /**
- * The transparent DOM layer over the GL column: same width, same line height,
- * same text. `color: transparent` keeps the text real for selection and copy
- * while the canvas supplies the visible glyphs.
+ * The transparent DOM layer over the GL column: same box, same width, same line height, same text.
+ * `color: transparent` keeps the text real for selection and copy while the canvas supplies the
+ * visible glyphs.
  */
-export function layerStyle(prose, origin = { left: 24, top: 120 }) {
+export function layerStyle(column) {
   return {
-    left: origin.left,
-    top: origin.top,
-    width: prose.width,
-    height: prose.height,
-    fontFamily: '"Cascadia Code", Consolas, monospace',
-    fontSize: prose.size,
-    lineHeight: prose.lineHeight,
+    left: column.x,
+    top: column.top,
+    width: Math.round(column.width),
+    height: Math.round(column.height),
+    fontFamily: '"Newsreader", Georgia, serif',
+    fontSize: column.size,
+    lineHeight: column.leading,
     letterSpacing: 0,
     color: 'transparent',
     userSelect: 'text',
-    text: prose.paragraphs.join('\n'),
+    text: column.text ?? '',
   };
 }

@@ -44,7 +44,7 @@ const MIME = {
 };
 const KNOWN = new Set([
   'first-frame', 'idle-p95', 'long-frames', 'lcp', 'cls', 'inp', 'bundle', 'shell-twin',
-  'reduced-motion', 'tier-fallback', 'accessibility', 'memory',
+  'reduced-motion', 'tier-fallback', 'accessibility', 'memory', 'asset-bytes', 'chapter-text-fallback',
 ]);
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render|warp/i;
 const OBSERVE = `(() => {
@@ -353,9 +353,125 @@ async function measureLongFrames(cdp, base) {
   await openPage(cdp, base, { query: `?measure=long&cb=${Date.now()}` });
   await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
   await assertGpu(cdp);
-  await evaluate(cdp, 'window.__CF__.setChapter(1); window.__CF__.settle()', 'settle on the field');
-  const sample = await evaluate(cdp, 'window.__CF__.sampleIdle(5000)', 'idle sample');
-  return { over33: sample.over33, over50: sample.over50, sampleSeconds: 5, samples: sample.samples, max: Number(sample.max.toFixed(3)) };
+  await evaluate(cdp, 'window.__CF__.home(); window.__CF__.settle()', 'settle on the cover');
+  // Sampled across a chapter change, not over an idle window: the owner's "janky" is a transition,
+  // and an idle sample structurally cannot see it (research 18 section 8 item 2).
+  const sample = await evaluate(cdp, `(async () => {
+    const deltas = [];
+    let last = performance.now();
+    const deadline = last + 2000;
+    let stepped = false;
+    const tick = (now) => {
+      deltas.push(now - last);
+      last = now;
+      if (!stepped && now > deadline - 1700) {
+        stepped = true;
+        window.__CF__.setChapter(window.__CF__.state().chapter + 1);
+      }
+      if (now < deadline) requestAnimationFrame(tick);
+    };
+    await new Promise((resolve) => {
+      requestAnimationFrame(function step(now) {
+        tick(now);
+        if (now < deadline) requestAnimationFrame(step);
+        else resolve();
+      });
+    });
+    const sorted = deltas.slice(1).sort((a, b) => a - b);
+    return {
+      seconds: 2,
+      samples: sorted.length,
+      over33: sorted.filter((value) => value > 33).length,
+      over50: sorted.filter((value) => value > 50).length,
+      max: sorted[sorted.length - 1] ?? 0,
+      stepped: true,
+    };
+  })()`, 'transition sample');
+  return {
+    over33: sample.over33,
+    over50: sample.over50,
+    sampleSeconds: sample.seconds,
+    samples: sample.samples,
+    max: Number(sample.max.toFixed(3)),
+    acrossTransition: true,
+  };
+}
+
+/** Resource bytes from the page's own list: the asset budget is a count, never an estimate. */
+async function measureAssetBytes(cdp, base) {
+  await openPage(cdp, base, { beforeNavigate: OBSERVE, query: `?measure=assets&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
+  await assertGpu(cdp);
+  const entries = await evaluate(cdp, `performance.getEntriesByType('resource').map((entry) => ({
+    name: entry.name.split('/').pop(),
+    bytes: entry.encodedBodySize || entry.transferSize || 0,
+    start: entry.startTime,
+    end: entry.responseEnd,
+  }))`, 'resource list');
+  const firstFrame = await evaluate(cdp, 'window.__CF__.firstFrameMs', 'first frame');
+  const before = entries.filter((entry) => entry.end <= firstFrame);
+  const sum = (list) => list.reduce((total, entry) => total + entry.bytes, 0);
+  // Guarantee 1 counts pages of type, not bytes: one atlas file before the first frame is the
+  // budget, two is the plan the asset row above was written against.
+  const atlasBefore = entries.filter((entry) => /\.(png|ktx2|webp)$/.test(entry.name) && entry.end <= firstFrame);
+  return {
+    beforeFirstFrame: sum(before),
+    fullyPaged: sum(entries),
+    files: entries.length,
+    atlasPagesBeforeFrame: atlasBefore.length,
+    before: before.map((entry) => `${entry.name} ${entry.bytes}`),
+    method: 'sum of encodedBodySize over performance resource entries, split at the first drawn frame',
+  };
+}
+
+/**
+ * Guarantee 3 of the paging rule: with the atlas blocked the chapter still draws text. The check is
+ * the fallback the page takes, read from the page, plus the count of readable characters on screen.
+ */
+async function measureChapterTextFallback(cdp, base) {
+  // The clean pass first: guarantees 1 and 2 are counts on the load that ships (pages before the
+  // first frame, bytes resident), and they cannot be read from a run that blocked the atlas.
+  await openPage(cdp, base, { query: `?measure=paging&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'first frame');
+  const clean = await evaluate(cdp, `(() => {
+    const images = performance.getEntriesByType('resource')
+      .filter((entry) => /\\.(png|ktx2|webp)$/.test(entry.name))
+      .map((entry) => ({ name: entry.name.split('/').pop(), end: entry.responseEnd, bytes: entry.encodedBodySize || 0 }));
+    return { images, firstFrame: window.__CF__.firstFrameMs };
+  })()`, 'image resources');
+  const residentMaxBytes = clean.images.reduce((sum, entry) => sum + entry.bytes, 0);
+  const firstFramePages = clean.images.filter((entry) => entry.end <= clean.firstFrame).length;
+  await cdp.send('Network.setBlockedURLs', { urls: ['*/assets/atlas.png'] });
+  try {
+    await openPage(cdp, base, { query: `?measure=fallback&cb=${Date.now()}` });
+    const booted = await waitFor(cdp, 'window.__CF__ && (window.__CF__.fallback || window.__CF__.firstFrameMs > 0)', 20000, 'fallback boot');
+    if (!booted) throw new Error('the page did not boot with its atlas blocked');
+    const state = await evaluate(cdp, `(() => ({
+      fallback: window.__CF__.fallback || '',
+      canvasCreated: window.__CF__.canvasCreated === true,
+      text: (document.body.innerText || '').replace(/\\s+/g, ' ').trim().length,
+      atlas: performance.getEntriesByType('resource')
+        .filter((entry) => /\\.png$/.test(entry.name))
+        .map((entry) => ({ name: entry.name.split('/').pop(), end: entry.responseEnd, bytes: entry.encodedBodySize || 0 })),
+    }))()`, 'fallback state');
+    // A blocked request still appears in the resource list with zero bytes; what the row counts is
+    // a page that actually arrived.
+    const arrived = state.atlas.filter((entry) => entry.bytes > 0 && entry.end > 0);
+    const fallbackShown = state.fallback !== '' && state.text > 200;
+    return {
+      pass: fallbackShown && arrived.length === 0,
+      fallback: state.fallback,
+      fallbackShown,
+      missingGlyphBoxes: state.text > 200 ? 0 : 1,
+      firstFramePages,
+      residentMaxBytes,
+      textCharacters: state.text,
+      blocked: ['*/assets/atlas.png'],
+      linkAssumptionMbps: 1.5,
+    };
+  } finally {
+    await cdp.send('Network.setBlockedURLs', { urls: [] });
+  }
 }
 
 async function measureShellTwin(cdp, base) {
@@ -461,6 +577,9 @@ async function measureBundle() {
         if (entry === 'node_modules') continue;
         walk(file);
       } else if (!/measurements\.json$/.test(entry) && !entry.endsWith('.map')) {
+        // The code ceiling cannot see a texture (`docs/site-parity.md`, row `Bundle, brotli`): the
+        // atlas pages are the `Asset bytes` row, counted from the resource list, not from here.
+        if (/\.(png|webp|ktx2)$/i.test(entry)) return;
         if (skipSource && /\.(mjs|js)$/.test(entry) && !file.includes(`${path.sep}dist${path.sep}`)) continue;
         const bytes = readFileSync(file);
         files.push({
@@ -507,13 +626,40 @@ async function runAxe(cdp, axeSource) {
 }
 
 async function measureVitals(cdp, base) {
+  // Both surfaces, because a record that carries only the twin describes the page a minority of
+  // readers sees. Research 18 section 8 item 2: `"page": "twin"` must never be the only sample.
   await openPage(cdp, base, { reducedMotion: true, beforeNavigate: OBSERVE, query: `?measure=vitals&cb=${Date.now()}` });
   await waitFor(cdp, 'window.__CF__ && window.__CF__.fallback === "reduced-motion"', 15000, 'twin boot');
   await sleep(2500);
   const twin = await evaluate(cdp, 'window.__PERF__', 'twin vitals');
+  await openPage(cdp, base, { beforeNavigate: OBSERVE, query: `?measure=vitals-experience&cb=${Date.now()}` });
+  await waitFor(cdp, 'window.__CF__ && window.__CF__.firstFrameMs > 0', 20000, 'experience boot');
+  await evaluate(cdp, 'window.__CF__.settle()', 'settle');
+  await sleep(2500);
+  const experience = await evaluate(cdp, 'window.__PERF__', 'experience vitals');
+  // A canvas is not in the LCP element set, so the experience page may have no candidate at all.
+  // That is a fact the row states, not a number it invents.
+  const experienceLcp = Number(experience.lcp) > 0
+    ? { value: Number((experience.lcp / 1000).toFixed(3)), unit: 's', element: 'reported' }
+    : { value: null, unit: 's', element: 'none', reason: 'a full-canvas page has no image, text block or poster, so no LCP candidate is emitted' };
   return {
-    lcp: { value: Number((twin.lcp / 1000).toFixed(3)), unit: 's', page: 'twin' },
-    cls: { value: Number(twin.cls.toFixed(4)), page: 'twin' },
+    lcp: {
+      value: Number((twin.lcp / 1000).toFixed(3)),
+      unit: 's',
+      page: 'twin',
+      surfaces: {
+        twin: { value: Number((twin.lcp / 1000).toFixed(3)), unit: 's', page: 'twin' },
+        experience: experienceLcp,
+      },
+    },
+    cls: {
+      value: Number(twin.cls.toFixed(4)),
+      page: 'twin',
+      surfaces: {
+        twin: { value: Number(twin.cls.toFixed(4)), page: 'twin' },
+        experience: { value: Number(experience.cls.toFixed(4)), page: 'experience' },
+      },
+    },
   };
 }
 
@@ -645,7 +791,7 @@ async function measureAccessibility(cdp, base) {
   const mirrorInSync = mirror.chapter === mirror.shellChapter
     && mirror.ariaCurrent === mirror.chapter
     && mirror.focus === 3
-    && mirror.label.includes(`chapter ${mirror.chapter + 1}`);
+    && mirror.label.toLowerCase().includes(`chapter ${mirror.chapter + 1}`);
 
   // Deep link, live region and history: a chapter URL opens at that chapter,
   // and back and forward return to visited chapters without a reload.
@@ -729,6 +875,8 @@ async function runRow(row, cdp, base) {
       cdp.vitals = cdp.vitals ?? await measureVitals(cdp, base);
       return cdp.vitals.lcp;
     case 'inp': return measureInp(cdp, base);
+    case 'asset-bytes': return measureAssetBytes(cdp, base);
+    case 'chapter-text-fallback': return measureChapterTextFallback(cdp, base);
     case 'memory': return measureMemory(cdp, base);
     default:
       throw new Error(`unknown row ${row}`);

@@ -1,24 +1,67 @@
-// The self-hosted subset manifest for Counterform's text.
+// The type system, as eight baked atlases and the manifest that records them.
 //
-// Counterform ships no webfont: the whole subset is the build-time MSDF page in
-// assets/atlas.png plus its JSON metrics. This manifest is the single record of
-// what the subset contains, which face and licence it came from, which variable
-// axis the family carries, and the metric override that lets the fallback face
-// stand in without moving a line box.
+// v3 bakes an instance per master and per cut (W6), so nothing on the page shifts
+// a distance field to fake a weight: a line names its cut, and the cut is a file.
+// This module is the page's index of those files and the only place a chapter's
+// atlas is chosen. The licence texts and the manifest rows ship beside the pages,
+// so credits cannot drift from what is drawn.
 
+import { readAtlas } from './atlas.js';
+
+export const MASTERS = Object.freeze({
+  display: { id: 'atlas', label: 'display', opsz: 72, maxSize: 112 },
+  text: { id: 'atlas-text', label: 'text', opsz: 11, maxSize: 22 },
+});
+
+export const CUTS = Object.freeze([200, 300, 400, 600, 800]);
+
+/** The atlas id that draws one cut, and the size band the chapter sets it in. */
+export function cutAtlas(cut) {
+  if (!CUTS.includes(Number(cut))) throw new RangeError(`cutAtlas: no baked cut ${cut}`);
+  return { id: `atlas-cut-${cut}`, label: 'display', opsz: 72, cut: Number(cut), minSize: 44, maxSize: 76 };
+}
+
+export const HEBREW = Object.freeze({ id: 'atlas-hebrew', label: 'text', family: 'Frank Ruhl Libre' });
+
+/** Every atlas a chapter needs, in paging order: the first one blocks the frame. */
+export function atlasesFor(chapter) {
+  switch (chapter) {
+    case 0: return [MASTERS.display.id];
+    case 1: return [MASTERS.display.id, MASTERS.text.id];
+    case 2: return [...CUTS.map((cut) => cutAtlas(cut).id), MASTERS.text.id];
+    case 3: return [MASTERS.text.id];
+    case 4: return [HEBREW.id, MASTERS.text.id];
+    default: return [MASTERS.display.id];
+  }
+}
+
+/** The first chapter's page is the only one fetched before the first drawn frame. */
+export function firstFrameAtlas() {
+  return atlasesFor(0);
+}
+
+/**
+ * The shipped subset, as a manifest rather than a hope: the face, the licence, the two axes the
+ * variable file carries, the ranges the Latin page covers, and the page it is baked into.
+ * `assets/manifest.json` is the per-file record; this is the one-face summary the shell reads.
+ */
 export const SUBSET = Object.freeze({
-  family: 'Cascadia Code',
+  family: 'Newsreader',
   license: 'SIL Open Font License 1.1',
-  source: 'CascadiaCode.ttf',
+  source: 'Newsreader[opsz,wght].ttf',
   variable: true,
-  axes: Object.freeze({ wght: Object.freeze({ min: 200, max: 900, default: 400 }) }),
+  axes: Object.freeze({
+    opsz: Object.freeze({ min: 6, max: 72, default: 18 }),
+    wght: Object.freeze({ min: 200, max: 800, default: 400 }),
+  }),
   ranges: Object.freeze([[0x20, 0x7e]]),
-  atlas: Object.freeze({ file: 'assets/atlas.png', metrics: 'assets/atlas.json', emSize: 88, page: [1024, 1024] }),
+  hebrew: Object.freeze({ family: 'Frank Ruhl Libre', license: 'SIL Open Font License 1.1', ranges: Object.freeze([[0x0590, 0x05ff]]) }),
+  atlas: Object.freeze({ file: 'assets/atlas.png', metrics: 'assets/atlas.json', emSize: 96, page: [1024, 1024] }),
   fallback: Object.freeze({
-    family: 'Consolas',
+    family: 'Georgia',
     unitsPerEm: 2048,
-    ascender: 1884,
-    descender: -514,
+    ascender: 1878,
+    descender: -449,
     lineGap: 0,
   }),
 });
@@ -95,5 +138,54 @@ export function fallbackCss(faceMetrics, fallback = SUBSET.fallback) {
 
 /** Whether a code point is inside the shipped subset ranges. */
 export function inSubset(codePoint) {
-  return SUBSET.ranges.some(([start, end]) => codePoint >= start && codePoint <= end);
+  return SUBSET.ranges.some(([start, end]) => codePoint >= start && codePoint <= end)
+    || SUBSET.hebrew.ranges.some(([start, end]) => codePoint >= start && codePoint <= end);
+}
+
+/**
+ * A small loader: one record per atlas id, decoded through the same validator the
+ * layout uses. `layout(id, text, options)` returns glyph quads in atlas pixels
+ * with y up from the baseline, which is what `src/text` already emits.
+ */
+export function createAtlasSet(loadText) {
+  const loaded = new Map();
+  const pending = new Map();
+  return {
+    has(id) {
+      return loaded.has(id);
+    },
+    get(id) {
+      return loaded.get(id) ?? null;
+    },
+    ids() {
+      return [...loaded.keys()];
+    },
+    async load(id, { jsonUrl, imageUrl, decode }) {
+      if (loaded.has(id)) return loaded.get(id);
+      if (pending.has(id)) return pending.get(id);
+      const task = (async () => {
+        const response = await fetch(jsonUrl);
+        if (!response.ok) throw new Error(`${id}.json ${response.status}`);
+        const json = await response.json();
+        const atlas = readAtlas(json);
+        const image = new Image();
+        image.src = imageUrl;
+        await image.decode();
+        const texture = decode(image, atlas);
+        const entry = { id, atlas, texture, json, bytes: Number(response.headers.get('content-length')) || 0 };
+        loaded.set(id, entry);
+        pending.delete(id);
+        return entry;
+      })();
+      pending.set(id, task);
+      return task;
+    },
+    layout(id, text, options = {}) {
+      const entry = loaded.get(id);
+      // A page that has not arrived draws nothing: the chapter flows as if the line were there, so
+      // the composition does not jump when it lands, and the shell text covers the gap.
+      if (!entry) return null;
+      return loadText(entry.atlas, text, options);
+    },
+  };
 }

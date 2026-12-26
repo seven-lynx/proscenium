@@ -1,0 +1,388 @@
+{
+  "title": "Counterform: a specimen of Newsreader in five chapters",
+  "meta": "A specimen sheet for Newsreader: one text face measured at caption size and at display size, across five cuts, and in Hebrew.",
+  "face": {
+    "family": "Newsreader",
+    "cuts": "200 to 800",
+    "licence": "SIL Open Font License 1.1",
+    "masters": [
+      "display",
+      "text"
+    ]
+  },
+  "chrome": {
+    "status": "Counterform / Specimen 01",
+    "position": "01 / 05",
+    "loading": "Loading",
+    "skip": "Skip",
+    "skipLink": "Skip to the reading version",
+    "railHeader": "Chapters",
+    "rail": [
+      "The sheet",
+      "Size",
+      "Weight",
+      "Measure",
+      "Direction"
+    ],
+    "live": [
+      "Chapter 1 of 5, The sheet.",
+      "Chapter 2 of 5, Size.",
+      "Chapter 3 of 5, Weight.",
+      "Chapter 4 of 5, Measure.",
+      "Chapter 5 of 5, Direction."
+    ]
+  },
+  "cover": {
+    "kicker": "Specimen 01 / Newsreader / Text and display",
+    "title": "Counterform",
+    "deck": "A letter is mostly hole. Newsreader keeps its counters open down to caption size, and this sheet measures what that costs at every size it is asked to hold.",
+    "provenance": [
+      "Newsreader, five cuts, 200 to 800, SIL Open Font License 1.1",
+      "Latin, two optical masters; Hebrew, one",
+      "Length {words} words",
+      "Set in the face it measures"
+    ],
+    "mark": {
+      "label": "the counter of the o",
+      "value": "{counter} px at {size} px"
+    },
+    "fit": {
+      "label": "Fit {cap} px cap / {width} px wide"
+    },
+    "glyphset": {
+      "label": "Glyph set",
+      "phoneLabel": "Glyph set, first 60 characters",
+      "value": "{glyphs} characters, Latin; {hebrewGlyphs} Hebrew"
+    }
+  },
+  "chapters": [
+    {
+      "id": "sheet",
+      "number": 1,
+      "title": "The sheet",
+      "kicker": "01 / The sheet"
+    },
+    {
+      "id": "size",
+      "number": 2,
+      "title": "Size",
+      "kicker": "02 / Size",
+      "headline": "The counter reads before the stroke does.",
+      "deck": "One sentence at five sizes, from poster to caption. Every line is labeled with its cut, its master and its size, and the counter is measured at each.",
+      "sentence": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "pairTitle": "One line, two masters, 11 px",
+      "pairLabelA": "display master, drawn at 72",
+      "pairLabelB": "text master, drawn at 11",
+      "pairCaption": "The display master was drawn for the cover. At 11 px its hairlines thin to a fifth of a millimetre and its spacing tightens, while its counter measures within a tenth of a pixel of the text master's. The text master was drawn for this size, and it is the one the rest of this sheet is set in.",
+      "control": {
+        "label": "Master",
+        "states": [
+          "Text",
+          "Display"
+        ],
+        "hint": "Press to switch the pair."
+      },
+      "footnote": "Counter width is measured at the optical midline of the o, in pixels at the size shown. At 22 px and below every line here is set from the text master; the pair is the one exception, and it exists to show why."
+    },
+    {
+      "id": "weight",
+      "number": 3,
+      "title": "Weight",
+      "kicker": "03 / Weight",
+      "headline": "Weight is a loan against the counter.",
+      "deck": "One word, five cuts, 200 to 800. The stroke takes; the hole pays.",
+      "word": "aperture",
+      "extremes": "200 is the lightest cut the family ships; 800 the heaviest.",
+      "bracketLabel": "the loan",
+      "footnote": "Each bracket spans the counter of the a at the midline, in pixels at the size shown. The last row is the loan: the heaviest stroke in the family and the least room inside it. No caption on this sheet is set in 800.",
+      "beat": "The counter of the a at 200, drawn in depth. The camera passes through the hole the heavy cut fills."
+    },
+    {
+      "id": "measure",
+      "number": 4,
+      "title": "Measure",
+      "kicker": "04 / Measure",
+      "headline": "A column is a width before it is a face.",
+      "deck": "Newsreader 400, ragged right. The margin counts the line, and the count is the argument.",
+      "body": [
+        "Sixty to seventy characters is a habit of the eye, not a law of the page. Past eighty, the return gets lost and the reader takes the same line twice; under forty, the sentence breaks where it did not want to and the reader carries the break into the next line.",
+        "At seventeen on twenty-eight a letter is still mostly hole: the counters of e and a stay open, and the word spaces stay wider than the counters inside the words, which is what keeps a line from reading as a picket fence.",
+        "Set the same text at fifteen on twenty and the page still works, but the argument thins. The counters narrow, the word spaces look wider than they measure, and the paragraph becomes a texture you look at instead of a sentence you follow."
+      ],
+      "control": {
+        "label": "Measure",
+        "states": [
+          "Narrow",
+          "Standard",
+          "Wide"
+        ],
+        "hint": "Press to change the column. The count follows."
+      },
+      "margin": [
+        {
+          "label": "Measure",
+          "value": "{chars} characters / {px} px"
+        },
+        {
+          "label": "Leading",
+          "value": "{leading} px, {ratio}"
+        },
+        {
+          "label": "Cut",
+          "value": "Newsreader 400, text master, {size} px"
+        }
+      ],
+      "footnote": "Measure bounds after Rutter, The Elements of Typographic Style Applied to the Web, 2.1.2 (webtypography.net/2.1.2)."
+    },
+    {
+      "id": "direction",
+      "number": 5,
+      "title": "Direction",
+      "kicker": "05 / Direction",
+      "headline": "The page turns. The letters do not.",
+      "deck": "The same claim in Hebrew, set in Frank Ruhl Libre and read from the right. Nothing is reflected; the line begins where the Latin line ends.",
+      "body": [
+        "The Latin column above counts its characters from the left; this one counts from the right, and the count is different for the same width.",
+        "Hebrew letters are wider and the alphabet is shorter, so a measure that holds sixty Latin characters holds fewer here. The two blocks are set to the same width on purpose."
+      ],
+      "transliterationLabel": "Transliteration",
+      "transliteration": "ha-makom ha-reik she-betoch ha-ot eino reik; hu ma she-ha-ot shomeret.",
+      "translationLabel": "Translation",
+      "translation": "The empty space inside the letter is not empty; it is what the letter keeps.",
+      "measure": {
+        "label": "Measure",
+        "value": "Hebrew {heChars} characters, Latin {latChars} characters, one measure"
+      },
+      "back": "Back to the first line"
+    }
+  ],
+  "hebrew": {
+    "sentence": "המקום הריק שבתוך האות אינו ריק; הוא מה שהאות שומרת.",
+    "lines": [
+      "המקום הריק שבתוך",
+      "האות אינו ריק; הוא",
+      "מה שהאות שומרת."
+    ]
+  },
+  "colophon": {
+    "licences": "Both under the SIL Open Font License 1.1; the licence text ships beside each atlas, and every atlas is a subset.",
+    "invented": "The sheet is ours. The face is theirs. Every measurement on it is taken from the atlases that draw it.",
+    "reduced": "Under reduced motion this address serves the reading version of the sheet, with the same chapters in the same order.",
+    "rows": [
+      "Counterform, specimen 01",
+      "Newsreader, Production Type, five cuts, 200 to 800",
+      "Frank Ruhl Libre, The Frank Ruhl Libre Project Authors"
+    ]
+  },
+  "twin": {
+    "note": "This is the reading version of Counterform, at the same address. It is shown when the drawn sheet cannot run: no WebGL2, a lost context, or reduced motion."
+  },
+  "numbers": {
+    "cuts": [
+      200,
+      300,
+      400,
+      600,
+      800
+    ],
+    "sizes": [
+      112,
+      96,
+      76,
+      72,
+      48,
+      32,
+      26,
+      22,
+      20,
+      17,
+      15,
+      14,
+      11,
+      10
+    ],
+    "caption": 11,
+    "pairSize": 11,
+    "pairMaster": 72,
+    "rowSize": 76,
+    "phoneRowSize": 44,
+    "leading": 28,
+    "measures": [
+      "Narrow",
+      "Standard",
+      "Wide"
+    ],
+    "position": "01 / 05",
+    "chapterKickers": [
+      "01 / The sheet",
+      "02 / Size",
+      "03 / Weight",
+      "04 / Measure",
+      "05 / Direction"
+    ],
+    "cutsRange": "200 to 800",
+    "licenceVersion": "1.1",
+    "reference": "2.1.2",
+    "counters": [
+      13.23,
+      11.8,
+      9.31,
+      7.36,
+      3.75
+    ],
+    "words": 0,
+    "glyphs": 95,
+    "hebrewGlyphs": 16,
+    "glyphChars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
+    "chapterNumbers": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "phoneGlyphCount": 60
+  },
+  "specimen": [
+    {
+      "id": "cover-wordmark",
+      "text": "Counterform",
+      "cut": 400,
+      "master": "display",
+      "size": 96
+    },
+    {
+      "id": "size-48",
+      "text": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "cut": 400,
+      "master": "display",
+      "size": 48,
+      "label": "Newsreader 400 / display / 48 px / counter {c48} px",
+      "phone": {
+        "cut": 400,
+        "master": "text",
+        "size": 26,
+        "label": "Newsreader 400 / text / 26 px / counter {c26} px"
+      }
+    },
+    {
+      "id": "size-32",
+      "text": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "cut": 400,
+      "master": "display",
+      "size": 32,
+      "label": "Newsreader 400 / display / 32 px / counter {c32} px",
+      "phone": {
+        "cut": 400,
+        "master": "text",
+        "size": 20,
+        "label": "Newsreader 400 / text / 20 px / counter {c20} px"
+      }
+    },
+    {
+      "id": "size-22",
+      "text": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "cut": 400,
+      "master": "text",
+      "size": 22,
+      "label": "Newsreader 400 / text / 22 px / counter {c22} px",
+      "phone": {
+        "cut": 400,
+        "master": "text",
+        "size": 17,
+        "label": "Newsreader 400 / text / 17 px / counter {c17} px"
+      }
+    },
+    {
+      "id": "size-15",
+      "text": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "cut": 400,
+      "master": "text",
+      "size": 15,
+      "label": "Newsreader 400 / text / 15 px / counter {c15} px",
+      "phone": {
+        "cut": 400,
+        "master": "text",
+        "size": 14,
+        "label": "Newsreader 400 / text / 14 px / counter {c14} px"
+      }
+    },
+    {
+      "id": "size-11",
+      "text": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "cut": 400,
+      "master": "text",
+      "size": 11,
+      "label": "Newsreader 400 / text / 11 px / counter {c11} px",
+      "phone": {
+        "cut": 400,
+        "master": "text",
+        "size": 11,
+        "label": "Newsreader 400 / text / 11 px / counter {c11} px"
+      }
+    },
+    {
+      "id": "pair-display",
+      "text": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "cut": 400,
+      "master": "display",
+      "size": 11,
+      "label": "display master, drawn at 72"
+    },
+    {
+      "id": "pair-text",
+      "text": "The counter is the part of the letter that is not ink, and it is the part the eye finds first.",
+      "cut": 400,
+      "master": "text",
+      "size": 11,
+      "label": "text master, drawn at 11"
+    },
+    {
+      "id": "weight-200",
+      "text": "aperture",
+      "cut": 200,
+      "master": "display",
+      "size": 76,
+      "label": "Newsreader 200 / display / 76 px / counter {w200} px"
+    },
+    {
+      "id": "weight-300",
+      "text": "aperture",
+      "cut": 300,
+      "master": "display",
+      "size": 76,
+      "label": "Newsreader 300 / display / 76 px / counter {w300} px"
+    },
+    {
+      "id": "weight-400",
+      "text": "aperture",
+      "cut": 400,
+      "master": "display",
+      "size": 76,
+      "label": "Newsreader 400 / display / 76 px / counter {w400} px"
+    },
+    {
+      "id": "weight-600",
+      "text": "aperture",
+      "cut": 600,
+      "master": "display",
+      "size": 76,
+      "label": "Newsreader 600 / display / 76 px / counter {w600} px"
+    },
+    {
+      "id": "weight-800",
+      "text": "aperture",
+      "cut": 800,
+      "master": "display",
+      "size": 76,
+      "label": "Newsreader 800 / display / 76 px / counter {w800} px"
+    },
+    {
+      "id": "measure-column",
+      "text": "Sixty to seventy characters is a habit of the eye,",
+      "cut": 400,
+      "master": "text",
+      "size": 17
+    }
+  ]
+}

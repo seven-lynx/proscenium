@@ -26,7 +26,7 @@ function run(args) {
   };
 }
 
-/** The dry-lake column at the bar: eleven applicable rows, hybrid evidence. */
+/** The dry-lake column at the bar: eleven applicable rows plus the five pixel-layer rows it does not yet carry. */
 function measured(overrides = {}) {
   return {
     'first-frame': { value: 1500, unit: 'ms' },
@@ -70,10 +70,10 @@ const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
 test('dry-lake reads eleven hybrid rows and skips the canvas-only and shape rows', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 16);
+  assert.equal(rows.length, 21, 'the page gained five rows: ink structure, contrast on surface, frame pacing, asset bytes and chapter text fallback');
   const ids = rows.map((row) => row.id);
   assert.deepEqual(ids, ROW_IDS);
-  const hybrid = ids.filter((id) => !['audio', 'shell-twin', 'stage-pinned', 'wheel-step', 'touch-step'].includes(id));
+  const hybrid = ids.filter((id) => !['audio', 'shell-twin', 'stage-pinned', 'wheel-step', 'touch-step', 'ink-structure', 'contrast-on-surface', 'frame-pacing', 'asset-bytes', 'chapter-text-fallback'].includes(id));
   assert.equal(hybrid.length, 11);
   assert.deepEqual(hybrid, [
     'first-frame', 'lcp', 'cls', 'inp', 'idle-p95', 'long-frames',
