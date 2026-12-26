@@ -82,7 +82,7 @@ function measured(overrides = {}) {
   };
 }
 
-function fixture(site, { rows = {}, environment = {} } = {}) {
+function fixture(site, { rows = {}, environment = {}, visual = null, reviewEnvironment = {} } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'proscenium-verify-site-'));
   const file = path.join(dir, 'measurements.json');
   writeFileSync(file, `${JSON.stringify({
@@ -96,27 +96,51 @@ function fixture(site, { rows = {}, environment = {} } = {}) {
     },
     rows: measured(rows),
   }, null, 2)}\n`, 'utf8');
-  return { dir, file, remove: () => rmSync(dir, { recursive: true, force: true }) };
+  const reviewFile = path.join(dir, 'review.json');
+  writeFileSync(reviewFile, `${JSON.stringify({
+    site,
+    environment: {
+      kind: 'pinned-gpu',
+      renderer: 'NVIDIA GeForce RTX 3060 Ti',
+      measuredAt: '2026-12-25T00:00:00.000Z',
+      viewports: ['desktop', 'phone'],
+      ...reviewEnvironment,
+    },
+    rows: visual ?? {
+      'ink-structure': { pass: true, measured: 'ink 4.20-6.17%, edge 0 px', target: '1.5-14% ink, 0 edge' },
+      'contrast-on-surface': { pass: true, measured: 'min 19.08:1', target: '>= 4.5:1' },
+      'frame-pacing': { pass: true, measured: 'p95 17.1 ms, max 22.4 ms', target: '0 over 33 ms' },
+    },
+    states: {},
+    files: [],
+  }, null, 2)}\n`, 'utf8');
+  return { dir, file, reviewFile, remove: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
 const ascii = (text) => text.replace(/[^\x00-\x7f]/g, '');
 
-test('the parity page carries the sixteen rows and both columns', () => {
+test('the parity page carries the nineteen rows and both columns', () => {
   const rows = parseParityTable(readFileSync(PARITY, 'utf8'));
-  assert.equal(rows.length, 16, 'sixteen target rows');
+  assert.equal(rows.length, 19, 'nineteen target rows');
   assert.equal(rows[0].target, 'First interactive frame, mid-tier laptop, cold cache');
-  assert.equal(rows[12].target, 'Audio');
-  assert.equal(rows[13].target, 'Stage pinned');
-  assert.equal(rows[14].target, 'Wheel steps');
-  assert.equal(rows[15].target, 'Touch steps');
+  assert.equal(rows[6].target, 'Ink structure');
+  assert.equal(rows[7].target, 'Contrast on surface');
+  assert.equal(rows[8].target, 'Frame pacing across transitions');
+  assert.equal(rows[15].target, 'Audio');
+  assert.equal(rows[16].target, 'Stage pinned');
+  assert.equal(rows[17].target, 'Wheel steps');
+  assert.equal(rows[18].target, 'Touch steps');
   assert.deepEqual(rows.map((row) => row.id), ROW_IDS);
   assert.match(rows[0].hybrid, /1600 ms/);
   assert.match(rows[0].canvas, /2200 ms/);
-  assert.match(rows[6].hybrid, /250 KB total/);
-  assert.match(rows[6].canvas, /260 KB total/);
-  assert.match(rows[13].hybrid, /stage top constant/);
-  assert.match(rows[14].canvas, /at most 1/);
-  assert.match(rows[15].canvas, /90 px or more/);
+  assert.match(rows.find((row) => row.id === 'bundle').hybrid, /250 KB total/);
+  assert.match(rows.find((row) => row.id === 'bundle').canvas, /260 KB total/);
+  assert.match(rows[6].hybrid, /outer 1% band/);
+  assert.match(rows[7].hybrid, /4\.5:1/);
+  assert.match(rows[8].hybrid, /over 33 ms/);
+  assert.match(rows.find((row) => row.id === 'stage-pinned').hybrid, /stage top constant/);
+  assert.match(rows.find((row) => row.id === 'wheel-step').canvas, /at most 1/);
+  assert.match(rows.find((row) => row.id === 'touch-step').canvas, /90 px or more/);
 });
 
 test('the checker reads a target from the page instead of a constant', () => {
@@ -124,22 +148,24 @@ test('the checker reads a target from the page instead of a constant', () => {
   const rows = parseParityTable(text);
   const first = targetFor(rows[0], 'counterform');
   assert.deepEqual(first, { kind: 'time', value: 2200, unit: 'ms' });
-  const bundle = targetFor(rows[6], 'counterform');
+  const bundle = targetFor(rows.find((row) => row.id === 'bundle'), 'counterform');
   assert.deepEqual(bundle, { kind: 'bytes', bytes: 260000 });
-  const hybridBundle = targetFor(rows[6], 'dry-lake');
+  const hybridBundle = targetFor(rows.find((row) => row.id === 'bundle'), 'dry-lake');
   assert.deepEqual(hybridBundle, { kind: 'bytes', bytes: 250000 });
-  const longFrames = targetFor(rows[5], 'counterform');
+  const longFrames = targetFor(rows.find((row) => row.id === 'long-frames'), 'counterform');
   assert.deepEqual(longFrames, { kind: 'long', over33: 33, over50: 50 });
+  const ink = targetFor(rows.find((row) => row.id === 'ink-structure'), 'counterform');
+  assert.deepEqual(ink, { kind: 'visual', id: 'ink-structure' });
 });
 
 test('a counterform fixture at the bar exits 0 and prints values against targets', () => {
   const data = fixture('counterform');
   try {
-    const result = run(['--check', 'counterform', '--measurements', data.file]);
+    const result = run(['--check', 'counterform', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(result.code, 0, result.all);
     assert.match(result.stdout, /first-frame\s+2100 ms\s+<= 2200 ms\s+ok/);
     assert.match(result.stdout, /bundle\s+250000 B\s+<= 260000 B\s+ok/);
-    assert.match(result.stdout, /ok - verify-site --check counterform \(14 rows\)/);
+    assert.match(result.stdout, /ok - verify-site --check counterform \(17 rows\)/);
     assert.equal(ascii(result.all), result.all, 'the checker prints ASCII only');
   } finally {
     data.remove();
@@ -165,7 +191,7 @@ test('with no counterform measurement the tree exits 1 naming the first row', ()
 test('a row two percent over its target exits 1 naming that row', () => {
   const data = fixture('counterform', { rows: { bundle: { bytes: 265200 } } });
   try {
-    const result = run(['--check', 'counterform', '--measurements', data.file]);
+    const result = run(['--check', 'counterform', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(result.code, 1, result.all);
     assert.match(result.all, /first unmet row: bundle/);
     assert.match(result.all, /265200 B > 260000 B/);
@@ -180,11 +206,11 @@ test('a software-GL run is never a performance number', () => {
     rows: { 'first-frame': { value: 1000, unit: 'ms' } },
   });
   try {
-    const result = run(['--check', 'counterform', '--measurements', data.file]);
+    const result = run(['--check', 'counterform', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(result.code, 1, result.all);
     assert.match(result.all, /first unmet row: first-frame/);
     assert.match(result.all, /software GL is not a performance number/);
-    const bytes = run(['--check', 'counterform', '--row', 'bundle', '--measurements', data.file]);
+    const bytes = run(['--check', 'counterform', '--row', 'bundle', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(bytes.code, 0, bytes.all);
   } finally {
     data.remove();
@@ -360,11 +386,11 @@ test('a changed parity page changes the verdict for the same measurement', () =>
   const text = readFileSync(PARITY, 'utf8').replace('at or under 2200 ms', 'at or under 1000 ms');
   writeFileSync(page, text, 'utf8');
   try {
-    const strict = run(['--check', 'counterform', '--measurements', data.file, '--parity', page]);
+    const strict = run(['--check', 'counterform', '--measurements', data.file, '--review', data.reviewFile, '--parity', page]);
     assert.equal(strict.code, 1, strict.all);
     assert.match(strict.all, /first unmet row: first-frame/);
     assert.match(strict.all, /2100 ms > 1000 ms/);
-    const normal = run(['--check', 'counterform', '--measurements', data.file]);
+    const normal = run(['--check', 'counterform', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(normal.code, 0, normal.all);
   } finally {
     data.remove();
@@ -380,10 +406,10 @@ test('--row runs exactly the named row', () => {
     },
   });
   try {
-    const one = run(['--check', 'counterform', '--row', 'bundle', '--measurements', data.file]);
+    const one = run(['--check', 'counterform', '--row', 'bundle', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(one.code, 0, one.all);
     assert.equal(one.stdout.includes('first-frame'), false, 'only the named row runs');
-    const missing = run(['--check', 'counterform', '--row', 'accessibility', '--measurements', data.file]);
+    const missing = run(['--check', 'counterform', '--row', 'accessibility', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(missing.code, 1, missing.all);
     assert.match(missing.all, /first unmet row: accessibility/);
   } finally {
@@ -396,13 +422,78 @@ test('usage errors exit 2 and name the site or row', () => {
   assert.equal(run(['--check', 'nonesuch']).code, 2);
   const data = fixture('counterform');
   try {
-    const row = run(['--check', 'counterform', '--row', 'nonesuch', '--measurements', data.file]);
+    const row = run(['--check', 'counterform', '--row', 'nonesuch', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(row.code, 2, row.all);
     assert.match(row.all, /unknown row: nonesuch/);
-    const notApplicable = run(['--check', 'counterform', '--row', 'audio', '--measurements', data.file]);
+    const notApplicable = run(['--check', 'counterform', '--row', 'audio', '--measurements', data.file, '--review', data.reviewFile]);
     assert.equal(notApplicable.code, 2, notApplicable.all);
     assert.match(notApplicable.all, /audio is not applicable to counterform/);
   } finally {
     data.remove();
+  }
+});
+
+
+test('the three pixel rows read the review record, not the measurement record', () => {
+  // A fixture at the bar passes all three when the review record says so.
+  const good = fixture('counterform');
+  try {
+    for (const id of ['ink-structure', 'contrast-on-surface', 'frame-pacing']) {
+      const result = run(['--check', 'counterform', '--row', id, '--measurements', good.file, '--review', good.reviewFile]);
+      assert.equal(result.code, 0, `${id}: ${result.all}`);
+      assert.match(result.stdout, new RegExp(`${id}\\b`));
+    }
+    // No review row for the id: the row is missing, and the missing row is named.
+    const noRow = fixture('counterform', { visual: { 'ink-structure': { pass: true, measured: 'x' } } });
+    try {
+      const result = run(['--check', 'counterform', '--row', 'contrast-on-surface', '--measurements', noRow.file, '--review', noRow.reviewFile]);
+      assert.equal(result.code, 1, result.all);
+      assert.match(result.all, /contrast-on-surface row in the review record/);
+    } finally {
+      noRow.remove();
+    }
+    // A review record taken on a software renderer is refused, and the refusal says why.
+    const softwareReview = fixture('counterform', { reviewEnvironment: { kind: 'software-gl' } });
+    try {
+      const result = run(['--check', 'counterform', '--row', 'frame-pacing', '--measurements', softwareReview.file, '--review', softwareReview.reviewFile]);
+      assert.equal(result.code, 1, result.all);
+      assert.match(result.all, /software renderer is never a measurement/);
+    } finally {
+      softwareReview.remove();
+    }
+    // A failing row names its measured value and its own detail.
+    const red = fixture('counterform', {
+      visual: {
+        'ink-structure': { pass: false, measured: 'ink 0.80-5.42%, edge 1984 px', detail: '1984 px of ink on the frame edge (826 right, 0 bottom)' },
+        'contrast-on-surface': { pass: true, measured: 'min 19.08:1' },
+        'frame-pacing': { pass: true, measured: 'p95 17.1 ms' },
+      },
+    });
+    try {
+      const result = run(['--check', 'counterform', '--row', 'ink-structure', '--measurements', red.file, '--review', red.reviewFile]);
+      assert.equal(result.code, 1, result.all);
+      assert.match(result.all, /edge 1984 px/);
+      assert.match(result.all, /826 right/);
+    } finally {
+      red.remove();
+    }
+  } finally {
+    good.remove();
+  }
+});
+
+test('the pixel rows are carried by a page that ships a capture set', () => {
+  // Dry Lake and Interval do not carry them yet, and the page says so rather than the checker
+  // passing them by accident.
+  const page = readFileSync(PARITY, 'utf8');
+  assert.match(page, /Counterform carries all three today/);
+  assert.match(page, /Dry Lake and Interval owe a capture/);
+  const lake = fixture('dry-lake', { rows: { 'first-frame': { value: 1500, unit: 'ms' }, 'idle-p95': { value: 3.5, unit: 'ms' }, 'reduced-motion': { pass: true, idleRaf: 0, staticFrames: 1, travel: false } } });
+  try {
+    const result = run(['--check', 'dry-lake', '--measurements', lake.file]);
+    assert.equal(result.code, 0, result.all);
+    assert.equal(/ink-structure/.test(result.stdout), false, 'no pixel row is printed for a site that does not carry it');
+  } finally {
+    lake.remove();
   }
 });

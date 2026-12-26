@@ -47,6 +47,9 @@ with no source is a proposal and says so.
 | INP | at or under 200 ms | at or under 200 ms on the twin and on the shell | Same threshold |
 | Idle frame work p95, 1440x900 at DPR 1.75 | at or under 4.0 ms [proposal: headroom under a 16.7 ms interval] | at or under 6.0 ms [proposal: more post stages] | Reference idle interval p95 16.8 ms at 60 fps, measured 2026-12-25; showcase work p95 1.9 ms desktop, `docs\showcase.md` |
 | Long frames | no frame over 33 ms in a 5 s idle sample, none over 50 ms across a full route set | same, across the five chapters | Proposal |
+| Ink structure | at or under 0 px of ink in the outer 1% band, ink share between 1.5 and 14%, a nav-column band at or under 1.35x its median and a run at or under 3x its median, read from `showcase/<site>/review.json` at 1440x900 and 390x844 [proposal] | same, and it sees GL text because it reads pixels | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 4 checks 1, 2, 4, 5, 6 and 8, measured on Counterform v1 at 1984 px of edge ink (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
+| Contrast on surface | every line box at or above 4.5:1 against its own backdrop, large text at or above 3:1, sampled from the capture rather than the DOM | same, and it is the only row that can see a GL-drawn label | WCAG 1.4.3 via `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md`; Counterform v1 measured 2.12:1 on seven line boxes while axe reported zero violations (cmd: node tools\review-site.mjs --site counterform --rows A,B, 2026-12-26) |
+| Frame pacing across transitions | no frame over 33 ms and Long Animation Frame blocking at or under 100 ms [proposal], sampled during a chapter or route change rather than in an idle window | same, across the five chapters | `reports\2026-12-25-proscenium-research-18-judging-visual-quality.md` section 5 row C and https://web.dev/articles/smoothness (accessed 2026-12-25) |
 | Bundle, brotli | 200 KB JS per route, 250 KB total per site | 260 KB total [proposal] | Showcase total 183,748 B brotli, of which 164,106 B is JS, `docs\showcase.md`; 250 KB is this repo's own ceiling |
 | Accessibility | WCAG 2.2 AA, zero serious or critical axe findings, keyboard parity on every control, 44 x 44 CSS px targets | same, plus the semantic mirror in sync, the twin reachable, and the twin as the reduced-motion page | Design contract, not a scan result |
 | Shell and twin text | not applicable: the DOM is the document | every character of the shell matches the twin after whitespace normalization, gated by a test, so the crawler indexes what a person can read (R-20261225-05) | Owner ruling 2026-12-25 |
@@ -60,6 +63,23 @@ with no source is a proposal and says so.
 
 A site meets the bar when every row in its column is met on the pinned measurement and the
 accessibility row passes its audit. One passed row does not carry a site.
+
+**What axe can and cannot see.** The accessibility row's `axe 0/0` is a statement about the DOM.
+On a full-canvas site the type is GL geometry and never enters the accessibility tree, so axe
+reported zero critical and zero serious violations on a build whose chapter labels sat at 2.12:1
+(`Contrast on surface`, measured 2026-12-26). The pixel rows above are the ones that cover GL text;
+the accessibility row covers the shell, the twin and the controls. Neither replaces the other, and
+no page may read `axe 0/0` as a claim about how the sheet looks.
+
+**The three visual rows are second-layer rows, and a site carries them when it ships a capture set.**
+They read `showcase/<site>/review.json`, the record `tools\review-site.mjs` writes, because a row
+computed from a capture is only as good as the capture it names: every row stores the PNG it judged,
+and a page that carries the row fails without a record or with a record taken on a software renderer
+rather than skipping either. Counterform carries all three today. Dry Lake and Interval owe a capture
+set each and are not on the bar for these rows until those records exist; that is an open item, written
+here so it cannot be mistaken for a pass. Research 18 also proposed a fourth row, `Gesture step
+conformance`; the property is already carried by `Wheel steps` and `Touch steps` below, written from
+the owner's own report after research 18 was drafted, so it is one row here and not two.
 
 The three scroll rows are carried by shape, not by column: `stage-pinned` is owed by a page that pins
 a stage, which today is the showcase page of the mini-site bench, and `wheel-step` and `touch-step`
