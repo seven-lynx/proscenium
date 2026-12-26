@@ -112,6 +112,7 @@ test('the build order names the three carved site segments and the next one', ()
   for (const segment of ['114-site-counterform', '115-site-dry-lake', '116-site-interval']) {
     assert.ok(text.includes(segment), `the order names ${segment}`);
   }
-  assert.match(text, /The next segment is `114-site-counterform`/);
+  assert.match(text, /Counterform and Dry\r?\nLake are built; Interval is open\./);
+  assert.match(text, /re-carved on 2026-12-26 against/);
   assert.match(text, /red until that site meets the bar/);
 });
