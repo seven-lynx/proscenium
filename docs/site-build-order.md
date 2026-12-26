@@ -91,3 +91,11 @@ carries a phase number for them and `docs\full-toolkit-scope.md` module map does
 - A row that turns out to be unneeded by every site is removed from this page in the same commit that
   establishes it, with the moment that dropped it named in the note.
 - The first fifteen rows are the only ones `docs\plan.md` repeats; the rest stay here.
+
+## Segments carved from this order
+
+Step 04 of `113-site-parity-plan` carves one segment per acceptance site and nothing else:
+`114-site-counterform` (8 steps), `115-site-dry-lake` (7 steps) and `116-site-interval` (7 steps).
+Each starts with a parity-gate step, and each Gate runs `tools/verify-site.mjs` for its own site,
+so all three are red until that site meets the bar in `docs/site-parity.md`. None of them is built.
+The next segment is `114-site-counterform`, and its step 01 adds the shared checker.

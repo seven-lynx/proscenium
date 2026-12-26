@@ -92,3 +92,12 @@ test('the two new docs stay ASCII so a Windows shell can print them', () => {
   assert.equal(ascii(parity()), parity(), 'docs/site-parity.md is ASCII');
   assert.equal(ascii(order()), order(), 'docs/site-build-order.md is ASCII');
 });
+
+test('the build order names the three carved site segments and the next one', () => {
+  const text = order();
+  for (const segment of ['114-site-counterform', '115-site-dry-lake', '116-site-interval']) {
+    assert.ok(text.includes(segment), `the order names ${segment}`);
+  }
+  assert.match(text, /The next segment is `114-site-counterform`/);
+  assert.match(text, /red until that site meets the bar/);
+});
